@@ -22,6 +22,8 @@ The corresponding pytest assertions are in `test_verification/errors/`, and each
 | `test_invalid_evidence_missing_baseline_ref.yaml` | An `rr`/`or` evidence entry using `applies_to` is missing `baseline_ref` | `loader.py` `Loader._apply_model_data` |
 | `test_invalid_yaml_not_dict.yaml` | The top-level YAML must be a mapping, not a list/scalar | `loader.py` `Loader._load_model_data` |
 | `test_invalid_date_range.yaml` | `end_date` must not be earlier than `start_date` | `validation.py` `validate_simulator_dates` (checked only at run time; loading/`validate_model()` does not check this, see the description inside the file) |
+| `test_invalid_equation_writes_parameter.yaml` | An equation writes a `parameter`; an equation writes only states (ADR 0176) | `validator.py` `validate_equations` |
+| `test_invalid_equation_writes_input.yaml` | An equation writes an `input`; an equation writes only states (ADR 0176) | `validator.py` `validate_equations` |
 
 ## Adding a new error-detection case
 

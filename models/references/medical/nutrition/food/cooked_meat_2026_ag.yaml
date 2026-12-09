@@ -75,7 +75,6 @@ equations:
       food_protein: "meat_intake * 0.26"
       food_fat: "meat_intake * 0.15"
       water_intake: "meat_intake * 0.58"
-      meat_intake: 0
 
 simulation:
   step_size:

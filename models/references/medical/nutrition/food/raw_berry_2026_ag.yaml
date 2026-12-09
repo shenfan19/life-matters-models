@@ -75,7 +75,6 @@ equations:
       food_protein: "berry_intake * 0.015"
       food_fat: "berry_intake * 0.005"
       water_intake: "berry_intake * 0.84"
-      berry_intake: 0
 
 simulation:
   step_size:

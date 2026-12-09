@@ -139,11 +139,13 @@ The `variables:` block declares all quantities in the model. Every variable has 
 
 Variables declared in `variables:` belong to one of three optimization roles:
 
-| Type | Role | Step-multiplied? | Can be optimized? | Example |
-|------|------|------------------|--------------------|---------|
-| `state` | Time-evolving quantity | Yes (dynamics) | No (it evolves) | `gfr`, `muscle_mass` |
-| `input` | Intervention dose or control | No (instantaneous) | Yes (outer loop: Regimen) | `protein_intake`, `exercise_bout` |
-| `parameter` | Physiological constant | As coefficient | Yes (inner loop: model fitting) | `gfr_decline_rate` |
+| Type | Role | Value set by | Step-multiplied? | Can be optimized? | Example |
+|------|------|--------------|------------------|--------------------|---------|
+| `state` | Time-evolving quantity | Equations, every step; `value` is the initial value | Yes (dynamics) | No (it evolves) | `gfr`, `muscle_mass` |
+| `input` | Intervention dose or control | Regimens of a plan, every step; `value` is the default when no regimen drives it | No (instantaneous) | Yes (outer loop: Regimen) | `protein_intake`, `exercise_bout` |
+| `parameter` | Physiological constant | `value`, once at load; a distribution is sampled once per run | As coefficient | Yes (inner loop: model fitting) | `gfr_decline_rate` |
+
+The type of a variable says what sets its value during a run, as ADR 0176 decides. An equation writes only `state` variables, and a regimen drives only `input` variables; an equation that writes an `input` or a `parameter` is a load error. A quantity that serves as a coefficient but changes during the run, such as an insulin sensitivity that declines with disease, a yearly food supply, or a switch that depends on the year, is a `state` set by equations; the rate of its change is the `parameter`.
 
 Literature-derived effect sizes (RR, OR, HR, Cohen's d, incidence rates, regression coefficients, and PK constants) are declared as `parameter` entries with an additional `evidence_type` field — not a separate variable role. See §2.4.
 

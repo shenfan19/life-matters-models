@@ -1,0 +1,45 @@
+metadata:
+  name: test_invalid_equation_writes_input
+  lm_format_version: "1.0"
+  description:
+    problem: >
+      ERROR-DETECTION FIXTURE (intentionally invalid). Equation `bad_dynamics`
+      writes `dose`, which is declared as type: input. Under ADR 0176 an equation
+      writes only state variables, and `Validator.validate_equations`
+      (validator.py) must reject the write.
+    result: >
+      Loading this model must fail with an error naming "dose" and "input".
+      See test_verification/errors/test_structural_errors.py.
+    limitations: Not a real model; exists only to exercise this one validator check.
+  tags: [test, error-detection, structural, equation]
+
+variables:
+  x:
+    type: state
+    value: 1.0
+    unit: unit
+    description: Placeholder state variable.
+  dose:
+    type: input
+    value: 0
+    unit: unit
+    description: An input that the equation below resets on purpose.
+
+equations:
+  bad_dynamics:
+    description: Writes a input on purpose.
+    step_unit: hour
+    dynamics:
+      x: "x + dose"
+      dose: 0
+    priority: 0
+
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-01-02"
+  output_variables: [x]
+
+references: ["TEST(error-detection): an equation writes only state variables (ADR 0176)"]
