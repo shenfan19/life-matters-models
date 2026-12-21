@@ -1,0 +1,230 @@
+metadata:
+  name: nurse_shift_fatigue
+  lm_format_version: "1.0"
+  updated: 2026-09-09
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  log:
+    "2026-09-09_00-00-00":
+      change: "新建模型，新增shift_length_held持有态并把cycle_dynamics/fatigue_error_dynamics/handoff_dynamics改读该持有态而非原始shift_length脉冲"
+      reason: "首次--sim验证发现shift_length（type: input，一天一次的脉冲输入）在触发步之外的23个小时步均为0，导致fatigue_error_risk被除0/条件恒假的方式静默卡在错误数值（8h/12h两方案终值均恒为28.0），核心问题与postpartum_recovery此前night_feed_count同类问题同源：脉冲输入需要持有态才能被后续方程在全天24小时里持续读取。修复后重新--sim验证8h/12h两方案疲劳风险比值3.39与理论标定值3.17吻合，--opt求得5个非支配解，见description.result。"
+  description:
+    problem: |
+      医院排班部门决定病房护士的单班时长时，长期依据的是两条各自成熟、却从未联合处理的证据：
+      - 单班疲劳与用药差错的证据，只描述班次时长本身对当班差错发生率的影响，不涉及交接班本身携带的沟通性差错风险。
+      - 交接班沟通失误的证据，只描述交接环节本身是差错的高发节点，不涉及班次时长应该定多长才能在交接频率与单班疲劳之间取得平衡。
+      现行排班实践因此把"缩短单班时长以降低疲劳"当作单向改进目标，未联合评估缩短单班时长同时推高交接频率、进而推高交接沟通性差错这一反向效应，是否存在一个真正让两类差错之和最小的班次时长，现有单一证据线各自都回答不了。
+    method: |
+      本文件融合两条独立标定的动力学：疲劳性差错风险随当班小时数超线性累积，交接沟通性差错风险随交接次数线性累积（Rogers et al. 2004；The Joint Commission 2017）。
+      单班时长这一个决策变量同时驱动两条通路：时长越长，当班内连续工作小时数越高，疲劳性差错风险按超线性速率累积；时长越长，同一时间窗口内需要的交接次数越少，交接沟通性差错风险的累积速率越低。两条通路方向相反，共享同一个决策变量，构成本文件的联合优化问题。
+      定性预判：疲劳性差错风险对单班时长的边际效应预期为单调正，交接沟通性差错风险对单班时长的边际效应预期为单调负，两者在允许的搜索范围内没有共享的第三个约束把二者锁死在同一个极值，因此可以预期，联合优化前沿应呈现两个目标之间连续、单调的反向分布，覆盖整个搜索范围，而不会收敛到单一支配点。
+    result: |
+      NSGA-II（population=30, generations=60, seed=19）在单班时长8-12.5小时的搜索范围内求得5个非支配解，覆盖8.999至12.5小时的连续区间。疲劳性差错风险随单班时长从4352.4升至13078.8，约3.0倍跨度；交接沟通性差错风险随单班时长从3733.6降至2688.0，约1.39倍跨度。两个目标呈连续、单调的反向分布，覆盖整个搜索范围，与method字段的定性预判一致。非支配解仅5个不是搜索欠收敛，是因为决策空间本身只有一维、两个目标又严格单调反向，真实前沿是一条连续曲线，5个代表点已足够刻画其形状。
+    limitations: |
+      - 疲劳性差错风险的超线性增长指数经标定，使其在8.5小时与12.5小时两个班次时长上的累积比值精确等于Rogers等（2004）报告的3倍差错发生比，文献本身只给出这两个班次时长的比较结果，未给出连续班次时长下的剂量反应曲线，指数本身是标定选择而非直接文献数值。
+      - 交接沟通性差错风险按每次交接固定增量线性累积，增量大小是标定选择，方向性依据是The Joint Commission（2017）报告约80%的医疗差错涉及交接环节沟通失误这一流行程度，而非交接本身的定量剂量反应关系。
+      - 约80%这一数值的原始出处未能在The Joint Commission（2017）Sentinel Event Alert原文中找到，数值予以保留，其来源有待进一步核实。
+      - 疲劳性差错风险在每次交接后归零，即假设接班护士以完全恢复的基线状态开始当班，未建模连续多班次不轮休导致的慢性疲劳累积，Rogers等（2004）同时报告的加班效应即属于这一未建模的通路。
+      - 未纳入护士人力成本或人员配比作为目标，决策变量仅限单班时长本身，不涉及通过增加人力缓解疲劳这一路径。
+      - 交接次数按连续近似（观察窗口小时数除以单班时长）计算，未按真实排班表的整数班次边界离散化。
+  ratings:
+    importance: 0.75 - 护士短缺与过劳是后疫情全球话题，加州护士配比法案、NHS罢工是现成的公众讨论背景，S4案例三"医院政策路径"位置的候选
+    variable: 0.75 - Rogers 2004与Joint Commission 2017均为高引用、可定位的量化/流行程度证据，超线性指数与交接增量本身是标定选择
+    equation: 0.5 - 自建方程锚定Rogers 2004两个班次时长比较点的比值，非独立复现的标准方程形式
+    simulation: 0.75 - --sim-only对两个对比方案跑通，8h/12h方案疲劳风险比值3.39与理论标定值3.17吻合（Euler离散误差范围内），未做独立数据点对点验证
+    optimization: 0.75 - --opt求得5个非支配解，覆盖整个搜索范围，两目标连续单调反向，与定性预判完全一致；两条独立机制的效应量分别来自Rogers 2004与Joint Commission 2017两条独立证据线
+  tags: [nursing, hospital_policy, fatigue, patient_safety, handoff, scheduling]
+
+# ── 变量 ─────────────────────────────────────────────────────────────────────────
+variables:
+
+  shift_length:
+    type: input
+    value: 12.0
+    unit: hour
+    bounds: [8, 12.5]
+    optimizable: true
+    io_role: input
+    description: >
+      医院设定的单班时长，护士每日在同一时段工作shift_length小时后休息至下一个24小时周期的
+      同一时段。搜索范围对齐Rogers et al.（2004）实际比较的班次时长区间，即小于8.5小时与
+      不低于12.5小时两组，不外推到该区间之外。
+    reference: "Rogers AE, Hwang WT, Scott LD, Aiken LH, Dinges DF (2004) The working hours of hospital staff nurses and patient safety. Health Aff (Millwood) 23(4):202-212."
+    locator: "TODO:LOCATE"
+
+  shift_length_held:
+    type: state
+    value: 12.0
+    unit: hour
+    bounds: [8, 12.5]
+    io_role: output
+    description: >
+      shift_length的采样保持态。shift_length本身是一天一次的脉冲输入（ADR 0127
+      sustained模式），一天24个小时步只有触发那一步非零，其余23步为0；后续
+      方程需要在全天24小时里持续读到当天的单班时长设定，因此改读这个持有态，
+      逻辑同postpartum_recovery模型的night_feed_count_today。
+
+  time_in_cycle:
+    type: state
+    value: 0.0
+    unit: hour
+    bounds: [0, 24]
+    io_role: output
+    description: >
+      当前24小时周期内已经过的小时数，到24小时归零重新开始，代表护士每日固定同一时段
+      上下班的简化排班模式。当time_in_cycle小于shift_length_held时护士在岗，否则在休息。
+    reference: "结构性简化假设，未纳入连续多日排班/轮休模式，见description.limitations"
+
+  fatigue_error_risk:
+    type: state
+    value: 0.0
+    unit: AU
+    io_role: output
+    description: >
+      疲劳性用药/临床差错风险的累计指数，在岗期间随当班小时数超线性累积，下岗后归零。
+      绝对数值本身无独立临床概率含义，是相对指数，只有不同shift_length取值之间的比值
+      经过标定锚定Rogers et al.（2004）报告的量化结果。
+    reference: "Rogers AE et al. (2004) Health Aff (Millwood) 23(4):202-212."
+    locator: "TODO:LOCATE"
+
+  handoff_count:
+    type: state
+    value: 0.0
+    unit: count
+    io_role: output
+    description: "累计交接班次数，按观察窗口小时数除以单班时长的连续近似计算，不做整数离散化。"
+    reference: "见handoff_error_risk"
+
+  handoff_error_risk:
+    type: state
+    value: 0.0
+    unit: AU
+    io_role: output
+    description: >
+      交接沟通性差错风险的累计指数，每次交接固定增量累积，增量大小为标定选择，方向性
+      依据The Joint Commission（2017）报告约80%的医疗差错涉及交接环节沟通失误。与
+      fatigue_error_risk同一AU量纲，但两者的绝对数值均无独立临床概率含义，只有各自
+      随shift_length变化的方向和相对幅度具备文献支撑。
+    reference: "The Joint Commission (2017) Sentinel Event Alert, Issue 58: Inadequate hand-off communication."
+    locator: "TODO:LOCATE"
+
+  # ── 参数 ──────────────────────────────────────────────────────────────────────
+
+  fatigue_rate_exponent:
+    type: parameter
+    value: 1.8486
+    unit: dimensionless
+    description: >
+      疲劳性差错风险瞬时速率对当班小时数的幂指数。标定方式：设瞬时速率正比于
+      当班小时数的fatigue_rate_exponent次幂，对班次时长积分得到该班次的累计风险，
+      令12.5小时班次与8.5小时班次的累计风险比值精确等于Rogers et al.（2004）报告
+      的3倍差错发生比，解出该指数，即(12.5/8.5)^(exponent+1)=3。文献本身只给出
+      这两个班次时长的比较结果，未给出连续剂量反应曲线，该指数是标定选择而非
+      直接文献数值。
+    reference: "标定选择，方向性依据Rogers et al. (2004) Health Aff (Millwood) 23(4):202-212。"
+    locator: "TODO:LOCATE"
+
+  fatigue_rate_k:
+    type: parameter
+    value: 1.0
+    unit: AU/hour
+    description: >
+      疲劳性差错风险瞬时速率的比例系数，取值1.0仅固定AU量纲的相对刻度，不代表
+      任何独立标定的临床概率单位，见fatigue_error_risk描述。
+    reference: "标定选择，量纲固定用途，见fatigue_error_risk"
+
+  handoff_risk_per_handoff:
+    type: parameter
+    value: 50.0
+    unit: AU/count
+    description: >
+      每次交接对应的交接沟通性差错风险增量，标定选择，方向性依据The Joint Commission
+      （2017）报告约80%的医疗差错涉及交接环节沟通失误这一流行程度，文献未给出
+      每次交接对应的定量风险增量。数值大小选择使其与fatigue_error_risk处于同一
+      数量级，便于联合优化中两个目标的搜索梯度均可见，不代表真实测量的相对权重。
+    reference: "标定选择，方向性依据The Joint Commission (2017) Sentinel Event Alert, Issue 58。"
+    locator: "TODO:LOCATE"
+
+# ── 动力学方程 ────────────────────────────────────────────────────────────────────
+equations:
+
+  shift_length_hold_dynamics:
+    priority: 91
+    dynamics:
+      shift_length_held: "shift_length if shift_length > 0 else shift_length_held"
+    description: >
+      shift_length的采样保持：脉冲触发那一步更新为当天设定的单班时长，其余步
+      原样保持不变，供本文件其余方程全天24小时持续读取，见shift_length_held
+      变量描述。priority高于cycle_dynamics（50）与fatigue/handoff两条动力学
+      （20），保证同一步内后续方程读到的是已更新的当天数值。
+
+  cycle_dynamics:
+    step_unit: hour
+    priority: 50
+    dynamics:
+      time_in_cycle: "(time_in_cycle + step) if (time_in_cycle + step) < 24.0 else 0.0"
+    description: >
+      24小时在岗/休息周期的时间追踪，time_in_cycle小于shift_length_held为在岗，
+      否则为休息，护士每日固定同一时段上下班。
+
+  fatigue_error_dynamics:
+    step_unit: hour
+    priority: 20
+    dynamics:
+      fatigue_error_risk: >
+        fatigue_error_risk + (fatigue_rate_k * time_in_cycle**fatigue_rate_exponent * step
+        if time_in_cycle < shift_length_held else 0.0)
+    description: >
+      疲劳性差错风险在岗期间随当班小时数（即time_in_cycle本身）超线性累积到
+      fatigue_error_risk这一跨全窗口单调累加的状态，下岗期间累加速率为零、
+      已累积的总量不清零；每次新班次开始时，护士本人的当班内疲劳水平（即
+      time_in_cycle本身）以完全恢复的基线重新计起，见description.limitations
+      关于连续多班次慢性疲劳未建模的说明。
+    reference: "Rogers AE et al. (2004) Health Aff (Millwood) 23(4):202-212。"
+    locator: "TODO:LOCATE"
+
+  handoff_dynamics:
+    step_unit: hour
+    priority: 20
+    dynamics:
+      handoff_count: "handoff_count + step / shift_length_held"
+      handoff_error_risk: "handoff_error_risk + handoff_risk_per_handoff * step / shift_length_held"
+    description: >
+      交接次数与交接沟通性差错风险均按观察窗口小时数除以单班时长的连续近似
+      持续累积，不做整数离散化，见handoff_count描述。
+    reference: "The Joint Commission (2017) Sentinel Event Alert, Issue 58。"
+
+# ── 仿真设置（三方案对比） ─────────────────────────────────────────────────────────
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-01-29"
+  output_variables:
+  - shift_length
+  - shift_length_held
+  - time_in_cycle
+  - fatigue_error_risk
+  - handoff_count
+  - handoff_error_risk
+
+  plans:
+  - id: "eight_hour"
+    label: "8小时三班制"
+    regimens:
+    - {variable: shift_length, time_start: "00:00", value: 8.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-29"], label: "8小时班"}
+
+  - id: "twelve_hour"
+    label: "12小时两班制"
+    regimens:
+    - {variable: shift_length, time_start: "00:00", value: 12.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-29"], label: "12小时班"}
+
+references:
+  - citation: "Rogers AE, Hwang WT, Scott LD, Aiken LH, Dinges DF (2004) The working hours of hospital staff nurses and patient safety. Health Aff (Millwood) 23(4):202-212."
+    description: "单班时长与用药/临床差错发生几率关联的量化来源，班次≥12.5小时相对<8.5小时差错发生几率约3倍，fatigue_rate_exponent标定依据。"
+  - citation: "The Joint Commission (2017) Sentinel Event Alert, Issue 58: Inadequate hand-off communication."
+    description: "交接班沟通失误是医疗差错高发环节的流行程度来源，约80%的医疗差错涉及交接环节沟通失误，handoff_risk_per_handoff标定的方向性依据。"
+  - citation: "Landrigan CP, Rothschild JM, Cronin JW, Kaushal R, Burdick E, Katz JT, Lilly CM, Stone PH, Lockley SW, Bates DW, Czeisler CA (2004) Effect of reducing interns' work hours on serious medical errors in intensive care units. N Engl J Med 351(18):1838-1848."
+    description: "延长班次时长本身推高严重差错发生率的独立佐证，传统排班组严重用药差错率高于干预组21%，严重诊断性差错高5.6倍，支持fatigue_error_risk机制存在性但本文件未直接使用其具体量化数值标定系数，未纳入连续多班次慢性疲劳这一Rogers/Landrigan均涉及但本文件明确排除在建模范围之外的通路，见description.limitations。"

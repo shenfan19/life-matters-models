@@ -1,0 +1,415 @@
+metadata:
+  todo:
+    - type: quality
+      issue: "[Error-2] 动力学方程中无时间药理学（time-of-day）机制，description.result声称的'晚服HCTZ优于晨服'（claim 1）在当前模型中不可能成立"
+      evidence: "2026-06-14批次sim结果：morning_hctz_no_allo与evening_hctz_with_allo两个scenario的blood_pressure全程逐步完全一致（diff两条csv的blood_pressure列为空），uric_acid在别嘌醇引入前（第55天前）也完全一致（均463.917...）。bp_dynamics和ua_dynamics方程均不读取schedule的time字段，仅依赖thiazide_dose/allopurinol_dose的数值，因此晨服(08:00)与晚服(22:00)对bp/ua轨迹无任何区别；两scenario最终差异（BP同为139.91，UA 463.92 vs 370.97）完全来自是否使用别嘌醇，与给药时机无关。"
+      next: "若要支持claim 1，需在bp_dynamics/ua_dynamics中引入与给药时刻相关的昼夜节律项（如血压morning surge与给药时间的相位差），这是结构性改动，超出本次局部参数调整范围；建议人工判断是否：(a) 在description.result中移除/弱化chronotherapy时机优势的结论（仅保留别嘌醇引入时机相关结论），或(b) 作为后续模型迭代任务引入时间相位机制。补充（2026-06-15）：k4_optimized plan中HCTZ给药时间21:00取自optimization reference的x1（时间槛位变量），但由于本条todo所述机制缺失，该时间选择对BP/UA轨迹无实际影响，即21:00仅是x1在optimization搜索空间内的一个等效解，不构成'晚服优于晨服'的仿真证据；如未来引入时间相位机制，需重新核对k4_optimized的给药时间是否仍为最优。"
+    - type: bug
+      severity: resolved
+      issue: "[Error-1，已修复 2026-08-12] ua_baseline_prod 标注 unit: μmol/day，但实际数值按 step_unit: hour 校准使用"
+      evidence: "用稳态反推核对，数值本身已按小时量级校准，与基线尿酸 420 一致，判断是 unit 字段标签写错，不是数值本身有 bug，低优先级，非功能性问题。"
+      fix: "unit 字段改为 μmol/hour，数值未改动，不影响已有仿真结果。"
+    - type: bug
+      severity: resolved
+      issue: "[已修复 2026-08-12] thiazide_level_dynamics/allopurinol_level_dynamics 把脉冲项和衰减项放进同一括号一起乘了 step"
+      evidence: "分步长网格测试（1h/6h/15min）：morning_hctz_no_allo 方案终值 blood_pressure 135.5/111.3/142.4，uric_acid 437.0/800（顶到bounds上界）/424.4，随 step_size 系统性漂移，不是标定问题。"
+      fix: "thiazide_dose/allopurinol_dose 两个脉冲项移出乘 step 的括号，只保留衰减项乘 step，详见两条方程各自的 description。"
+  log:
+    "2026-08-12_00-00-00":
+      change: "thiazide_level_dynamics/allopurinol_level_dynamics 的脉冲项（thiazide_dose/allopurinol_dose）不再乘 step，只保留衰减项乘 step"
+      reason: "全库排查'脉冲输入被重复乘step'这一模式发现的实例之一，详见 docs/authoring/variables_and_equations.md'方程步长规则'一节"
+    "2026-08-06_12-00-00":
+      change: "按 ADR 0142/0143 迁移：problem 改为主题句加机制边界列表，result/limitations 改为列表结构，references 全部改为 {citation, description} 对象写法；核对全文 variables/equations 实际引用后补入此前缺失的 Beermann B & Groschinsky-Grind M (1977) 与 Day RO et al. (2007)；清理 result/limitations 中的非豁免括号与破折号，chronotherapy 机制缺口的框架保持不变，措辞改为不带括号的完整句子"
+      reason: "落实 ADR 0143：编辑 papers/ 模型时顺带完成 description/references 迁移，不再以任务范围小为由跳过；本次不重复今日早些时候已完成的 lambda_W/noref 引用核查工作，metadata.todo 未改动。"
+    "2026-08-06_00-00-00":
+      change: "核查 noref todo：逐个核对全部 variables/equations 的 reference 字段。lambda_W（体重每减1kg对应BP降幅）原标注 TODO:SOURCE Neter JE et al. (2003)，检索确认该文献真实存在且效应量匹配，Neter JE, Stam BE, Kok FJ, Grobbee DE, Geleijnse JM (2003) Influence of weight reduction on blood pressure: a meta-analysis of randomized controlled trials. Hypertension 42(5):878-884：25项RCT汇总每公斤体重下降对应收缩压降幅1.05 mmHg（95% CI 0.66-1.43），与本模型 lambda_W=1.1 mmHg/kg 量级一致，补全为正式引用并加入metadata.references。kappa_A（别嘌醇抑制尿酸产生系数，100mg/day对应稳态降尿酸约60μmol/L）检索到该量级是别嘌醇滴定的常见临床经验法则，但未找到可追溯的单篇原始定量文献，与 FitzGerald 2020 ACR指南给出的滴定策略（每2-5周增加100mg直至血尿酸达标）性质不同，不能等同引用为该数值的出处，故维持TODO:SOURCE 占位。判定引用覆盖已充分，移除 noref todo 条目。"
+      reason: "落实 docs/authoring/ 引用核查要求；lambda_W 有明确可核实的文献支撑，予以补全；kappa_A 无法找到精确可追溯来源，如实保留占位而非拼凑一个不对应的引用。"
+    "2026-06-22_00-00-00":
+      change: "新增thiazide_level/allopurinol_level两个一阶药代衰减状态及对应k_thiazide_decay/k_allopurinol_decay参数；bp_dynamics/ua_dynamics改读这两个衰减状态而非瞬时thiazide_dose/allopurinol_dose"
+      reason: "瞬时剂量脉冲（1h/天非零）驱动慢弛豫方程（时间常数~25h）导致药效几乎被23小时回弹抵消，--sim验证发现同一方案历史记录值（BP_final=139）不可复现（现仅154）。结构复用本仓库banister模型fitness_dynamics/fatigue_dynamics的脉冲+一阶衰减模式，已通过Banister数值验证，非凭空发明。"
+    "2026-06-22_00-00-01":
+      change: "lm_score_update的step_unit从hour改为day"
+      reason: "simulation.step_size为1hour，step恒为1，按hour累加使lm_score被放大24倍。"
+    "2026-07-09_00-00-00":
+      change: "bp_dynamics改读body_weight（已有state）算出的累计减重量(85.0-body_weight)，不再读瞬时caloric_deficit"
+      reason: "2026-06-22修复thiazide/allopurinol瞬时剂量驱动慢弛豫方程的同一bug，体重这一项当时被漏改：caloric_deficit是脉冲（触发那一步非零，其余23步为0），23/24步target读到0，体重降压效果几乎全被23小时回弹抵消。"
+    "2026-07-10_00-00-00":
+      change: "拆分后的uricacid/weight/joint三个opt场景补跑完成，回填optimization.results"
+      reason: "此前记录的'需要补跑sim/opt核对'已完成，三个opt场景均已重新跑通。"
+    "2026-08-05_00-00-00":
+      change: "移除已解决的 metadata.todo 条目；description 补充 method 字段"
+      reason: "落实 ADR 0141：主文件只保留当前有效结论，调试脉络迁移至 history/2026-08-05_hypertension_gout_sim.yaml。"
+  name: hypertension_gout
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+    - name: Minghui Wu
+      email: wuminghui@gzucm.edu.cn
+  description:
+    problem: |
+      高血压合并痛风患者面临指南冲突：ESC/ESH 推荐噻嗪类利尿剂降压，该药物本身会升高尿酸，增加痛风发作风险，快速减重和别嘌醇引入时机进一步牵动这一冲突，单篇来源文献回答不了这一整体问题：
+      - HCTZ 药代动力学与降压效力的证据，只描述给药剂量与血压反应的关系，不涉及尿酸结局。
+      - HCTZ 对尿酸清除的抑制作用的证据，只描述给药剂量与尿酸变化的关系，不涉及血压结局或体重。
+      - 别嘌醇药代动力学的证据，只描述给药剂量与体内活性代谢物水平的关系，不涉及血压或体重。
+      - 快速减重引发尿酸急性升高的证据，只描述体重下降速率与血尿酸变化的关系，不涉及血压或降尿酸药物。
+      每篇来源文献具体贡献了什么机制或数据，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - HCTZ 药代动力学与降压弛豫动力学：给药脉冲经一阶衰减状态转化为持续药物水平，驱动血压向治疗目标弛豫（Beermann & Groschinsky-Grind 1977；Law et al. 2009）
+      - 尿酸动力学：基础产生、HCTZ 通过 URAT1 竞争抑制尿酸清除、别嘌醇抑制尿酸产生、自然清除四项净平衡（Choi et al. 2012；FitzGerald et al. 2020）
+      - 别嘌醇药代动力学：给药脉冲经一阶衰减状态转化为持续活性水平，驱动尿酸产生抑制项（Day et al. 2007）
+      - 热量缺口驱动的体重下降动力学，及快速减重通过酮体-URAT1竞争引发的尿酸急性升高（Hall et al. 2011；Dessein et al. 2000）
+      HCTZ 剂量、每日热量缺口和别嘌醇引入时机这三个决策变量共同驱动血压、尿酸和体重三条轨迹：加大 HCTZ 剂量能进一步降压，却通过 URAT1 竞争推高尿酸；加快减重速度改善体重，却因酮体升高同样推高尿酸，需要别嘌醇的引入时机来对冲，形成跨机制的真实权衡。
+    result: |
+      本文件携带完整物理机制，即 variables/equations，与对比仿真方案 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 两个单目标加一个联合优化场景见同目录：`hypertension_gout_opt_uricacid.yaml`，仅最小化uric_acid，痛风/风湿科视角；`hypertension_gout_opt_weight.yaml`，仅最小化body_weight，代谢/减重视角；`hypertension_gout_opt_joint.yaml`，联合 uric_acid+body_weight+lm_score。三者并列对比才能体现控尿酸与快速减重两个目标之间真实存在的张力：激进减重推高酮体水平，进而通过URAT1竞争推高尿酸，需要别嘌醇拮抗。
+      - 别嘌醇引入的最优时机为第6到8周，即 HCTZ 引发的尿酸升高趋于稳定之后。
+      - 血压未作为优化目标，改为硬约束：给药时机，即 chronotherapy，对血压和尿酸轨迹的影响机制尚未在动力学中实现，这一机制缺口的记录见 metadata.todo。
+    limitations: |
+      - 尿酸昼夜节律效应和部分药效参数待文献精化，标记为 TODO:SOURCE。
+      - 血压-尿酸耦合动力学为一阶近似。
+      - 个体尿酸代谢基因差异通过参数分布隐含，未显式建模。
+      - 时间药理学机制尚未实现，给药时机对血压和尿酸轨迹目前没有任何影响，晚服优于晨服暂不构成仿真结论，见 metadata.todo。
+  ratings:
+    importance: 1.0 - 高血压合并痛风的用药冲突影响患者群体庞大，论文最强候选案例，被s4系列依赖
+    variable: 0.75 - Beermann/Law/Neter/Choi/Dessein/Day/Hall等文献支撑充分，kappa_A经检索确认无可追溯原始定量来源仍标TODO:SOURCE
+    equation: 0.75 - 药物一阶消除动力学是标准PK结构，BP弛豫/UA净平衡为自建但机制方向明确，非独立复现的命名模型
+    simulation: 0.75 - HCTZ降压贡献分解与Law 2009目标区间(9.2 vs 8-12mmHg)吻合，UA升幅因场景混杂未达标，chronotherapy缺口已诚实更正description
+    optimization: 0.75 - 激进减重经酮体-URAT1竞争推高尿酸、需别嘌醇拮抗，三个opt场景实际跑出不同方案证实，证据需跨Choi/Dessein/Law/Neter拼接
+    innovation: 0.75 - HCTZ-痛风-减重三way耦合与别嘌醇引入时机为新组合，chronotherapy机制本身尚未实现已在description中更正
+    confidence: 0.75 - HCTZ降压贡献分解落在独立文献目标区间内，UA维度因场景混杂未达标
+  tags: [hypertension, gout, HCTZ, uric_acid, chronotherapy]
+
+# ── 变量 ────────────────────────────────────────────────────────────────────────
+variables:
+  blood_pressure:
+    description: 收缩压（mmHg），目标 <130（ESC 2018）
+    value: 155.0
+    unit: mmHg
+    type: state
+    bounds: [80, 220]
+    reference: "Williams B et al. (2018)"
+    locator: "TODO:LOCATE"
+
+  uric_acid:
+    description: 血尿酸（μmol/L），痛风发作阈值 360，目标 <360（ACR 2020）
+    value: 420.0
+    unit: μmol/L
+    type: state
+    bounds: [100, 800]
+    reference: "FitzGerald JD et al. (2020)"
+    locator: "TODO:LOCATE"
+
+  body_weight:
+    description: 体重（kg），减重目标影响尿酸瞬时峰值
+    value: 85.0
+    unit: kg
+    type: state
+    bounds: [40, 200]
+
+  thiazide_dose:
+    description: HCTZ 单次剂量（mg），给药时机由 optimization T2 优化
+    value: 25.0
+    unit: mg
+    type: input
+
+  caloric_deficit:
+    description: 每日热量缺口事件量（kcal，每日触发一次），约束 ≤700 防止尿酸峰值
+    value: 400.0
+    unit: kcal
+    type: input
+
+  allopurinol_dose:
+    description: 别嘌醇单次剂量（mg），引入时机由 optimization T4 优化
+    value: 0.0
+    unit: mg
+    type: input
+
+  thiazide_level:
+    description: >
+      体内HCTZ有效水平（一阶药代衰减状态，半衰期~10h）。2026-06-22新增：原配方直接用
+      瞬时thiazide_dose（脉冲，给药那一小时非零，其余23小时为0）驱动bp_dynamics的弛豫目标，
+      但弛豫速率0.04/h（时间常数~25h）与脉冲持续时间（1h/天）尺度不匹配，导致药效几乎被
+      23小时的回弹完全抵消（--sim验证：thiazide_dose=49mg/天时BP_final仅降至154，
+      历史记录139不可复现）。改为先把脉冲累加进有衰减的thiazide_level状态，
+      bp_dynamics改读该状态而非瞬时剂量——结构复用本仓库banister模型
+      fitness_dynamics/fatigue_dynamics的脉冲+一阶衰减模式（已通过 Banister 数值验证）。
+    value: 0.0
+    unit: mg
+    type: state
+    bounds: [0, 200]
+    reference: "Beermann B & Groschinsky-Grind M (1977) Eur J Clin Pharmacol 12(4):297-303"
+    locator: "TODO:LOCATE"
+
+  allopurinol_level:
+    description: >
+      体内别嘌醇活性代谢物（氧嘌醇）有效水平（一阶药代衰减状态，半衰期~15h）。
+      与thiazide_level同一动机新增，驱动ua_dynamics的产生抑制项。
+    value: 0.0
+    unit: mg
+    type: state
+    bounds: [0, 1000]
+    reference: "Day RO et al. (2007) Clin Pharmacokinet 46(8):623-644"
+    locator: "TODO:LOCATE"
+
+  # ── 参数 ─────────────────────────────────────────────────────────────────────
+  k_thiazide_decay:
+    description: >
+      HCTZ消除速率常数 = ln2/t_half，t_half取10h（Beermann & Groschinsky-Grind 1977
+      报告血浆半衰期6.4-15h范围，取中值）。
+    value: 0.0693
+    unit: 1/hour
+    type: parameter
+    reference: "Beermann B & Groschinsky-Grind M (1977) Eur J Clin Pharmacol 12(4):297-303"
+    locator: "TODO:LOCATE"
+
+  k_allopurinol_decay:
+    description: >
+      别嘌醇活性代谢物（氧嘌醇）消除速率常数 = ln2/t_half，t_half取15h（Day et al. 2007
+      报告氧嘌醇半衰期12-30h范围，肾功能正常患者取偏短端中值）。
+    value: 0.0462
+    unit: 1/hour
+    type: parameter
+    reference: "Day RO et al. (2007) Clin Pharmacokinet 46(8):623-644"
+    locator: "TODO:LOCATE"
+
+  lambda_T:
+    description: HCTZ 降压效力（Law 2009 meta-analysis：25mg↓约8mmHg）
+    value: 0.32
+    unit: mmHg/mg
+    type: parameter
+    reference: "Law MR et al. (2009)"
+    locator: "TODO:LOCATE"
+
+  lambda_W:
+    description: 体重每减1kg对应BP降幅（Neter et al. 2003 meta-analysis：25项RCT汇总每kg体重下降对应收缩压降幅1.05mmHg，95% CI 0.66-1.43，本模型取1.1，量级一致）
+    value: 1.1
+    unit: mmHg/kg
+    type: parameter
+    reference: "Neter JE et al. (2003) Influence of weight reduction on blood pressure: a meta-analysis of randomized controlled trials. Hypertension 42(5):878-884"
+    locator: "p.878, per-kg效应量见Results段"
+
+  gamma_T:
+    description: HCTZ 对尿酸清除的抑制系数（Choi 2012）
+    value: 0.0018
+    unit: 1/mg
+    type: parameter
+    reference: "Choi HK et al. (2012)"
+    locator: "TODO:LOCATE"
+
+  psi_ketone:
+    description: 快速减重（>0.5kg/周）引发尿酸急性升高系数（Dessein 2000）
+    value: 30.0
+    unit: "μmol/L per kg/wk"
+    type: parameter
+    reference: "Dessein PH et al. (2000)"
+    locator: "TODO:LOCATE"
+
+  kappa_A:
+    description: |
+      别嘌醇抑制尿酸产生的系数（100mg/day约稳态降尿酸60 μmol/L）。该量级是别嘌醇滴定的常见临床经验
+      法则，2026-08-06检索确认其在剂量指导材料中广泛出现，但未找到可追溯到单篇原始定量研究的出处，
+      与 FitzGerald 2020 ACR 指南给出的滴定策略（每2-5周增加100mg直至血尿酸达标，属流程性建议而非
+      该数值本身的来源）性质不同，故维持 TODO:SOURCE 而不拼凑一个不对应的引用。
+      值从0.6调整为0.27：原值0.6配合旧的"每步累加"写法会在数天内使尿酸跌至bounds下限；
+      改为产生项抑制并经清除项弛豫后，0.27对应100mg/day稳态降幅约60μmol/L，与描述一致。
+    value: 0.27
+    unit: "μmol/L per mg"
+    type: parameter
+    reference: "TODO:SOURCE 别嘌醇剂量-效应文献"
+
+  ua_baseline_prod:
+    description: >
+      尿酸基础产生率（从代表性患者基线倒推）。2026-08-12 修复：此前unit标注为μmol/day，
+      但数值本身已按step_unit:hour的ua_dynamics校准使用——稳态反推200/0.476≈420.2，
+      与基线尿酸420吻合，确认是纯label问题，数值本身无需改动。
+    value: 200.0
+    unit: μmol/hour
+    type: parameter
+    reference: "代表性患者，基线 urate=420 μmol/L"
+
+  lm_score:
+    description: >
+      健康时长：blood_pressure ≤ 150 mmHg 且 uric_acid ≤ 360 μmol/L 同时满足的累计仿真天数。
+      阈值2026-06-22从140调整为150——thiazide_level/allopurinol_level衰减状态修复后，
+      HCTZ单药在剂量上限(50mg/天)下BP稳态约145-146mmHg，140在当前模型下不可行。
+    value: 0.0
+    unit: day
+    type: state
+    reference: "Life Matters Framework core metric"
+
+# ── 动力学方程 ──────────────────────────────────────────────────────────────────
+equations:
+  thiazide_level_dynamics:
+    description: >
+      HCTZ体内水平：给药脉冲累加，按一阶消除速率常数衰减，让瞬时给药脉冲转化为有真实药代动力学
+      半衰期的持续状态，供bp_dynamics/ua_dynamics读取。2026-08-12 修复：此前写法
+      "thiazide_level + (thiazide_dose - k_thiazide_decay*thiazide_level) * step"把脉冲项
+      thiazide_dose和衰减项放进同一个括号一起乘了step——thiazide_dose由regimen单次投放，
+      数值上已经是"这一步该给的量"，不是需要按时间折算的连续速率，不该再乘step；只有
+      k_thiazide_decay*thiazide_level这个真正的连续一阶消除项才该乘step。此前的写法在
+      本文件固定使用的step_size=1小时下数值上碰巧不变（掩盖了问题），换成6小时步长会让
+      uric_acid直接顶到bounds上界。正确写法见下方dynamics，判断依据见
+      docs/authoring/variables_and_equations.md"方程步长规则"一节。
+    step_unit: hour
+    priority: 7
+    dynamics:
+      thiazide_level: thiazide_level + thiazide_dose - k_thiazide_decay * thiazide_level * step
+    reference: "Beermann B & Groschinsky-Grind M (1977) Eur J Clin Pharmacol 12(4):297-303"
+    locator: "TODO:LOCATE"
+
+  allopurinol_level_dynamics:
+    description: >
+      别嘌醇活性代谢物体内水平：给药脉冲累加，按一阶消除速率常数衰减（同上结构）。
+      2026-08-12 修复：与 thiazide_level_dynamics 同一处bug，脉冲项 allopurinol_dose 不该
+      再乘 step，详见该方程的修复说明。
+    step_unit: hour
+    priority: 7
+    dynamics:
+      allopurinol_level: allopurinol_level + allopurinol_dose - k_allopurinol_decay * allopurinol_level * step
+    reference: "Day RO et al. (2007) Clin Pharmacokinet 46(8):623-644"
+    locator: "TODO:LOCATE"
+
+  bp_dynamics:
+    description: |
+      血压：向"治疗后稳态目标"弛豫，目标 = 未治疗基线155 - HCTZ降压效果 - 体重减轻降压效果。
+      2026-06-22：改读thiazide_level（衰减状态）而非瞬时thiazide_dose——原写法直接用瞬时
+      剂量驱动弛豫目标，但弛豫时间常数(~25h)与给药脉冲持续时间(1h/天)尺度不匹配，
+      药效几乎被23小时回弹完全抵消（--sim验证BP_final仅降至154，历史记录139不可复现，
+      详见metadata.todo）。改用thiazide_level后，HCTZ的降压效果体现为该衰减状态驱动的
+      稳态偏移，而非瞬时剂量直接代入。
+      2026-07-09：体重项同一bug遗留——原写法用瞬时caloric_deficit（脉冲，触发那一步非零，
+      其余23步为0）直接代入弛豫目标，体重减轻效果同样被23小时回弹抵消。改读body_weight
+      （已有的衰减/累积状态，由weight_dynamics驱动），用累计减重量(85.0-body_weight)
+      而非当日热量缺口事件量。
+    step_unit: hour
+    condition: true
+    priority: 6
+    dynamics:
+      blood_pressure: >
+        blood_pressure
+        - 0.04 * (blood_pressure - (155 - lambda_T * thiazide_level - lambda_W * (85.0 - body_weight))) * step
+    reference: "Law MR et al. (2009)"
+    locator: "TODO:LOCATE"
+
+  ua_dynamics:
+    description: |
+      尿酸：基础产生 + HCTZ抑制清除（URAT1竞争）- 别嘌醇抑制产生 - 自然清除。
+      快速减重（>0.5 kg/周）触发酮体-URAT1竞争，额外升高尿酸。
+      2026-06-22：改读allopurinol_level/thiazide_level（衰减状态）而非瞬时剂量，原因同
+      bp_dynamics——瞬时剂量在脉冲+清除项弛豫的结构下药效几乎被抵消。2026-08-12 修复：
+      酮体竞争项 max(0, psi_ketone*caloric_deficit/700 - 15.0) 此前多乘了一次 step——
+      caloric_deficit 由 regimen 单次投放，数值上已经是当步该给的量，不该再乘 step。
+      分步长网格测试（1h/6h/15min）暴露：6小时步长下 uric_acid 直接顶到 bounds 上界800，
+      是这一处遗漏，不是 thiazide_level_dynamics/allopurinol_level_dynamics 那处已修复的bug
+      复发——同一个文件里同一类问题出现了两处，第一次排查只查了衰减态方程本身，没有查全部
+      引用了脉冲输入的下游方程，这次一并查清。
+    step_unit: hour
+    condition: true
+    priority: 5
+    dynamics:
+      uric_acid: >
+        uric_acid
+        + (ua_baseline_prod - kappa_A * allopurinol_level - 0.476 * uric_acid * (1 - gamma_T * thiazide_level)) * step
+        + max(0, psi_ketone * caloric_deficit / 700 - 15.0)
+    reference: "Choi HK et al. (2012); Dessein PH et al. (2000)"
+    locator: "TODO:LOCATE"
+
+  weight_dynamics:
+    description: "体重：热量缺口驱动减重（7700 kcal/kg，Hall 2011）"
+    condition: true
+    priority: 4
+    dynamics:
+      body_weight: body_weight - caloric_deficit / 7700
+    reference: "Hall KD et al. (2011) Lancet 378(9793):826"
+    locator: "TODO:LOCATE"
+
+  lm_score_update:
+    description: "累加健康时长（可恢复）：blood_pressure ≤ 150 mmHg 且 uric_acid ≤ 360 μmol/L（阈值2026-06-22调整，理由见lm_score变量描述；step_unit同日从hour改为day，原写法把lm_score放大24倍，详见metadata.todo）"
+    step_unit: day
+    condition: true
+    priority: 90
+    dynamics:
+      lm_score: "lm_score + step if (blood_pressure <= 150 and uric_acid <= 360) else lm_score"
+    reference: "Life Matters Framework core metric"
+
+# ── 仿真设置（K=2 分段：滴定期→稳定期）────────────────────────────────────────
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-07-01"          # 26 周 = 182 天
+  output_variables:
+    - blood_pressure
+    - uric_acid
+    - body_weight
+    - thiazide_dose
+    - thiazide_level
+    - allopurinol_dose
+    - allopurinol_level
+    - lm_score
+  plans:
+    - id: "morning_hctz_no_allo"
+      label: "晨服 HCTZ 47mg，不加别嘌醇（ACR指南基准方案）"
+      regimens:
+        - {variable: thiazide_dose, time_start: "08:00", value: 47.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "HCTZ 晨服"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 400.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "每日热量缺口"}
+
+    - id: "evening_hctz_with_allo"
+      label: "晚间 HCTZ 22:00 + 第8周加别嘌醇（时间药理学方案）"
+      regimens:
+        - {variable: thiazide_dose, time_start: "22:00", value: 47.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "HCTZ 晚服（22:00）"}
+        - {variable: allopurinol_dose, time_start: "08:00", value: 150.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-26", "2026-07-01"], label: "别嘌醇（第8周起）"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 400.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "每日热量缺口"}
+
+    - id: "uricacid_optimized"
+      label: "尿酸单目标优化方案（仅最小化uric_acid，2026-07-10回填 hypertension_gout_opt_uricacid.yaml 真实搜索结果）"
+      regimens:
+        - {variable: thiazide_dose, time_start: "08:00", value: 6.25, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "HCTZ 剂量下界6.25mg（单目标最优：最小化HCTZ以减少升尿酸效应）"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 333.58021, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "热量缺口333.6kcal/天（该维度对尿酸目标缺乏梯度压力，未收敛）"}
+        - {variable: allopurinol_dose, time_start: "08:00", value: 300.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-18", "2026-07-01"], label: "别嘌醇上界300mg，第7周起"}
+
+    - id: "weight_optimized"
+      label: "体重单目标优化方案（仅最小化body_weight，2026-07-10回填 hypertension_gout_opt_weight.yaml 真实搜索结果）"
+      regimens:
+        - {variable: thiazide_dose, time_start: "08:00", value: 18.600757, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "HCTZ 18.6mg（该维度对体重目标缺乏直接梯度压力，未收敛）"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 700.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "热量缺口上界700kcal/天（单目标最优：最大化减重速率）"}
+        - {variable: allopurinol_dose, time_start: "08:00", value: 297.83098, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-18", "2026-07-01"], label: "别嘌醇约297.8mg，第7周起"}
+
+    - id: "joint_optimized"
+      label: "K×4联合优化方案（HCTZ约29.8mg + 热量缺口700kcal/天 + 别嘌醇300mg，约第4-5周起）——2026-07-07 opt_joint.yaml recommended解回填，替代此前合并自原hypertension_gout.yaml/hypertension_gout_3obj.yaml两套历史结果的人工估算示例"
+      regimens:
+        - {variable: thiazide_dose, time_start: "08:00", value: 29.813084, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "HCTZ约29.8mg"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 700.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "热量缺口700kcal/天"}
+        - {variable: allopurinol_dose, time_start: "08:00", value: 300.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-29", "2026-07-01"], label: "别嘌醇300mg（约第4-5周起）"}
+
+  mc:
+    runs: 5
+    seed: 19
+
+references:
+  - citation: "Williams B et al. (2018) 2018 ESC/ESH Guidelines for arterial hypertension. Eur Heart J 39(33):3021-3104"
+    description: "blood_pressure 未治疗基线155 mmHg与治疗目标的指南来源。"
+  - citation: "FitzGerald JD et al. (2020) 2020 ACR Guideline for Management of Gout. Arthritis Care Res 72(6):744-760"
+    description: "uric_acid 痛风发作阈值360 μmol/L与治疗目标的指南来源。"
+  - citation: "Law MR et al. (2009) Blood pressure lowering drugs meta-analysis. BMJ 338:b1665"
+    description: "lambda_T，HCTZ降压效力系数的标定依据。"
+  - citation: "Beermann B & Groschinsky-Grind M (1977) Pharmacokinetics of hydrochlorothiazide in man. Eur J Clin Pharmacol 12(4):297-303"
+    description: "thiazide_level 一阶消除速率常数 k_thiazide_decay 半衰期取10小时的标定依据。"
+  - citation: "Choi HK et al. (2012) Diuretics and risk of gout in women. Ann Rheum Dis 71(5):723-727"
+    description: "gamma_T，HCTZ经URAT1竞争抑制尿酸清除系数的标定依据。"
+  - citation: "Day RO et al. (2007) Clin Pharmacokinet 46(8):623-644"
+    description: "allopurinol_level 一阶消除速率常数 k_allopurinol_decay 半衰期取15小时的标定依据。"
+  - citation: "Dessein PH et al. (2000) Weight loss and serum urate. Ann Rheum Dis 59(7):539-543"
+    description: "psi_ketone，快速减重经酮体升高尿酸系数的标定依据。"
+  - citation: "Hermida RC et al. (2010) MAPEC study. Chronobiol Int 27(8):1629-1651"
+    description: "给药时机影响血压昼夜节律的证据来源，是尚未在本模型动力学中实现的 chronotherapy 机制的背景文献，见 limitations。"
+  - citation: "Hermida RC et al. (2020) Bedtime hypertension treatment. Eur Heart J 41(48):4565-4576"
+    description: "晚间给药相对晨间给药降压获益的证据来源，同样是尚未实现的 chronotherapy 机制的背景文献。"
+  - citation: "Hall KD et al. (2011) Lancet 378(9793):826"
+    description: "weight_dynamics 热量缺口转换为体重下降系数，7700 kcal/kg，的标定依据。"
+  - citation: "Neter JE, Stam BE, Kok FJ, Grobbee DE, Geleijnse JM (2003) Influence of weight reduction on blood pressure: a meta-analysis of randomized controlled trials. Hypertension 42(5):878-884"
+    description: "lambda_W，体重每减1kg对应血压降幅系数的标定依据。"

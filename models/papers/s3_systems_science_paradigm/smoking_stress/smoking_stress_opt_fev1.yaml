@@ -1,0 +1,92 @@
+metadata:
+  name: smoking_stress_opt_fev1
+  lm_format_version: "1.0"
+  description:
+    problem: "单学科视角优化：仅最大化5年末FEV1，不权衡戒断期工作产出，代表呼吸科与肺功能单一视角，即如果只听呼吸科指南、不管社会功能维持诉求，单学科最优会推到什么程度。本文件需要与仅最大化戒断期最低work_output的 smoking_stress_opt_workoutput.yaml、联合多学科的 smoking_stress_opt_joint.yaml 并列对比，才能体现联合优化揭示的权衡区间。完整物理机制与对比仿真见 imports 的 smoking_stress_sim。"
+    method: "机制与 smoking_stress_sim.yaml 相同，完整机制列表见该文件 description.method；本文件只将优化目标收窄为单一学科视角，仅最大化 FEV1，决策变量与搜索空间与 smoking_stress_opt_workoutput.yaml/smoking_stress_opt_joint.yaml 完全一致，便于三者并列比较。"
+
+imports:
+  - ./smoking_stress_sim
+
+references:
+  - "见 ./smoking_stress_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2030-12-31"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: fev1
+      metric: final
+      direction: maximize
+      description: "单学科目标：仅最大化5年末FEV1（呼吸科视角），不权衡戒断期工作产出"
+
+  constraints:
+    - variable: work_output
+      condition: ">= 0.75"
+      description: "戒断期工作产出不低于75%基线（社会功能底线）"
+
+  startpoint:
+    regimens:
+      # 与 smoking_stress_opt_workoutput.yaml / smoking_stress_opt_joint.yaml 完全相同的
+      # 决策变量结构，只换目标函数，这样三个场景的搜索空间一致，结果才可比。
+      - variable: cigarettes_per_day
+        time_start: "09:00"
+        time_end: "09:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "减量期吸烟量（支/天）"
+        optimize:
+          value: [0.0, 15.0]
+
+      - variable: cigarettes_per_day
+        time_start: "09:00"
+        time_end: "09:00"
+        label: "严格减量日模式选择"
+        optimize:
+          value: [0.0, 8.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [2, 7]
+
+      - variable: stress_mgmt_min
+        time_start: "08:00"
+        time_end: "08:00"
+        value: 20.0
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        date_range: ["2027-01-01", "2027-12-31"]
+        label: "压力管理活动时间窗（每天20分钟，仅搜索时机）"
+        optimize:
+          time_start: ["00:00", "23:59"]
+          time_step: "1h"
+
+      - variable: cigarettes_per_day
+        time_start: "09:00"
+        time_end: "09:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "减量期启动时机（哪个月开始减量）"
+        optimize:
+          value: [5.0, 15.0]
+          date_range: [["2026-06-01", "2027-06-30"], ["2030-12-31", "2030-12-31"]]
+
+  algorithm:
+    population_size: 20
+    n_generations: 12
+    seed: 19
+
+  results:
+    generated_at: "2026-07-10"
+    method: nsga2
+    n_solutions: 1
+    status: "跑满全部预算（pop=20/gen=12），100%可行，未提前终止。population_size/n_generations=20/12为临时降低预算（验证性，非收敛的最终前沿），详见 smoking_stress_opt_joint.yaml 算法设置注释。"
+    recommended:
+      x: [0.12084966817296783, 1.0358124930457167, 2.421273813792597, 20.675588354343645, 5.016890659642231, 265.27429419295197]
+      f: [3.348363891406539]
+      schedule: "全程基础吸烟量约0.12支/天（T1）；周一四额外约1.04支/天（T2）；
+        2027-02-21起额外约5.02支/天维持至期末（T4）；压力管理活动固定21:00（T3）。"
+      sim_reproduced_f: [3.3484]
+      note: "sim_reproduced_f 为解码回填 smoking_stress_sim.yaml::fev1_optimized 后独立--sim
+        得到的5年末fev1，与opt内部报告值差异<0.1%（5年尺度下N_steps口径差异可忽略，
+        与burnout/sleep_schedule两案例观察到的差异不在同一量级，符合预期）。"

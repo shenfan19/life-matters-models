@@ -1,0 +1,59 @@
+metadata:
+  name: zone_polar
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: Defaults of the polar zone, absolute latitude 66.5 to 90; a cell belongs to the zone of the latitude of its centre.
+    staple: animal and fish
+    staple_note: herding
+    template: strata_foraging
+    limitations: Every number an assumption of the first phase; a region, a point or a later source overrides it.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - zone
+imports:
+- ../rules/strata_foraging
+variables:
+  storage:
+    type: state
+    unit: share of a yearly shortfall
+    bounds:
+    - 0
+    - 1
+    description: Share of a yearly shortfall a household carries from its stores
+  pathogen_exposure:
+    type: state
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Load of pathogens in an ordinary year
+  growing_season:
+    type: state
+    unit: harvests per year
+    bounds:
+    - 0
+    - 3
+    description: Harvests in a year
+equations:
+  polar:
+    description: The polar zone, north and south.
+    condition: in_box(lonlat, [[-180, 180], [66.5, 90]]) or in_box(lonlat, [[-180, 180], [-90, -66.5]])
+    priority: 30
+    reference: background_rules
+    dynamics:
+      storage: '0.5'
+      pathogen_exposure: '0.15'
+      growing_season: '0'
+references:
+- id: background_rules
+  citation: Assumptions of the first phase for the zone polar.

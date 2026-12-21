@@ -1,0 +1,101 @@
+metadata:
+  name: sewers_and_clean_water
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of institution against cholera, typhoid and other waterborne disease: dated arrivals by region, years 100 to 1900.'
+    origin: England, London, 1858. After the Great Stink of 1858 Joseph Bazalgette was charged with an intercepting sewer system for London.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: institution
+    target: cholera, typhoid and other waterborne disease
+    origin_reference: sewers_and_clean_water_3
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  sewers_and_clean_water_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far institution against cholera, typhoid and other waterborne disease has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  sewers_and_clean_water_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  sewers_and_clean_water_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      sewers_and_clean_water_stage: '0'
+      sewers_and_clean_water_reach: '0'
+  sewers_and_clean_water_england_known:
+    description: 'England: known, years 1842 to 1848, taken from 1842. Chadwick''s Report on the Sanitary Condition of the Labouring Population, 1842; Public Health Act, 1848. Evidence historical.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1842
+    priority: 10
+    reference: sewers_and_clean_water_1
+    dynamics:
+      sewers_and_clean_water_stage: max(sewers_and_clean_water_stage, 1)
+  sewers_and_clean_water_england_london_known:
+    description: 'England, London: known, years 1854 to 1855, taken from 1854. John Snow traced the Broad Street cholera outbreak of 1854 to a water pump and published the waterborne cause in 1855. Evidence historical.'
+    condition: (near(lonlat, [-0.1, 51.5], 1.0)) and year >= 1854
+    priority: 10
+    reference: sewers_and_clean_water_2
+    dynamics:
+      sewers_and_clean_water_stage: max(sewers_and_clean_water_stage, 1)
+  sewers_and_clean_water_england_london_within_common_reach:
+    description: 'England, London: within common reach, years 1865 to 1875, taken from 1865. 82 miles of intercepting sewers fed by 1,100 miles of drains; officially opened in 1865 and completed in 1875. Evidence historical.'
+    condition: (near(lonlat, [-0.1, 51.5], 1.0)) and year >= 1865
+    priority: 10
+    reference: sewers_and_clean_water_3
+    dynamics:
+      sewers_and_clean_water_stage: max(sewers_and_clean_water_stage, 3)
+  sewers_and_clean_water_germany_hamburg_within_common_reach:
+    description: 'Germany, Hamburg: within common reach, years 1843 to 1893, taken from 1843. Sewer system planned by William Lindley after the fire of 1842; sand filtration of the drinking water only in 1893, after the cholera epidemic of 1892. Evidence historical.'
+    condition: (near(lonlat, [9.99, 53.55], 1.0)) and year >= 1843
+    priority: 10
+    reference: sewers_and_clean_water_4
+    dynamics:
+      sewers_and_clean_water_stage: max(sewers_and_clean_water_stage, 3)
+  sewers_and_clean_water_reach_england_london:
+    description: 'England, London, from 1865: city households connected to the sewers.'
+    condition: (near(lonlat, [-0.1, 51.5], 1.0)) and year >= 1865
+    priority: 10
+    dynamics:
+      sewers_and_clean_water_reach: '1'
+  sewers_and_clean_water_reach_germany_hamburg:
+    description: 'Germany, Hamburg, from 1893: city households on filtered water.'
+    condition: (near(lonlat, [9.99, 53.55], 1.0)) and year >= 1893
+    priority: 10
+    dynamics:
+      sewers_and_clean_water_reach: '1'
+references:
+- id: sewers_and_clean_water_1
+  citation: Chadwick E. 1842, Report on the Sanitary Condition of the Labouring Population of Great Britain; Public Health Act 1848 (11 and 12 Vict. c. 63), to_check
+- id: sewers_and_clean_water_2
+  citation: Snow J. 1855, On the Mode of Communication of Cholera, 2nd edition, London, to_check
+- id: sewers_and_clean_water_3
+  citation: London Museum, How Bazalgette built London's first super-sewer, londonmuseum.org.uk, read
+- id: sewers_and_clean_water_4
+  citation: 'Evans R.J. 1987, Death in Hamburg: Society and Politics in the Cholera Years 1830-1910, Oxford University Press, to_check'

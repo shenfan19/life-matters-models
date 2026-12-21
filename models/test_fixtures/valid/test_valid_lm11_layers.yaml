@@ -1,0 +1,29 @@
+metadata:
+  name: test_valid_lm11_layers
+  lm_format_version: "1.1"
+  description:
+    problem: >
+      A person in Hangzhou from 1005 to 1130 over layers of models/history imported with /: the subtropical zone,
+      the rice region of south China and the timeline of Champa rice. Checks that the layers compose by priority
+      and judge the place and the year as the grid tools do.
+    result: See test_verification/test_lm_format_1_1.py.
+    limitations: Not a real model; exists only to exercise the engine; follows the data of the layers it imports.
+  tags: [test, lm_format_1_1]
+imports:
+  - /history/zones/zone_subtropical
+  - /history/regions/china_south_rice
+  - /history/timelines/champa_rice
+variables:
+  lonlat: {type: state, value: [120.2, 30.3], description: Hangzhou}
+  year_seen: {type: state, value: 0, description: The year of the step}
+equations:
+  seen:
+    description: The year as the equations see it.
+    priority: 50
+    dynamics: {year_seen: year}
+simulation:
+  step_size: {value: 1, unit: month}
+  start_date: "1005-01-01"
+  end_date: "1130-12-31"
+  output_variables: [year_seen, storage, pathogen_exposure, champa_rice_stage]
+references: ["TEST(lm format 1.1): layers of models/history"]

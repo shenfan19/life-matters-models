@@ -1,0 +1,452 @@
+metadata:
+  name: mesa_verde_1250
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: 'Central Mesa Verde region, southwestern Colorado, 1250 to 1290: the villages of the Ancestral Pueblo people in the last decades before they moved south, and the drought that Douglass named the Great Drought, 1276 to 1299. This is before any contact with Europeans. The causes are written from a tree-ring reconstruction of the moisture of each year at Mesa Verde (Stahle et al. 2015), turned into a change of food by a stated rule; only years the reconstruction marks as dry are written. Why the people left the region is explained in several ways in the literature, among them drought and crop failure, violence between communities, population pressing on the farmland, social change in the villages, and the draw of the communities to the south; the point records the drought as an input and takes no side among them. The descendants are the Hopi, Zuni, Acoma and the other Pueblo peoples of today. Inputs are deltas from an ordinary year in units of a person''s yearly need, scaled by
+      the exposure of the household.'
+    result: 'A point of the surroundings: what the households of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: The yearly inputs come from one tree-ring site and one stated rule; the size of each shortfall and the ordinary food are estimates or assumptions, and food stored between years is not modelled. The evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. Numbers are marked as historical, estimate or assumption and do not represent the position of any state, people or faith; corrections, above all from Pueblo communities and scholars, are welcome.
+    place: central Mesa Verde region, southwestern Colorado
+    strata:
+    - household
+    strata_source:
+      evidence_level: historical
+      reference: 'Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9: little indicates vertical differentiation in architecture, burial goods or trade items; kiva suites were the residences, about five rooms to a kiva. One stratum is written. Food, wealth and work are estimates.'
+  ratings:
+    variable: 0.25 - The yearly moisture is reconstructed; the food it means and the households are estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A reconstructed environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - puebloan
+  status: draft
+  visibility: dev
+variables:
+  first_year:
+    type: parameter
+    value: 1250
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1290
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1250
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1285
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: Aggregated villages of a few hundred people with middens and turkeys kept close to the houses; no record of epidemics before contact. The size is an assumption.
+  marriage_age_female:
+    type: parameter
+    value: 17
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: assumption
+    reference: No direct evidence for the thirteenth century. Assumption.
+  marriage_age_male:
+    type: parameter
+    value: 20
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: assumption
+    reference: No direct evidence for the thirteenth century. Assumption.
+  share_household:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: farming households'
+    evidence_level: historical
+    reference: 'Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9: little indicates vertical differentiation in architecture, burial goods or trade items; kiva suites were the residences, about five rooms to a kiva. One stratum is written. Food, wealth and work are estimates.'
+  food_household:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: farming households'
+    evidence_level: estimate
+    reference: Maize gave at least 70 percent of the calories by 200 BC (Bocinsky and Varien 2017, Journal of Ethnobiology 37(2):282-307, citing Coltrain and Janetski 2013 and others); turkey was the main animal food before the last years at Sand Canyon (Kuckelman 2007). Schwindt et al. 2016, American Antiquity 81(1):74-96, find population pressing on the maize niche in two subregions in 1225-1260. The value 1.0 is an estimate. Schwindt et al. read in the abstract only. to_check
+  wealth_household:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: farming households'
+    evidence_level: estimate
+    reference: 'Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9: little indicates vertical differentiation in architecture, burial goods or trade items; kiva suites were the residences, about five rooms to a kiva. One stratum is written. Food, wealth and work are estimates.'
+  activity_household:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: farming households'
+    evidence_level: estimate
+    reference: Dry farming of maize, beans and squash, field works such as check dams and terraces, building and turkey keeping. The value is an estimate.
+  exposure_household:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: farming households'
+    evidence_level: estimate
+    reference: Every household farmed rain-fed fields; storage between years is left out of the exposure and of the inputs. The value is an estimate.
+  usable_food_household:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a farming household has in the year, after the shock reaches the household
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1250
+        food_delta: -0.08
+        evidence_level: estimate
+        reference: '1250: September-May -0.243 (-0.77 sd), June-July -0.306 (-0.65 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1254
+        food_delta: -0.49
+        evidence_level: estimate
+        reference: '1254: September-May -1.518 (-3.24 sd), June-July -3.834 (-4.98 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1258
+        food_delta: -0.08
+        evidence_level: estimate
+        reference: '1258: September-May -0.421 (-1.11 sd), June-July 0.087 (-0.17 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1278
+        food_delta: -0.15
+        evidence_level: estimate
+        reference: '1278: September-May -0.959 (-2.16 sd), June-July -0.102 (-0.40 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1283
+        food_delta: -0.31
+        evidence_level: estimate
+        reference: '1283: September-May -1.041 (-2.32 sd), June-July -2.134 (-2.89 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1285
+        food_delta: -0.09
+        evidence_level: estimate
+        reference: '1285: September-May -0.519 (-1.30 sd), June-July 0.019 (-0.25 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1250
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: '1250: September-May -0.243 (-0.77 sd), June-July -0.306 (-0.65 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1254
+        fluid_delta: -0.05
+        evidence_level: estimate
+        reference: '1254: September-May -1.518 (-3.24 sd), June-July -3.834 (-4.98 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1258
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: '1258: September-May -0.421 (-1.11 sd), June-July 0.087 (-0.17 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1278
+        fluid_delta: -0.05
+        evidence_level: estimate
+        reference: '1278: September-May -0.959 (-2.16 sd), June-July -0.102 (-0.40 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1283
+        fluid_delta: -0.05
+        evidence_level: estimate
+        reference: '1283: September-May -1.041 (-2.32 sd), June-July -2.134 (-2.89 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+      - year: 1285
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: '1285: September-May -0.519 (-1.30 sd), June-July 0.019 (-0.25 sd) in Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66; NOAA WDS Paleoclimatology data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde for September-May and June-July. food_delta is 0.12 times the mean of the two seasonal values, each standardized over 900-1300, written for the years where that mean is -0.5 or lower; fluid_delta is -0.05 where the September-May value is -2.0 standard deviations or more below its mean. The factor and the thresholds are assumptions; the shortfall is put in the year of the harvest and food stored from earlier years is not modelled.'
+  usable_food_household:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of farming households
+    dynamics:
+      usable_food_household: max(0, food_household + food_delta * exposure_household)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1250-01-01'
+  end_date: '1290-12-31'
+  output_variables:
+  - usable_food_household
+  plans:
+  - id: history
+    label: The years as reconstructed
+    regimens: []
+  - id: no_shock
+    label: The same years without the reconstructed dry years, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: Stahle, Edmondson, Burns, Stahle, Burnette, Kvamme, LeQuesne and Therrell 2015, Bridging the Gap with Subfossil Douglas-fir at Mesa Verde, Colorado, Tree-Ring Research 71(2):53-66
+  contributes: The reconstruction of cool-season and warm-season moisture behind every yearly input
+  side: modern_study
+  read: summary
+- citation: NOAA World Data Service for Paleoclimatology, data file mesaverde2015p-pe, reconstructed precipitation minus potential evapotranspiration at Mesa Verde, from Stahle et al. 2015
+  contributes: The seasonal values of each year written as inputs
+  side: modern_study
+  read: full
+- citation: Bocinsky and Varien 2017, Comparing Maize Paleoproduction Models with Experimental Data, Journal of Ethnobiology 37(2):282-307
+  contributes: The share of maize in the diet; Douglass's Great Drought, 1276 to 1299; the ordinary food of the households
+  side: modern_study
+  read: full
+- citation: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9, Summary and Conclusions
+  contributes: The households, the building and the end of Sand Canyon, the late change of diet, the attack and the people who left before it
+  side: modern_study
+  read: full
+- citation: Kuckelman (ed.) 2000, The Archaeology of Castle Rock Pueblo, Crow Canyon Archaeological Center, The Final Days of Castle Rock Pueblo
+  contributes: The defensive structures and the attack that ended Castle Rock
+  side: modern_study
+  read: full
+- citation: Kuckelman, Lightfoot and Martin 2002, The Bioarchaeology and Taphonomy of Violence at Castle Rock and Sand Canyon Pueblos, American Antiquity 67:486-513
+  contributes: Healed skull fractures from earlier raids
+  side: modern_study
+  read: summary
+- citation: Schwindt, Bocinsky, Ortman, Glowacki, Varien and Kohler 2016, The Social Consequences of Climate Change in the Central Mesa Verde Region, American Antiquity 81(1):74-96
+  contributes: Population pressing on the maize niche in 1225 to 1260
+  side: modern_study
+  read: summary
+- citation: Bocinsky and Kohler 2014, A 2,000-year reconstruction of the rain-fed maize agricultural niche in the US Southwest, Nature Communications 5:5618
+  contributes: The regional maize niche, not yet used for the inputs
+  side: modern_study
+  read: summary
+- citation: Van West 1994, Modeling Prehistoric Agricultural Productivity in Southwestern Colorado, A GIS Approach, Washington State University Reports of Investigations 67
+  contributes: The view that climate alone was never severe enough to explain the departure
+  side: modern_study
+  read: summary
+- citation: Kohler and Reese 2014, Long and spatially variable Neolithic Demographic Transition in the North American Southwest, PNAS 111(28)
+  contributes: Birth rates high until the departure
+  side: modern_study
+  read: summary
+- citation: Kohler, Ortman and others 2014, The Better Angels of Their Nature, American Antiquity 79(3)
+  contributes: The course of violence in the region over time
+  side: modern_study
+  read: summary
+- citation: National Park Service, Mesa Verde National Park, People page and The 26 Associated Tribes of Mesa Verde
+  contributes: Diet, storage rooms, the span of the departure, the present-day peoples associated with the region
+  side: modern_study
+  read: full
+- citation: Bernardini and Kuwanwisiwma 2023, paper at the Society for American Archaeology; Place of the Songs, Hopi Connections to the Mesa Verde Region, tDAR 473130, with the Hopi Cultural Preservation Office
+  contributes: The Hopi account of the region as a place of the ancestors' migrations
+  side: own_people
+  read: summary
+- strand: economy
+  years:
+  - 1250
+  - 1290
+  fact: Food came from dry-farmed maize, beans and squash; maize gave at least 70 percent of the calories from about 200 BC. Turkey was the main animal food, rabbits next.
+  value: 70
+  unit: percent of calories from maize, at least
+  evidence_level: historical
+  reference: Bocinsky and Varien 2017, Journal of Ethnobiology 37(2):282-307, citing Coltrain and Janetski 2013 and others; turkey and rabbits from Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, chapter 9.
+- strand: economy
+  years:
+  - 1225
+  - 1260
+  fact: In two subregions the population came to press on the area where rain-fed maize could be grown.
+  evidence_level: estimate
+  reference: Schwindt, Bocinsky, Ortman, Glowacki, Varien and Kohler 2016, The Social Consequences of Climate Change in the Central Mesa Verde Region, American Antiquity 81(1):74-96. Abstract only. to_check
+- strand: economy
+  years:
+  - 1276
+  - 1299
+  fact: The span Douglass named the Great Drought. The reconstruction at Mesa Verde used for the inputs marks 1278 and 1283 as dry years within it; 1276 itself is dry in the cool season and wet in the warm season.
+  evidence_level: historical
+  reference: Douglass 1929, as cited in Bocinsky and Varien 2017, Journal of Ethnobiology 37(2):282-307; seasonal values from the NOAA data file mesaverde2015p-pe of Stahle et al. 2015.
+- strand: polity
+  years:
+  - 1250
+  - 1285
+  fact: No state, tax or census is recorded. People lived in villages of a few hundred at the heads of canyons, with public buildings such as great kivas and D-shaped structures; residences were kiva suites, about five rooms to a kiva, with little sign of rank between households.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9.
+- strand: military
+  years:
+  - 1250
+  - 1285
+  fact: Healed skull fractures at Sand Canyon and Castle Rock show that raids occurred before the final attacks. No standing force or levy is recorded.
+  evidence_level: historical
+  reference: Kuckelman, Lightfoot and Martin 2002, The Bioarchaeology and Taphonomy of Violence at Castle Rock and Sand Canyon Pueblos, American Antiquity 67:486-513, read in summary; Kuckelman (ed.) 2007, chapter 9. to_check
+- strand: military
+  years:
+  - 1260
+  - 1285
+  fact: Defensive structures at Castle Rock may date from as early as 1260 or 1261; most cannot be dated.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2000, The Archaeology of Castle Rock Pueblo, Crow Canyon Archaeological Center, The Final Days of Castle Rock Pueblo.
+- strand: military
+  years:
+  - 1274
+  - 1285
+  fact: Castle Rock was destroyed by an attack after 1274, about the early to middle 1280s; at least 41 of an estimated 75 to 150 residents died in it.
+  value: 41
+  unit: persons, at least
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2000, The Archaeology of Castle Rock Pueblo, Crow Canyon Archaeological Center, The Final Days of Castle Rock Pueblo.
+- strand: military
+  years:
+  - 1277
+  - 1285
+  fact: Sand Canyon was ended by a fatal attack after 1277; the abandonment deposits hold at least 23 persons in sets of remains and scattered remains of at least 11 more. Who the attackers were is not known; the excavator considers Pueblo groups of the region most likely and people from the west possible.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9.
+- strand: health
+  years:
+  - 1250
+  - 1290
+  fact: No epidemic is recorded before contact with Europeans; epidemic_level is 0 in every year.
+  evidence_level: assumption
+  reference: No record of epidemics before contact. Assumption.
+- strand: health
+  years:
+  - 1277
+  - 1285
+  fact: In the last years of Sand Canyon the share of turkey bones fell sharply, less maize was ground, and more wild plants and hunted game were eaten.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9.
+- strand: daily
+  years:
+  - 1248
+  - 1252
+  fact: Sand Canyon village was built at the head of a canyon, its timbers dated by tree rings to the late 1240s and early 1250s. The latest tree-ring date from the village is 1277.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9.
+- strand: daily
+  years:
+  - 1277
+  - 1285
+  fact: Between a quarter and three quarters of the people of Sand Canyon had moved away before the final attack.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, Crow Canyon Archaeological Center, chapter 9.
+- strand: daily
+  years:
+  - 1280
+  - 1300
+  fact: The region was largely emptied of people, who moved south to the communities that are today the Hopi, Zuni, Acoma and other Pueblo peoples. Birth rates stayed high until the departure. The literature explains the departure in several ways, among them drought, population pressing on the farmland, violence, social change, and the draw of the communities to the south; Hopi accounts describe the region as a place of the ancestors' migrations, marked by their footprints, rather than a place abandoned.
+  evidence_level: historical
+  reference: National Park Service, Mesa Verde National Park, People page and The 26 Associated Tribes of Mesa Verde; Kohler and Reese 2014, PNAS 111(28), read in a news release only; Bernardini and Kuwanwisiwma 2023, and Place of the Songs, Hopi Connections to the Mesa Verde Region, tDAR 473130, read in summary. to_check
+- strand: local
+  year: 1250
+  fact: A village of a few hundred people was built at the head of Sand Canyon around a spring.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, chapter 9.
+- strand: local
+  year: 1254
+  fact: The driest year of the window in the tree-ring reconstruction at Mesa Verde, dry in both the cool and the warm season. Known from tree rings only.
+  evidence_level: estimate
+  reference: Stahle et al. 2015, Tree-Ring Research 71(2):53-66; NOAA data file mesaverde2015p-pe.
+- strand: local
+  year: 1283
+  fact: The driest year of the Great Drought in the reconstruction at Mesa Verde. Known from tree rings only.
+  evidence_level: estimate
+  reference: Stahle et al. 2015, Tree-Ring Research 71(2):53-66; NOAA data file mesaverde2015p-pe.
+- strand: local
+  year: 1280
+  fact: About this time, after 1277, families of Sand Canyon left with their kin for the south while others stayed.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2007, The Archaeology of Sand Canyon Pueblo, chapter 9.
+- strand: local
+  year: 1282
+  fact: About this time, in the early to middle 1280s, Castle Rock was destroyed by an attack in which at least 41 people died.
+  evidence_level: historical
+  reference: Kuckelman (ed.) 2000, The Archaeology of Castle Rock Pueblo, The Final Days of Castle Rock Pueblo.

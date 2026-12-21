@@ -1,0 +1,40 @@
+metadata:
+  name: andes_tubers
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: 'Region of known staple: andes tubers, from 100 to 1900; the box is coarse.'
+    staple: tubers
+    limitations: The box is a coarse rectangle, to be replaced by a polygon; to be checked against its reference.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - region
+  - staple
+variables:
+  storage:
+    type: state
+    unit: share of a yearly shortfall
+    bounds:
+    - 0
+    - 1
+    description: Share of a yearly shortfall a household carries from its stores
+equations:
+  andes_tubers:
+    description: The staple of the region is tubers.
+    condition: in_box(lonlat, [[-80, -65], [-20, 0]]) and 100 <= year <= 1900
+    priority: 20
+    reference: staple_andes_tubers
+    dynamics:
+      storage: storage
+references:
+- id: staple_andes_tubers
+  citation: Potatoes and other tubers with maize and quinoa as the staples of the Andean highlands. to_check

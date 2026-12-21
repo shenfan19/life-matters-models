@@ -1,0 +1,1012 @@
+metadata:
+  name: rome_city_165
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: 'The city of Rome under the Antonine emperors, 150 to 192: the Tiber flood and famine at the start of the joint reign of Marcus and Verus, the pestilence brought back by the army from the East in 166, and its return in 189 with the famine of 190. Citizen men on the grain list received a monthly ration of wheat free of charge; everyone else in the city, and the families of recipients beyond what the ration covered, bought grain at the market, so a shortfall reached the strata to different degrees. The sources record the events and the relief, not the deaths by age; deaths by age for the city rest on model life tables. Inputs are deltas from an ordinary year in units of a person''s yearly need, scaled by the exposure of each stratum. Army service is not yet an input of the point.'
+    result: 'A point of the surroundings: what the people of each stratum in the city had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The numbers are marked as sources, estimates or assumptions and do not represent the position of any state, people or faith; corrections are welcome.
+    place: city of Rome, Roman Empire
+    strata:
+    - elite
+    - dole
+    - poor
+    - enslaved
+    strata_source:
+      evidence_level: estimate
+      reference: City of about a million people (Morley 1996, Metropolis and Hinterland; Lo Cascio 1994, JRS 84; estimates range from about half a million to over a million). About 200,000 adult male citizens on the grain list since Augustus (Cassius Dio 55.10.1; Res Gestae 15). Enslaved people in the city 220,000 to 440,000, with 300,000 as a working figure, for the early Principate (Scheidel 2005, JRS 95, 64-79). Shares of the four strata by persons are estimates built from these figures; the share of the families of grain recipients and of the free poor off the list is an assumption. to_check
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - rome
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 150
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 192
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 162
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 190
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: estimate
+    reference: A dense city fed by migration, with deaths peaking in late summer and autumn, read as malaria and gut infections (Shaw 1996, JRS 86, 100-138; Scheidel 2003, Germs for Rome, in Edwards and Woolf, Rome the Cosmopolis). The value is an estimate. to_check
+  marriage_age_female:
+    type: parameter
+    value: 18
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: estimate
+    reference: Late teens outside the senatorial order, from the age at which husbands begin to commemorate wives on epitaphs (Shaw 1987, JRS 77, 30-46). Legal minimum twelve. to_check
+  marriage_age_male:
+    type: parameter
+    value: 27
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: estimate
+    reference: Late twenties outside the senatorial order, from the same commemoration method (Saller 1987, Classical Philology 82, 21-34). Soldiers could not contract a legal marriage while serving until AD 197. to_check
+  share_elite:
+    type: parameter
+    value: 0.03
+    unit: dimensionless
+    bounds: &id001
+    - 0
+    - 1
+    description: 'Share of the population in this stratum, counted by persons: senatorial, equestrian and other wealthy households, free members only'
+    evidence_level: estimate
+    reference: Senators about 600 and equestrians in the thousands, with their families; wealthy freed and merchant families added. Share by persons is an estimate. to_check
+  food_elite:
+    type: parameter
+    value: 1.4
+    unit: yearly need
+    bounds: &id002
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: senatorial, equestrian and other wealthy households, free members only'
+    evidence_level: estimate
+    reference: Senators about 600 and equestrians in the thousands, with their families; wealthy freed and merchant families added. Share by persons is an estimate. to_check
+  wealth_elite:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds: &id003
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: senatorial, equestrian and other wealthy households, free members only'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  activity_elite:
+    type: parameter
+    value: 0.2
+    unit: dimensionless
+    bounds: &id004
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full heavy work: senatorial, equestrian and other wealthy households, free members only'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  exposure_elite:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds: &id005
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: senatorial, equestrian and other wealthy households, free members only'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  share_dole:
+    type: parameter
+    value: 0.42
+    unit: dimensionless
+    bounds: *id001
+    description: 'Share of the population in this stratum, counted by persons: households of a citizen man on the grain list, with his wife and children'
+    evidence_level: estimate
+    reference: Monthly ration of five modii of wheat, about 33 kg, to each recipient, free of charge since 58 BC (Rickman 1980, The Corn Supply of Ancient Rome; Garnsey 1988, Famine and Food Supply in the Graeco-Roman World). The ration feeds more than one adult but not a whole family, the rest is bought. Food and exposure are estimates. to_check
+  food_dole:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds: *id002
+    description: 'Food in an ordinary year, in units of what a person needs in a year: households of a citizen man on the grain list, with his wife and children'
+    evidence_level: estimate
+    reference: Monthly ration of five modii of wheat, about 33 kg, to each recipient, free of charge since 58 BC (Rickman 1980, The Corn Supply of Ancient Rome; Garnsey 1988, Famine and Food Supply in the Graeco-Roman World). The ration feeds more than one adult but not a whole family, the rest is bought. Food and exposure are estimates. to_check
+  wealth_dole:
+    type: parameter
+    value: 0.2
+    unit: dimensionless
+    bounds: *id003
+    description: 'Wealth, 0 none to 1 the richest: households of a citizen man on the grain list, with his wife and children'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  activity_dole:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds: *id004
+    description: 'Work of an adult, 0 none to 1 full heavy work: households of a citizen man on the grain list, with his wife and children'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  exposure_dole:
+    type: parameter
+    value: 0.5
+    unit: dimensionless
+    bounds: *id005
+    description: 'How much of a shock reaches the household, 0 none to 1 all: households of a citizen man on the grain list, with his wife and children'
+    evidence_level: estimate
+    reference: The ration covers part of the family's food and the rest is bought; the ration itself could fall short in a famine year, as in 190 when the grain official made the famine worse (Cassius Dio 73.13.2-6). The value is an estimate. to_check
+  share_poor:
+    type: parameter
+    value: 0.25
+    unit: dimensionless
+    bounds: *id001
+    description: 'Share of the population in this stratum, counted by persons: free poor off the grain list: migrants without citizenship, freed people without full citizenship, citizens not on the list'
+    evidence_level: estimate
+    reference: The grain list was closed at a fixed number of citizen men; residents who were not citizens, freed people with Junian Latin status and citizens without a ticket bought all grain at the market price (Rickman 1980; Garnsey 1988). Share is the remainder after the other strata, an assumption; food and exposure are estimates. to_check
+  food_poor:
+    type: parameter
+    value: 0.85
+    unit: yearly need
+    bounds: *id002
+    description: 'Food in an ordinary year, in units of what a person needs in a year: free poor off the grain list: migrants without citizenship, freed people without full citizenship, citizens not on the list'
+    evidence_level: estimate
+    reference: The grain list was closed at a fixed number of citizen men; residents who were not citizens, freed people with Junian Latin status and citizens without a ticket bought all grain at the market price (Rickman 1980; Garnsey 1988). Share is the remainder after the other strata, an assumption; food and exposure are estimates. to_check
+  wealth_poor:
+    type: parameter
+    value: 0.08
+    unit: dimensionless
+    bounds: *id003
+    description: 'Wealth, 0 none to 1 the richest: free poor off the grain list: migrants without citizenship, freed people without full citizenship, citizens not on the list'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  activity_poor:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds: *id004
+    description: 'Work of an adult, 0 none to 1 full heavy work: free poor off the grain list: migrants without citizenship, freed people without full citizenship, citizens not on the list'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  exposure_poor:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds: *id005
+    description: 'How much of a shock reaches the household, 0 none to 1 all: free poor off the grain list: migrants without citizenship, freed people without full citizenship, citizens not on the list'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  share_enslaved:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds: *id001
+    description: 'Share of the population in this stratum, counted by persons: enslaved people in households, workshops and public service'
+    evidence_level: estimate
+    reference: 300,000 of about a million (Scheidel 2005, JRS 95, 64-79, working figure within 220,000 to 440,000). Rations were set by the owner; urban enslaved people were often freed, formally not before thirty under the lex Aelia Sentia of AD 4 (Gaius, Institutes 1.18; Mouritsen 2011, The Freedman in the Roman World). Food and exposure are estimates and assumptions. to_check
+  food_enslaved:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds: *id002
+    description: 'Food in an ordinary year, in units of what a person needs in a year: enslaved people in households, workshops and public service'
+    evidence_level: estimate
+    reference: 300,000 of about a million (Scheidel 2005, JRS 95, 64-79, working figure within 220,000 to 440,000). Rations were set by the owner; urban enslaved people were often freed, formally not before thirty under the lex Aelia Sentia of AD 4 (Gaius, Institutes 1.18; Mouritsen 2011, The Freedman in the Roman World). Food and exposure are estimates and assumptions. to_check
+  wealth_enslaved:
+    type: parameter
+    value: 0.02
+    unit: dimensionless
+    bounds: *id003
+    description: 'Wealth, 0 none to 1 the richest: enslaved people in households, workshops and public service'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  activity_enslaved:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds: *id004
+    description: 'Work of an adult, 0 none to 1 full heavy work: enslaved people in households, workshops and public service'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  exposure_enslaved:
+    type: parameter
+    value: 0.6
+    unit: dimensionless
+    bounds: *id005
+    description: 'How much of a shock reaches the household, 0 none to 1 all: enslaved people in households, workshops and public service'
+    evidence_level: estimate
+    reference: Game estimate from the stratum's place in the city. to_check
+  usable_food_elite:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: senatorial, equestrian and other wealthy households, free members only'
+  usable_food_dole:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: households of a citizen man on the grain list, with his wife and children'
+  usable_food_poor:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: free poor off the grain list: migrants without citizenship, freed people without full citizenship, citizens not on the list'
+  usable_food_enslaved:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: enslaved people in households, workshops and public service'
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 162
+        food_delta: -0.25
+        evidence_level: historical
+        reference: 'Historia Augusta, Marcus 8.4-5: early in the joint reign of Marcus and Verus the worst Tiber flood of the time ruined many houses in the city and caused a most severe famine; the emperors gave relief. The year, 161 or 162, and the size of the shortfall are assumptions. to_check'
+      - year: 166
+        food_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 167
+        food_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 168
+        food_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 169
+        food_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 189
+        food_delta: 0.0
+        evidence_level: historical
+        reference: 'Cassius Dio 73.14.3: a pestilence, the greatest Dio knew, in which two thousand people often died in Rome in a single day; Herodian 1.12.1-2 places a plague in the city in the same years, with the emperor withdrawing to Laurentum. Dio, a senator living in the city, is a witness of the time. The level is an assumption. to_check'
+      - year: 190
+        food_delta: -0.3
+        evidence_level: historical
+        reference: 'Cassius Dio 73.13.2-6: a grievous famine, made worse by the grain official Papirius Dionysius to turn the crowd against Cleander, ended in a riot in the Circus and the death of Cleander in 190; Herodian 1.12.3-1.13.6 gives a parallel account. The plague of 189 went on into the same year (Herodian 1.12.1-2). The sizes are assumptions. to_check'
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 162
+        fluid_delta: -0.05
+        evidence_level: historical
+        reference: 'Historia Augusta, Marcus 8.4-5: early in the joint reign of Marcus and Verus the worst Tiber flood of the time ruined many houses in the city and caused a most severe famine; the emperors gave relief. The year, 161 or 162, and the size of the shortfall are assumptions. to_check'
+      - year: 166
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 167
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 168
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 169
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 189
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Cassius Dio 73.14.3: a pestilence, the greatest Dio knew, in which two thousand people often died in Rome in a single day; Herodian 1.12.1-2 places a plague in the city in the same years, with the emperor withdrawing to Laurentum. Dio, a senator living in the city, is a witness of the time. The level is an assumption. to_check'
+      - year: 190
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Cassius Dio 73.13.2-6: a grievous famine, made worse by the grain official Papirius Dionysius to turn the crowd against Cleander, ended in a riot in the Circus and the death of Cleander in 190; Herodian 1.12.3-1.13.6 gives a parallel account. The plague of 189 went on into the same year (Herodian 1.12.1-2). The sizes are assumptions. to_check'
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 162
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Historia Augusta, Marcus 8.4-5: early in the joint reign of Marcus and Verus the worst Tiber flood of the time ruined many houses in the city and caused a most severe famine; the emperors gave relief. The year, 161 or 162, and the size of the shortfall are assumptions. to_check'
+      - year: 166
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 167
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 168
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 169
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 189
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Cassius Dio 73.14.3: a pestilence, the greatest Dio knew, in which two thousand people often died in Rome in a single day; Herodian 1.12.1-2 places a plague in the city in the same years, with the emperor withdrawing to Laurentum. Dio, a senator living in the city, is a witness of the time. The level is an assumption. to_check'
+      - year: 190
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Cassius Dio 73.13.2-6: a grievous famine, made worse by the grain official Papirius Dionysius to turn the crowd against Cleander, ended in a riot in the Circus and the death of Cleander in 190; Herodian 1.12.3-1.13.6 gives a parallel account. The plague of 189 went on into the same year (Herodian 1.12.1-2). The sizes are assumptions. to_check'
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 162
+        epidemic_level: 0.0
+        evidence_level: historical
+        reference: 'Historia Augusta, Marcus 8.4-5: early in the joint reign of Marcus and Verus the worst Tiber flood of the time ruined many houses in the city and caused a most severe famine; the emperors gave relief. The year, 161 or 162, and the size of the shortfall are assumptions. to_check'
+      - year: 166
+        epidemic_level: 0.4
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 167
+        epidemic_level: 0.5
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 168
+        epidemic_level: 0.5
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 169
+        epidemic_level: 0.3
+        evidence_level: historical
+        reference: 'The pestilence came to Rome with the army returning from the East in 166 (Littman and Littman 1973, AJP 94, 243-255; Duncan-Jones 1996, JRA 9, 108-136). Historia Augusta, Marcus 13.3-6: the dead were carried out in carts, thousands died, burials were regulated and the poor buried at public cost. Galen left the city in 166 and was recalled in 168-169. Mortality is disputed: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); a high toll, around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). The level for each year is an assumption. to_check'
+      - year: 189
+        epidemic_level: 0.7
+        evidence_level: historical
+        reference: 'Cassius Dio 73.14.3: a pestilence, the greatest Dio knew, in which two thousand people often died in Rome in a single day; Herodian 1.12.1-2 places a plague in the city in the same years, with the emperor withdrawing to Laurentum. Dio, a senator living in the city, is a witness of the time. The level is an assumption. to_check'
+      - year: 190
+        epidemic_level: 0.4
+        evidence_level: historical
+        reference: 'Cassius Dio 73.13.2-6: a grievous famine, made worse by the grain official Papirius Dionysius to turn the crowd against Cleander, ended in a riot in the Circus and the death of Cleander in 190; Herodian 1.12.3-1.13.6 gives a parallel account. The plague of 189 went on into the same year (Herodian 1.12.1-2). The sizes are assumptions. to_check'
+  usable_food_elite:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the elite stratum
+    dynamics:
+      usable_food_elite: max(0, food_elite + food_delta * exposure_elite)
+  usable_food_dole:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the dole stratum
+    dynamics:
+      usable_food_dole: max(0, food_dole + food_delta * exposure_dole)
+  usable_food_poor:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the poor stratum
+    dynamics:
+      usable_food_poor: max(0, food_poor + food_delta * exposure_poor)
+  usable_food_enslaved:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the enslaved stratum
+    dynamics:
+      usable_food_enslaved: max(0, food_enslaved + food_delta * exposure_enslaved)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '0150-01-01'
+  end_date: '0192-12-31'
+  output_variables:
+  - usable_food_elite
+  - usable_food_dole
+  - usable_food_poor
+  - usable_food_enslaved
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: Cassius Dio, Roman History 55.10.1, tr. E. Cary, Loeb, on LacusCurtius
+  contributes: The grain list held to 200,000 recipients under Augustus
+  side: contemporary
+  read: full
+- citation: Cassius Dio, Roman History 55.23.1, tr. E. Cary, Loeb, on LacusCurtius
+  contributes: Terms of 16 years for the praetorians and 20 for the others; discharge sums of 20,000 and 12,000 sesterces
+  side: contemporary
+  read: full
+- citation: Cassius Dio, Roman History 73.13.2-6 and 73.14.3, tr. E. Cary, Loeb, on LacusCurtius
+  contributes: The famine and the riot of 190; the pestilence in which two thousand often died in a day. Dio was a senator living in the city under Commodus
+  side: contemporary
+  read: full
+- citation: Cassius Dio, Roman History 55.24.4
+  contributes: The legions II Italica and III Italica raised in Italy
+  side: contemporary
+  read: summary
+- citation: Historia Augusta, Life of Marcus Aurelius 8.4-5, 13.3-6 and 21.6-7, tr. D. Magie, Loeb, on LacusCurtius. Written in the late fourth century; reliability varies
+  contributes: The Tiber flood and famine; carts for the dead, burial laws and burial of the poor at public cost; slaves, gladiators and bandits enlisted
+  side: own_people
+  read: full
+- citation: Herodian, History of the Empire 1.12-1.13 and 3.8.5
+  contributes: A parallel account of the pestilence and famine around 189 and 190; the marriage of soldiers allowed in 197
+  side: contemporary
+  read: summary
+- citation: Res Gestae Divi Augusti 15
+  contributes: Numbers of grain recipients in 5 and 2 BC, in the emperor's own account
+  side: contemporary
+  read: summary
+- citation: Gaius, Institutes 1.18 and 1.32b
+  contributes: Formal freeing at thirty; citizenship for freed people after six years in the fire brigade
+  side: contemporary
+  read: summary
+- citation: Scheidel, W. (2005) Human mobility in Roman Italy, II. The slave population. Journal of Roman Studies 95, 64-79
+  contributes: 220,000 to 440,000 enslaved people in the city, 300,000 as a working figure, pp. 69-70
+  side: modern_study
+  read: full
+- citation: Littman, R. J. and Littman, M. L. (1973) Galen and the Antonine plague. American Journal of Philology 94, 243-255
+  contributes: Deaths of 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army
+  side: modern_study
+  read: summary
+- citation: Gilliam, J. F. (1961) The plague under Marcus Aurelius. American Journal of Philology 82, 225-251
+  contributes: A low estimate, about 1 to 2 per cent
+  side: modern_study
+  read: summary
+- citation: Duncan-Jones, R. P. (1996) The impact of the Antonine plague. Journal of Roman Archaeology 9, 108-136
+  contributes: Evidence of a severe and lasting disruption, with no single figure
+  side: modern_study
+  read: summary
+- citation: Harper, K. (2017) The Fate of Rome. Princeton University Press
+  contributes: A high estimate, around 10 to 20 per cent; the figure is to be checked against the book
+  side: modern_study
+  read: summary
+- citation: Elliott, C. P. (2024) Pox Romana. Princeton University Press, the publisher's web excerpt
+  contributes: A million or more deaths over the decade; a city of over a million in the mid second century
+  side: modern_study
+  read: summary
+- citation: Rickman, G. (1980) The Corn Supply of Ancient Rome. Oxford
+  contributes: Five modii, about 33 kg of wheat, a month; who could receive it; the supply by sea
+  side: modern_study
+  read: summary
+- citation: Garnsey, P. (1988) Famine and Food Supply in the Graeco-Roman World. Cambridge
+  contributes: Reach of the ration; food crises in the city
+  side: modern_study
+  read: summary
+- citation: Morley, N. (1996) Metropolis and Hinterland. Cambridge
+  contributes: A city of about a million
+  side: modern_study
+  read: summary
+- citation: Lo Cascio, E. (1994) The size of the Roman population. Journal of Roman Studies 84
+  contributes: The high side of the estimates of population
+  side: modern_study
+  read: summary
+- citation: Shaw, B. D. (1996) Seasons of death. Journal of Roman Studies 86, 100-138
+  contributes: Deaths in the city peaking in late summer and autumn
+  side: modern_study
+  read: summary
+- citation: Scheidel, W. (2003) Germs for Rome. In Edwards, C. and Woolf, G. (eds), Rome the Cosmopolis. Cambridge
+  contributes: Higher mortality in the city than in the countryside
+  side: modern_study
+  read: summary
+- citation: Shaw, B. D. (1987) The age of Roman girls at marriage. Journal of Roman Studies 77, 30-46
+  contributes: First marriage of women in the late teens
+  side: modern_study
+  read: summary
+- citation: Saller, R. P. (1987) Men's age at marriage and its consequences in the Roman family. Classical Philology 82, 21-34
+  contributes: First marriage of men in the late twenties
+  side: modern_study
+  read: summary
+- citation: Hopkins, K. (1966) On the probable age structure of the Roman population. Population Studies 20, 245-264
+  contributes: Ages on epitaphs cannot be read as a life table
+  side: modern_study
+  read: summary
+- citation: Frier, B. W. (2000) Demography. Cambridge Ancient History XI, ch. 27
+  contributes: Model life tables, life expectancy at birth of 20 to 30
+  side: modern_study
+  read: summary
+- citation: Scheidel, W. (2001) Roman age structure, evidence and models. Journal of Roman Studies 91, 1-26
+  contributes: The use and limits of model life tables
+  side: modern_study
+  read: summary
+- citation: Scheidel, W. (1996) Measuring Sex, Age and Death in the Roman Empire, ch. 3. Journal of Roman Archaeology Supplement 21
+  contributes: Survival of legionaries to discharge; 15 to 20 per cent of men aged twenty in the army, as reported in a review
+  side: modern_study
+  read: summary
+- citation: Speidel, M. A. (1992) Roman army pay scales. Journal of Roman Studies 82
+  contributes: Legionary pay of 300 denarii; auxiliaries at about five sixths
+  side: modern_study
+  read: summary
+- citation: Mouritsen, H. (2011) The Freedman in the Roman World. Cambridge
+  contributes: How common freeing was in the city and the position of freed people
+  side: modern_study
+  read: summary
+- citation: Forni, G. (1953) Il reclutamento delle legioni da Augusto a Diocleziano; Mann, J. C. (1983) Legionary Recruitment and Veteran Settlement during the Principate
+  contributes: Legionaries of the second century mostly from the provinces, Italians mostly in the praetorian guard
+  side: modern_study
+  read: summary
+- strand: economy
+  years:
+  - 150
+  - 192
+  fact: The city was fed on wheat shipped from Egypt and North Africa through the harbours of Ostia and Portus, under the prefect of the grain supply.
+  evidence_level: historical
+  reference: Rickman 1980, The Corn Supply of Ancient Rome. to_check
+- strand: economy
+  years:
+  - 150
+  - 192
+  fact: Citizen men on the grain list drew five modii of wheat a month, about 33 kg, some 400 kg a year, free of charge. This is more than one adult needs in a year but less than a family needs; the grain was milled and baked at home or by a baker for pay, and the rest of the food was bought.
+  value: 5
+  unit: modii of wheat a month per recipient
+  evidence_level: historical
+  reference: Rickman 1980; Garnsey 1988, Famine and Food Supply in the Graeco-Roman World. to_check
+- strand: economy
+  years:
+  - 150
+  - 192
+  fact: No series of grain prices survives for the city in these years.
+  evidence_level: historical
+  reference: Rickman 1980. to_check
+- strand: economy
+  years:
+  - 162
+  - 162
+  fact: The worst Tiber flood of the time ruined many houses in the city, drowned many animals and caused a most severe famine; Marcus and Verus gave relief in person. The year is 161 or 162.
+  value: -0.25
+  unit: change of food, yearly need
+  evidence_level: historical
+  reference: Historia Augusta, Marcus 8.4-5, tr. Magie. The size of the shortfall is an assumption; the year is to_check.
+- strand: economy
+  years:
+  - 190
+  - 190
+  fact: A grievous famine, made worse by the grain official Papirius Dionysius to turn the crowd against Cleander; the crowd went from the Circus to the emperor outside the city.
+  value: -0.3
+  unit: change of food, yearly need
+  evidence_level: historical
+  reference: Cassius Dio 73.13.2-6, tr. Cary; Herodian 1.12.3-1.13.6 gives a parallel account, to_check. The size of the shortfall is an assumption.
+- strand: polity
+  years:
+  - 150
+  - 161
+  fact: Antoninus Pius reigns.
+  evidence_level: historical
+  reference: Standard chronology.
+- strand: polity
+  years:
+  - 161
+  - 169
+  fact: Marcus Aurelius and Lucius Verus reign jointly; Verus dies in 169.
+  evidence_level: historical
+  reference: Standard chronology.
+- strand: polity
+  years:
+  - 169
+  - 180
+  fact: Marcus reigns alone, with Commodus as co-emperor from 177.
+  evidence_level: historical
+  reference: Standard chronology.
+- strand: polity
+  years:
+  - 180
+  - 192
+  fact: Commodus reigns; he is killed at the end of 192.
+  evidence_level: historical
+  reference: Standard chronology.
+- strand: polity
+  years:
+  - 150
+  - 192
+  fact: The grain list holds about 200,000 places, open to adult citizen men living in the city; the number of places is fixed and a place falls free when its holder dies.
+  value: 200000
+  unit: recipients
+  evidence_level: historical
+  reference: Cassius Dio 55.10.1, tr. Cary; Res Gestae 15, to_check.
+- strand: polity
+  years:
+  - 150
+  - 192
+  fact: Italy pays no land tax; citizens pay a 5 per cent tax on inheritances and a 5 per cent tax on the freeing of slaves.
+  evidence_level: historical
+  reference: to_check
+- strand: polity
+  years:
+  - 150
+  - 192
+  fact: Legal ranks in the city are senators, equestrians, freeborn citizens, freed citizens, Junian Latins, free non-citizens and slaves.
+  evidence_level: historical
+  reference: Gaius, Institutes, book 1. to_check
+- strand: polity
+  years:
+  - 150
+  - 192
+  fact: An enslaved person is the property of the owner and may be sold, also apart from the family; there is no lawful marriage, only a union the owner allows, and children follow the status of the mother. Food, lodging and work are set by the owner. Enslaved people in the city work in houses, workshops, shops and offices, and as doctors and clerks, in very different conditions.
+  evidence_level: historical
+  reference: Gaius, Institutes, book 1; Mouritsen 2011, The Freedman in the Roman World. to_check
+- strand: polity
+  years:
+  - 150
+  - 192
+  fact: Freeing slaves is common in the city. A formal grant of freedom needs the slave to be at least thirty and makes a citizen (lex Aelia Sentia, AD 4); an informal grant gives the status of a Junian Latin, who can become a citizen in several ways, among them six years in the fire brigade of Rome (lex Visellia, AD 24). A slave can buy freedom with savings the owner allows, and owners often free slaves by will. A freed person owes the former owner respect and services; children born after the grant are freeborn citizens.
+  evidence_level: historical
+  reference: Gaius, Institutes 1.18 and 1.32b; Mouritsen 2011. to_check
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: Legionaries are citizens, in the second century mostly volunteers from the provinces, with few Italians; the term is 25 years, set at 20 under Augustus and later held to 25. Pay is 300 denarii a year from Domitian to Severus. On discharge a legionary receives 3,000 denarii, 12,000 sesterces, or land.
+  value: 25
+  unit: years of service
+  evidence_level: historical
+  reference: Cassius Dio 55.23.1, tr. Cary, for the discharge sums; Speidel 1992, JRS 82, for pay, to_check; Forni 1953 and Mann 1983 for recruitment, to_check.
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: Auxiliaries are mostly provincials without citizenship, serving 25 years for about five sixths of legionary pay; on discharge they receive citizenship, until about 140 also for their children, with their marriage recognised, as recorded on military diplomas.
+  value: 25
+  unit: years of service
+  evidence_level: historical
+  reference: Military diplomas, CIL XVI; Speidel 1992. to_check
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: The praetorian guard is recruited from citizens, mainly Italians before 193; the term is 16 years and the discharge sum 5,000 denarii, 20,000 sesterces.
+  value: 16
+  unit: years of service
+  evidence_level: historical
+  reference: Cassius Dio 55.23.1, tr. Cary.
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: A freed person who serves six years in the fire brigade of Rome becomes a citizen.
+  value: 6
+  unit: years of service
+  evidence_level: historical
+  reference: Gaius, Institutes 1.32b. to_check
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: Soldiers cannot contract a lawful marriage while serving; the ban is lifted in 197.
+  evidence_level: historical
+  reference: Herodian 3.8.5. to_check
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: Share of men who served. For citizen men of the empire after Augustus, 15 to 20 per cent of each cohort of men aged twenty; no figure exists for the city, where men served more often in the praetorian guard, the urban cohorts and the fire brigade.
+  value:
+  - 0.15
+  - 0.2
+  unit: share of men aged 20, empire
+  evidence_level: estimate
+  reference: Scheidel 1996, Measuring Sex, Age and Death in the Roman Empire, ch. 3, as reported in a review. to_check
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: Yearly risk of death in service, relative to a civilian man of the same age in the city, in garrison at home.
+  value: 1.0
+  unit: multiplier of the yearly risk of death
+  evidence_level: assumption
+  reference: Camps had rations and army doctors but also camp disease; no source gives the size.
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: Yearly risk of death in service, relative to a civilian man of the same age in the city, in a frontier garrison.
+  value: 1.1
+  unit: multiplier of the yearly risk of death
+  evidence_level: assumption
+  reference: No source gives the size.
+- strand: military
+  years:
+  - 150
+  - 192
+  fact: Yearly risk of death in service, relative to a civilian man of the same age in the city, on campaign; higher again in the pestilence years.
+  value:
+  - 1.5
+  - 2.5
+  unit: multiplier of the yearly risk of death
+  evidence_level: estimate
+  reference: High deaths in the army are reported in Historia Augusta, Marcus 21.6 and Littman and Littman 1973, AJP 94, 243-255, to_check; the multiplier is an estimate.
+- strand: military
+  years:
+  - 161
+  - 166
+  fact: War in the East against the Parthians; the army brings the pestilence back to Rome in 166. Known from the Roman side only.
+  evidence_level: historical
+  reference: Littman and Littman 1973. to_check
+- strand: military
+  years:
+  - 165
+  - 165
+  fact: Two new legions, II Italica and III Italica, are raised in Italy, about this year.
+  evidence_level: historical
+  reference: Cassius Dio 55.24.4. to_check
+- strand: military
+  years:
+  - 166
+  - 180
+  fact: War on the Danube against the Marcomanni, the Quadi and other peoples, in 166 or 167 to 175 and 177 to 180. Known from the Roman side only.
+  evidence_level: historical
+  reference: Standard chronology.
+- strand: military
+  years:
+  - 169
+  - 169
+  fact: With the pestilence still present, slaves are enlisted and called volunteers, and gladiators and bandits from Dalmatia and Dardania are armed; about this year.
+  evidence_level: historical
+  reference: Historia Augusta, Marcus 21.6-7, tr. Magie.
+- strand: military
+  years:
+  - 180
+  - 192
+  fact: Commodus makes peace with the peoples of the Danube; no large levy in the city.
+  evidence_level: historical
+  reference: Standard chronology.
+- strand: health
+  years:
+  - 150
+  - 192
+  fact: A crowded city kept up by migrants, with deaths peaking in late summer and autumn, read as malaria and gut infections.
+  value: 0.7
+  unit: pathogen exposure of an ordinary year
+  evidence_level: estimate
+  reference: Shaw 1996, JRS 86, 100-138; Scheidel 2003, Germs for Rome. to_check
+- strand: health
+  years:
+  - 166
+  - 166
+  fact: The pestilence enters the city with the army from the East; Galen leaves Rome this year.
+  value: 0.4
+  unit: epidemic level
+  evidence_level: historical
+  reference: Littman and Littman 1973; Duncan-Jones 1996, JRA 9, 108-136. to_check. The level is an assumption.
+- strand: health
+  years:
+  - 167
+  - 167
+  fact: The dead are carried out in carts and waggons; thousands die, many nobles among them; the poor are buried at public cost and strict laws on burial forbid building a tomb at a country house.
+  value: 0.5
+  unit: epidemic level
+  evidence_level: historical
+  reference: Historia Augusta, Marcus 13.3-6, tr. Magie; the year is to_check. The level is an assumption.
+- strand: health
+  years:
+  - 168
+  - 168
+  fact: Galen is called to the army at Aquileia; the pestilence goes on in the city.
+  value: 0.5
+  unit: epidemic level
+  evidence_level: historical
+  reference: to_check. The level is an assumption.
+- strand: health
+  years:
+  - 169
+  - 169
+  fact: Verus dies on the way north. The weakening of the pestilence this year is an assumption.
+  value: 0.3
+  unit: epidemic level
+  evidence_level: assumption
+  reference: to_check
+- strand: health
+  years:
+  - 189
+  - 189
+  fact: The greatest pestilence Dio knew; two thousand people often died in Rome in a single day.
+  value: 0.7
+  unit: epidemic level
+  evidence_level: historical
+  reference: Cassius Dio 73.14.3, tr. Cary. The level is an assumption.
+- strand: health
+  years:
+  - 190
+  - 190
+  fact: The pestilence goes on in the year of the famine.
+  value: 0.4
+  unit: epidemic level
+  evidence_level: historical
+  reference: Herodian 1.12.1-2. to_check. The level is an assumption.
+- strand: health
+  years:
+  - 166
+  - 180
+  fact: 'Estimates of the toll of the Antonine plague, side by side: about 1 to 2 per cent of the empire (Gilliam 1961, AJP 82, 225-251); 7 to 10 per cent of the empire and 13 to 15 per cent in cities and the army (Littman and Littman 1973); a severe and long disruption without a single figure (Duncan-Jones 1996); around 10 to 20 per cent (Harper 2017, The Fate of Rome); a million or more deaths over the decade (Elliott 2024, Pox Romana). No estimate is specific to the city.'
+  evidence_level: estimate
+  reference: As given in the fact; Elliott 2024 from the publisher's web excerpt, the others to_check.
+- strand: daily
+  years:
+  - 150
+  - 192
+  fact: Women usually married for the first time in their late teens, outside the senatorial order; the legal minimum was twelve.
+  value: 18
+  unit: years of age
+  evidence_level: estimate
+  reference: Shaw 1987, JRS 77, 30-46. to_check
+- strand: daily
+  years:
+  - 150
+  - 192
+  fact: Men usually married for the first time in their late twenties, outside the senatorial order.
+  value: 27
+  unit: years of age
+  evidence_level: estimate
+  reference: Saller 1987, Classical Philology 82, 21-34. to_check
+- strand: daily
+  years:
+  - 150
+  - 192
+  fact: Most people lived in apartment blocks of several floors; the low ground by the Tiber flooded.
+  evidence_level: historical
+  reference: Historia Augusta, Marcus 8.4, tr. Magie, for the houses ruined by the flood.
+- strand: local
+  year: 162
+  fact: The Tiber floods, many houses in the city are ruined and famine follows; the emperors give relief. The year is 161 or 162.
+  evidence_level: historical
+  reference: Historia Augusta, Marcus 8.4-5, tr. Magie.
+- strand: local
+  year: 165
+  fact: Two new legions are raised in Italy, about this year; young men of the city could enlist.
+  evidence_level: historical
+  reference: Cassius Dio 55.24.4. to_check
+- strand: local
+  year:
+  - 166
+  - 169
+  fact: The pestilence is in the city; someone in the house falls sick or dies, and the poor are buried at public cost.
+  evidence_level: historical
+  reference: Historia Augusta, Marcus 13.3-6, tr. Magie.
+- strand: local
+  year: 169
+  fact: The army is short of men; slaves can enlist and are called volunteers, and gladiators are armed; about this year.
+  evidence_level: historical
+  reference: Historia Augusta, Marcus 21.6-7, tr. Magie.
+- strand: local
+  year:
+  - 150
+  - 192
+  fact: A freed person joins the fire brigade of Rome and becomes a citizen after six years.
+  evidence_level: historical
+  reference: Gaius, Institutes 1.32b. to_check
+- strand: local
+  year:
+  - 150
+  - 192
+  fact: An enslaved person is formally freed at thirty or later, or freed by the owner's will.
+  evidence_level: historical
+  reference: Gaius, Institutes 1.18. to_check
+- strand: local
+  year:
+  - 150
+  - 192
+  fact: A man is entered on the grain list and draws his ration every month.
+  evidence_level: historical
+  reference: Cassius Dio 55.10.1, tr. Cary.
+- strand: local
+  year: 189
+  fact: The pestilence returns; two thousand people die in a day.
+  evidence_level: historical
+  reference: Cassius Dio 73.14.3, tr. Cary.
+- strand: local
+  year: 190
+  fact: Famine; the crowd in the Circus rises and goes out of the city to the emperor.
+  evidence_level: historical
+  reference: Cassius Dio 73.13.2-6, tr. Cary.

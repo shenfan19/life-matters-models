@@ -1,0 +1,157 @@
+metadata:
+  name: postpartum_recovery_opt_joint
+  lm_format_version: "1.0"
+  description:
+    problem: "联合多目标优化同时调整夜间喂奶次数、哺乳期额外热量摄入、运动量和运动介入起始时机，同时最大化婴儿营养充足天数、母体综合健康天数和体力恢复水平。完整物理机制与对比仿真见 imports 的 postpartum_recovery_sim。与仅体现单学科视角的 postpartum_recovery_opt_babynutrition.yaml 和 postpartum_recovery_opt_motherwellbeing.yaml 并列对比，呼应 S1 infant_breastfeeding 案例的婴儿-母亲对比设计。"
+    method: "机制与 postpartum_recovery_sim.yaml 相同，完整机制列表见该文件 description.method；本文件把婴儿营养、母体综合健康、体力恢复、短假期抑郁风险指数、职业代价指数五个目标放进同一个多目标搜索，体现联合优化相对两个单学科最优各自能达到的权衡幅度。"
+  log:
+    "2026-08-05_00-00-00":
+      change: "description 补充 method 字段；results 精简为 2026-08-02 的最终收敛结果，移除历史配置子块"
+      reason: "落实 ADR 0141：主文件只保留当前有效结论，更早的历史结果迁移至 history/2026-08-05_postpartum_recovery_opt_joint.yaml。"
+
+imports:
+  - ./postpartum_recovery_sim
+
+references:
+  - "见 ./postpartum_recovery_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-06-18"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: lm_baby_nutrition
+      metric: final
+      direction: maximize
+      description: "最大化婴儿营养充足且母乳质量达标的天数"
+    - variable: lm_mother_wellbeing
+      metric: final
+      direction: maximize
+      description: "最大化母体综合健康天数（睡眠+体力+心理同时达标）"
+    - variable: physical_strength
+      metric: final
+      direction: maximize
+      description: "最大化12周末体力恢复水平"
+    - variable: maternal_depression_index
+      metric: final
+      direction: minimize
+      description: "最小化短假期抑郁风险指数（2026-08-02新增，母亲职业心理维度之一）"
+    - variable: career_penalty_index
+      metric: final
+      direction: minimize
+      description: "最小化职业代价指数（2026-08-02新增，母亲职业心理维度之二，与上一目标方向相反）"
+
+  constraints:
+    - variable: breastmilk_quality
+      condition: ">= 0.70"
+      metric: final
+      description: >
+        母乳质量末值不低于0.70——2026-06-20收紧（原0.60），与lm_baby_nutrition的
+        内部计分阈值（breastmilk_quality>=0.7）对齐，避免约束比计分口径更松导致
+        搜索到"全程合规但部分时段不计入达标天数"的虚假可行解。
+        2026-06-23改为metric: final（原默认trajectory-wide逐步检查）：breastmilk_quality
+        由半衰期≈16.6h的recent_caloric_intake衰减状态驱动，两次进食间隔之间天然有波动
+        低谷（--sim验证who_baseline方案第29小时即跌至0.693），全程逐步检查在物理上
+        几乎不可满足，与具体喂养方案无关——--opt验证（pop=60/gen=80）此前持续0%可行解
+        正是这个原因（而非搜索预算不足）。本想用metric: mean（更贴近"长期母乳质量达标"
+        的临床语义），但发现引擎_eval_G()当前不支持mean/max/min（仅支持final，其余值
+        静默退化为trajectory-wide默认行为）；
+        暂用final替代，待该引擎能力补齐后再评估是否改回mean。
+    - variable: postpartum_depression_risk
+      condition: "<= 0.40"
+      description: >
+        产后抑郁风险不超过0.40——2026-06-20收紧（原0.50），仍略宽于lm_mother_wellbeing
+        内部计分阈值（<0.35），尝试在24周窗口下挤出真实Pareto权衡（见
+        postpartum_recovery_sim.yaml metadata.todo）。
+
+  algorithm:
+    population_size: 30
+    n_generations: 100
+    seed: 19
+
+  startpoint:
+    regimens:
+      # T1: 夜奶次数（最直接影响睡眠债的变量）
+    - variable: night_feed_count
+      time_start: "22:00"
+      time_end: "22:00"
+      days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+      label: "夜奶次数优化"
+      optimize:
+        value: [1.0, 3.5]
+
+      # T1+T4: 哺乳期额外热量（前6周 vs 后6周可不同策略）
+    - variable: extra_caloric_intake
+      time_start: "08:00"
+      time_end: "08:00"
+      days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+      label: "前期营养摄入（产后1-6周）"
+      optimize:
+        value: [400.0, 675.0]
+        date_range: [["2026-01-01", "2026-02-11"], ["2026-02-11", "2026-02-11"]]
+
+    - variable: extra_caloric_intake
+      time_start: "08:00"
+      time_end: "08:00"
+      days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+      label: "后期营养摄入（产后7-12周）"
+      optimize:
+        value: [400.0, 675.0]
+        date_range: [["2026-02-12", "2026-06-18"], ["2026-06-18", "2026-06-18"]]
+
+      # T1+T4: 运动量 + 运动介入时机（最有科学价值的优化维度）
+      # 约束：产后<3周(21天)不优化运动（固定为0，通过date_range控制）
+    - variable: exercise_session
+      time_start: "09:00"
+      time_end: "09:00"
+      days: [Mon, Wed, Fri]
+      label: "运动强度与介入时机（3-6周窗口起步）"
+      optimize:
+        value: [0.5, 2.5]
+        date_range: [["2026-01-22", "2026-02-11"], ["2026-02-11", "2026-02-11"]]
+
+    - variable: exercise_session
+      time_start: "09:00"
+      time_end: "09:00"
+      days: [Mon, Tue, Wed, Thu, Fri]
+      label: "运动强度（产后6周后）"
+      optimize:
+        value: [1.5, 3.3]
+        date_range: [["2026-02-12", "2026-06-18"], ["2026-06-18", "2026-06-18"]]
+
+      # T4: 重返职场时点（2026-08-02新增，复用S1 infant_breastfeeding方法论）
+    - variable: return_to_work_trigger
+      time_start: "00:00"
+      label: "重返职场时点"
+      optimize:
+        value: [0.9, 1.0]
+        date_range:
+          - ["2026-01-30", "2026-04-30"]
+          - ["2026-06-18", "2026-06-18"]
+
+  results:
+    status: "2026-08-02加入母亲职业发展心理维度（重返职场时点T4）后重新--opt，population_size=30
+      （低于原计划的60）跑满100代，得到30个非退化解。lm_baby_nutrition/lm_mother_wellbeing/
+      physical_strength三个原有目标仍全部收敛于同一点（婴儿7.0/母亲165.92/体力1.0），与此前
+      收敛结果一致，三者之间无真实权衡这一结论不受新增维度影响。新增的
+      maternal_depression_index/career_penalty_index两个目标在30个解间产生了真实但幅度很小
+      的差异（0至0.0094），重返职场时点全部收敛到产后84天附近，即Whitney et al. 2023文献
+      阈值，与S1 infant_breastfeeding案例的单轴系统性扫描发现一致——该时点同时逼近两个目标
+      的最优，是真实的联合最优点，不是退化伪影。更早的历史配置结果见
+      history/2026-08-05_postpartum_recovery_opt_joint.yaml。"
+    generated_at: "2026-08-02"
+    method: nsga2
+    population_size: 30
+    n_generations: 100
+    n_solutions: 30
+    recommended:
+      x: [1.734219656997168, 755.4018571894528, "2026-01-30", 420.302683321975, "2026-02-19", 0.5274437577379515, "2026-02-08", 3.4213921996624466, "2026-05-19", 0.9366901486528724, "2026-03-25"]
+      f: [7.000000000000015, 165.91666666666384, 1.0, 0.0, 0.0000000000081]
+    note: "解码：夜奶约1.73次/夜、前期营养755kcal、后期营养420kcal起自2026-02-19、
+      早期运动0.53 MET-h、后期运动3.42 MET-h起自2026-05-19、重返职场约2026-03-25，
+      即产后第84天。career_penalty_index列的[date]字段是T4搜索的内部日期编码，非
+      真实决策变量本身，已还原为对应日历日期。"

@@ -1,0 +1,41 @@
+metadata:
+  name: nocturia_sim
+  version: '1'
+  lm_format_version: '1.1'
+  description: A seven-day nocturia run comparing two assisted bathroom visits overnight with missed visits.
+imports:
+  - games/care/care_body
+variables:
+  has_nocturia: {type: parameter, value: 1, unit: dimensionless}
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [urine_pressure, toilet_level, sleep_pressure, sleep_debt]
+  plans:
+    - id: assisted_nights
+      regimens:
+        - {variable: asleep, time_start: '21:30', time_end: '06:00', value: 1, delivery: level, label: Elder night schedule}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_thirst, time_start: '08:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '11:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '14:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '20:30', value: 0.3, label: A drink before bed}
+        - {variable: relief_toilet, time_start: '08:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '12:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '16:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '19:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '01:30', value: 0.8, label: First assisted toilet visit}
+        - {variable: relief_toilet, time_start: '04:30', value: 0.8, label: Second assisted toilet visit}
+    - id: missed_nights
+      regimens:
+        - {variable: asleep, time_start: '21:30', time_end: '06:00', value: 1, delivery: level, label: Elder night schedule}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_thirst, time_start: '08:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '11:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '14:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '20:30', value: 0.3, label: A drink before bed}

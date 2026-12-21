@@ -1,0 +1,112 @@
+metadata:
+  name: ibs_diet_opt_microbiome
+  lm_format_version: "1.0"
+  description:
+    problem: "单目标视角优化：仅最大化24周末菌群稳定性，不权衡症状评分，代表如果只看长期肠道生态健康这一项指标，单目标最优会推到什么程度，预期推向更宽松、FODMAP摄入更接近中等量的方案，因为严格限制本身也损耗菌群多样性，见 microbiome_stability_dynamics 的 U 型关系。本文件需要与仅最小化症状评分的 ibs_diet_opt_symptom.yaml、联合优化症状评分、菌群稳定性、lm_score三个目标的 ibs_diet_opt_joint.yaml 并列对比，才能体现联合优化揭示的权衡区间。完整物理机制与对比仿真见 imports 的 ibs_diet_sim。"
+    method: "机制与 ibs_diet_sim.yaml 相同，完整机制列表见该文件 description.method；本文件只将优化目标收窄为仅最大化 microbiome_stability，不权衡症状评分。"
+
+imports:
+  - ./ibs_diet_sim
+
+references:
+  - "见 ./ibs_diet_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-06-30"
+  step_size:
+    value: 1
+    unit: day
+
+  objectives:
+    - variable: microbiome_stability
+      metric: final
+      direction: maximize
+      description: "单目标：仅最大化24周末菌群稳定性，不权衡症状评分"
+
+  constraints:
+    - variable: symptom_score
+      condition: "<= 350"
+      description: "症状控制在中度以下（IBS-SSS < 350）；工作压力持续存在时 175 不可行，350 对应临床有意义改善"
+    - variable: fiber_soluble
+      condition: ">= 5.0"
+      description: "可溶性纤维摄入下限（肠道健康保障）"
+
+  startpoint:
+    regimens:
+      # 与 ibs_diet_opt_symptom.yaml / ibs_diet_opt_joint.yaml 完全相同的
+      # 决策变量结构，只换目标函数，这样三个场景的搜索空间一致，结果才可比。
+      # 2026-07-10 修复：原条目缺 date_range，导致限制期目标量全程180天叠加到其余阶段之上
+      # （见 ibs_diet_opt_joint.yaml 同位置注释）。
+      # 终止日 2026-01-21 取自本文件
+      # T4 条目 optimize.date_range 搜索窗起点 2026-01-22（前一天结束，不重叠）。
+      - variable: fodmap_intake
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        date_range: ["2026-01-01", "2026-01-21"]
+        label: "限制期每日FODMAP目标量"
+        optimize:
+          value: [4.0, 12.0]
+
+      - variable: fiber_soluble
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "每日可溶性纤维补充量"
+        optimize:
+          value: [5.0, 15.0]
+
+      - variable: fodmap_intake
+        time_start: "00:00"
+        time_end: "00:00"
+        label: "重新引入期的每周节奏（T3，temp_advisor：date_range 起点由 2026-01-29 改 2026-01-22
+          与T1结束日无缝衔接，消除7天空档；终点由 2026-06-30 收紧到 2026-03-04，理由同
+          ibs_diet_opt_symptom.yaml 同位置注释）"
+        date_range: ["2026-01-22", "2026-03-04"]
+        optimize:
+          value: [10.0, 22.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [3, 7]
+
+      - variable: fodmap_intake
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "限制期→重新引入期切换时机（T4）"
+        optimize:
+          value: [14.0, 22.0]
+          date_range: [["2026-01-22", "2026-03-05"], ["2026-06-30", "2026-06-30"]]
+
+  mc:
+    runs: 5
+    seed: 19
+
+  algorithm:
+    population_size: 80
+    n_generations: 150
+    seed: 19
+
+  results:
+    status: "2026-09-07 修复T3/T4 regimen叠加bug、T1/T3空档、gut_permeability孤立/无恢复力
+      问题后重新 pop=80/gen=150/mc=5 跑满，100% feasible。microbiome_stability 在80个解中
+      全部收敛到bounds上界1.5，与修复前一致，宽阔平台区特征不受本次两项修复影响，是该目标
+      本身对输入不敏感的稳健表现。该轴历史上已多次确认对 work_pressure 的 MC 噪声不敏感
+      （2026-07-11/07-14独立--sim复核逐位一致），本次交叉验证的symptom_score副作用值
+      212.29（该方案下的症状评分，不是本文件优化目标本身）经独立--sim复核确认，与opt内部
+      报告一致，未观察到symptom_optimized/joint_optimized场景的noisy-fitness selection
+      bias模式。更早的多次 rerun 记录见 history/2026-08-05_ibs_diet_opt_microbiome.yaml。"
+    generated_at: "2026-09-07"
+    method: nsga2
+    n_solutions: 80
+    pareto_front:
+      - {x: [10.742555606652186, 14.982689148278835, 10.35462032306946, 72.8487717474489, 16.166276049302372, 15.393050255733975], f: [1.5]}
+    recommended:
+      x: [10.742555606652186, 14.982689148278835, 10.35462032306946, 72.8487717474489, 16.166276049302372, 15.393050255733975]
+      f: [1.5]
+      note: "解码：限制期FODMAP目标10.74g/day（2026-01-01~01-21）；纤维14.98g/day（全程）；
+        重新引入期T3=10.35g/day（每周Mon/Tue/Wed/Fri/Sat，2026-01-22~02-05，无缝衔接T1、
+        终止于切换日前一天）；维持期T4=16.17g/day（切换时机2026-02-06~06-30）。已写入
+        ibs_diet_sim.yaml 的 microbiome_optimized plan，独立5-run--sim复核该方案symptom_score
+        =212.29。"

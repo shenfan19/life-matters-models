@@ -1,0 +1,42 @@
+metadata:
+  name: ming_haijin
+  version: '1'
+  lm_format_version: '1.1'
+  description: The ban on private sea trade of the Ming, from the early Hongwu years until the opening of Yuegang in the Longqing years.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+imports:
+  - ../rules/strata_agrarian
+variables:
+  sea_trade_open: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when private households may trade overseas, 0 under the ban}
+  voyage_wealth: {type: parameter, value: 0.3, unit: dimensionless, bounds: [0, 1], description: Wealth a household needs to fit out a voyage, reference: TODO:SOURCE}
+  door_sea_trade_landed: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a landed household may live by overseas trade}
+  door_sea_trade_holder: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a holder household may live by overseas trade}
+equations:
+  sea_ban:
+    description: The coast of the Ming. Private overseas trade closed from Hongwu 4, 1371, until the opening of Yuegang in Zhangzhou in Longqing 1, 1567.
+    condition: in_box(lonlat, [[108, 123], [18, 41]]) and 1371 <= year <= 1567
+    priority: 1
+    reference: [ming_taizu_shilu, ming_shi_shihuo]
+    dynamics:
+      sea_trade_open: 0 if year <= 1566 else 1
+  door_sea_trade:
+    description: Overseas trade is a door only while it is open, and only for households that can fit out a voyage.
+    reference: game rule
+    dynamics:
+      door_sea_trade_landed: 1 if sea_trade_open == 1 and wealth_landed >= voyage_wealth else 0
+      door_sea_trade_holder: 1 if sea_trade_open == 1 and wealth_holder >= voyage_wealth else 0
+references:
+  - id: ming_taizu_shilu
+    citation: Ming Taizu shilu. to_check
+  - id: ming_shi_shihuo
+    citation: Ming shi, Shihuo zhi 5; the opening of Yuegang in Zhangzhou in the first year of Longqing. to_check
+  - id: li2010
+    citation: Li Kangying 2010, The Ming Maritime Trade Policy in Transition, 1368 to 1567, Harrassowitz. to_check

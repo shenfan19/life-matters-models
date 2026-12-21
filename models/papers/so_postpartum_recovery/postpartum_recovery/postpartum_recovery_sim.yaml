@@ -1,0 +1,772 @@
+metadata:
+  todo:
+    - type: bug
+      severity: resolved
+      issue: "[Error-1，已修复 2026-08-12] strength_recovery_rate_base 标注 unit: 1/day，值 0.004，对应约 8 个月自然恢复，但用在 step_unit: hour 的 physical_strength_dynamics 里未换算成小时速率"
+      evidence: "修复前 --sim 实测 who_baseline 方案：physical_strength 在第 8 天即封顶 1.0，而非文献预期的约 8 个月。这与本文件 description.result 记录的体力恢复完全饱和、三者之间不存在真实资源竞争这一结论高度吻合，该发现很可能是这处单位换算 bug 的直接产物，不是模型结构本身的真实性质。"
+      fix: "strength_recovery_rate_base 从 0.004（unit:1/day）改为 0.004/24≈0.00016667（unit:1/hour，ADR 0121 类型A线性换算）。修复后重新 --sim 结果与该结论是否仍成立的核实见本文件 2026-08-12 log 记录。"
+    - type: bug
+      severity: resolved
+      issue: "[已修复 2026-08-12] caloric_intake_smoothing 把脉冲项和衰减项放进同一括号一起乘了 step"
+      evidence: "与同仓库 s4/hypertension_gout_sim.yaml、s1/diuretic_tradeoff_sim.yaml 完全相同的写法（该方程自己的description此前还引用了这两个文件作为'已验证'的参照，但参照源头本身是错的）。"
+      fix: "extra_caloric_intake 脉冲项移出乘 step 的括号，只保留 k_caloric_smoothing*recent_caloric_intake 衰减项乘 step。"
+    - type: bug
+      severity: resolved
+      issue: "[Error-1，已修复 2026-08-14] sleep_debt_dynamics 的 night_feed_count 脉冲项多乘了一次 step"
+      evidence: "与 caloric_intake_smoothing 同一类模式（脉冲项不该乘step），全库排查时的 grep 模式没扫到这第二处。在当前论文用的 1h 步长下 step 数值恒为1，乘不乘没有区别，数字未受影响；换其他步长立刻现形，6h 步长下 mother_sleep_debt 7天内即顶到 bounds 上界30。"
+      fix: "night_feed_count 后的 * step 去掉，改为一次性加上 sleep_disruption_per_nightfeed*(1+frag_loss)*night_feed_count。"
+    - type: bug
+      severity: resolved
+      issue: "[Error-2，已修复 2026-08-14] lm_score_accumulation 判定 lm_baby_nutrition 是否达标，直接读取瞬时脉冲 night_feed_count 导致按24倍低估"
+      evidence: "night_feed_count 一天24个小时步只有1步非零，lm_score_accumulation 逐步判定'夜奶≥1.5次'，24步里只有1步为真，该步只贡献1/24天而非1整天。--sim 实测7个夜奶全部达标的方案，lm_baby_nutrition 终值0.2917=7/24，而非应有的7.0。此前 2026-06-22 log 记录的'step_unit从hour改day'修复只对lm_mother_wellbeing（门控条件全是持续state）正确，对lm_baby_nutrition（门控条件混了瞬时脉冲）反而从高估改成了低估，当时未被发现。"
+      fix: "新增 night_feed_count_today 持有态（sample-and-hold，见该变量与 night_feed_hold_dynamics 描述），lm_baby_nutrition 判定改读这个持有态而非原始脉冲。修复后需要重新 --sim/--opt 并更新论文数字，S4论文正文数字尚未回填。"
+    - type: quality
+      issue: "修复上面两处引擎级bug后重新验证，lm_baby_nutrition/lm_mother_wellbeing/physical_strength三个原有目标仍全部收敛到单一支配解，与修复前的收敛结构一致，不是bug造成的假象，是模型结构本身缺一个真实的资源约束"
+      evidence: >
+        2026-08-14 手工扫描night_feed_count/extra_caloric_intake/exercise_session：night_feed_count
+        推到3.5次/夜时mother_sleep_debt在数天内顶到bounds上界30，breastmilk_quality同步跌至0.39-0.51，
+        lm_mother_wellbeing归零，lm_baby_nutrition反而比night=1.5时更低——说明夜奶次数确实存在真实的
+        代价关系。但extra_caloric_intake和exercise_session在当前模型里没有任何反向代价：提高摄入只会
+        改善breastmilk_quality，提高运动量只会改善physical_strength与抑郁保护，没有任何机制会因为
+        "摄入/运动过量"而受损。因此"night_feed_count维持在略高于1.5阈值+两个变量都拉满"是一个真实存在、
+        同时对婴儿和母亲都最优的支配解，NSGA-II能轻松找到且没有理由偏离，收敛到单点是正确的搜索结果，
+        不是搜索失败。用postpartum_recovery_opt_joint.yaml重新跑NSGA-II验证（population=24,
+        generations=40，缩小预算换速度，方向性结论不受预算大小影响）：lm_baby_nutrition=167.083、
+        lm_mother_wellbeing=140.583、physical_strength=1.0，24个解全部相同，仅新增的
+        maternal_depression_index/career_penalty_index两个目标有微小差异，与修复前的收敛结构一致。
+      next: "候选方向是给extra_caloric_intake或exercise_session加一个真实的预算/成本机制（如每周总量上限、
+        或超过某个量级后出现反向效应），让'两个变量都拉满'不再是免费的，才可能在当前决策变量结构下产生
+        真实权衡。这是本报告 veso 分类下的 Error-2（需要重新设计，不是机械修复），选哪个变量加约束、
+        约束怎么锚定文献，需要人工判断，本次未实施。此前已确认延长仿真窗口（12周→24周）与收紧AND阈值
+        两条路径均未解决同一问题。"
+    - type: quality
+      status: resolved
+      issue: "尝试用'净能量平衡交互机制'和'把搜索上限收紧到文献真实指南上限'两条路径解决上面的Tier B前沿退化，均未成功——不是bug造成的假象，也不是搜索边界设置不当，是模型结构本身在这三个原有目标之间确实没有真实的资源竞争"
+      evidence: >
+        第一条路径（净能量平衡）：核实 Dewey et al. (1994) N Engl J Med 330(7):449-53 与 McCrory et al.
+        (1999) Am J Clin Nutr 69(5):959-967 两篇最直接相关的原始研究，均未支持"运动消耗热量未被摄入
+        补偿会损害母乳质量"这个方向——McCrory 1999 即使净能量缺口做到35%、持续11天，母乳量与成分
+        仍无组间显著差异，是比预期更弱、甚至方向相反的证据，判断不能采信这条机制，未实施。
+        第二条路径（收紧到真实指南上限）：核实到 extra_caloric_intake 当前800kcal上限高于
+        FAO/WHO/UNU (2004)第7.2节官方区间上限675kcal（营养不良女性对应值）；exercise_session
+        产后6周后4.0 MET-h/次的上限，5次/周换算周总量20 MET-h/周，高于HHS《Physical Activity
+        Guidelines for Americans》第2版(2018)成人通用条目300分钟/周中等强度对应的约16.7 MET-h/周
+        （该指南孕产妇/产后专属条目只给下限未给上限，用通用成人上限是保守推断）。已将两处上限收紧至
+        675kcal与3.3 MET-h/次并补充引用（见variables.extra_caloric_intake/exercise_session与
+        metadata.references）。用postpartum_recovery_opt_joint.yaml按论文declares的完整预算
+        （population=30, generations=100, seed=19）重新跑NSGA-II：30个解lm_baby_nutrition/
+        lm_mother_wellbeing/physical_strength依然全部收敛到同一点（167.083/140.583/1.0），
+        缩小预算（24/40代）曾短暂出现的小幅差异（约1.3%）经完整预算复核后消失，确认是欠收敛的
+        搜索噪声，不是真实前沿。
+      next: "两条路径都已认真核查、都不成立，加上此前已确认的延长窗口与收紧AND阈值两条路径，累计四条路径
+        均未能在婴儿营养/母体健康/体力恢复三个原有目标之间制造出真实权衡。不建议再继续寻找压制机制去
+        人为制造权衡——目前证据指向的诚实结论是这三者之间在当前建模精度下确实不存在真实的资源竞争，
+        论文正文应如实呈现这个发现本身，不需要再改动模型结构。上限收紧为675kcal/3.3 MET-h这处改动
+        本身是独立的科学准确性修正，予以保留，不因未能制造权衡而回退。"
+    - type: noref
+      issue: "[已修正] depression_sleep_coupling 描述中'DiMatteo 2004 风险模型适配'一句未见对应的 metadata.references 条目，经核实为误引，已从描述中移除。"
+      evidence: "2026-08-15 WebSearch 核实：DiMatteo MR 2004年发表的两篇论文分别是《Variations in patients' adherence to medical recommendations: a quantitative review of 50 years of research》(Medical Care 42:200-209) 与《Social support and patient adherence to medical treatment: a meta-analysis》(Health Psychol 23(2):207-218)，均为患者医嘱依从性/社会支持研究，未找到任何与睡眠债-抑郁风险耦合相关的 DiMatteo 2004 文献。depression_sleep_coupling 系数 0.005/hour 的标定依据实际由该变量 reference 字段已列出的 Dennis & Ross (2005) 与 Okun et al. (2011) 承担，移除误引不影响系数标定依据本身。"
+      next: "若日后找到确实支持该系数、题名不同的 DiMatteo 相关文献，需补充完整引用信息（标题/期刊/卷期页码）后再加回；否则维持现状。"
+  log:
+    "2026-08-16_00-00-02":
+      change: "extra_caloric_intake上限从900/800（bounds/opt搜索）收紧至675kcal；exercise_session产后6周后单次上限从4.0收紧至3.3 MET-h（三个opt文件同步）；新增FAO/WHO/UNU (2004)与HHS Physical Activity Guidelines 2nd ed. (2018)两条引用"
+      reason: "核实两处上限此前均无文献依据支撑其具体数值，改为对齐官方指南给出的真实区间上限。用完整预算（30/100代）重新验证是否借此解决Tier B前沿退化，结论为否，详见metadata.todo最新一条。"
+    "2026-08-16_00-00-01":
+      change: "移除 Insana SP & Montgomery-Downs HE (2013) 'Sleep and postpartum fatigue. Infant Behav Dev 36(4):554-560' 引用（metadata.references 与 sleep_fragmentation_quality_loss 的 reference 字段两处），不替换"
+      reason: "核实确认该引用彻底虚构：该期刊该卷期该页码区间实际刊载的是两篇与睡眠/产后疲劳无关的文章，且 Insana 与 Montgomery-Downs 二人从未在这本期刊发表过任何文章。进一步核实同一对作者同期的四篇真实文献（2010 J Psychosom Res、2011 Physiol Behav、2013 Dev Psychobiol、2013 Sleep），没有一篇报告 sleep_fragmentation_quality_loss≈0.4 这个具体折损量级，该数值的标定依据完全来自 Bonnet(1985) 一篇受控实验，Insana 原本只是陪衬的方向性引用，删除不影响标定可信度，选择不替换。S1 infant_breastfeeding_night_tradeoff_demo.yaml 的同源引用已同步移除。"
+    "2026-08-15_00-00-00":
+      change: "对全文件 references 做一次完整核查：新增 metadata.todo 两条，Insana SP & Montgomery-Downs HE (2013) 疑似引用错误（与 S1 infant_breastfeeding_night_tradeoff_demo.yaml 同源，本文件是原始出处，需要同步核实）；depression_sleep_coupling 描述中'DiMatteo 2004 风险模型适配'一句经 WebSearch 核实为误引（DiMatteo 2004 实际是患者医嘱依从性研究，与睡眠债-抑郁风险耦合无关），已从描述中移除，系数标定依据仍为已列出的 Dennis & Ross 2005 / Okun et al. 2011。其余 variables/equations 的 reference 字段逐条核对后未发现新的缺口，Kent JC et al. (2006) 维持 2026-08-06 已记录的孤儿引用状态不变。"
+      reason: "用户要求对 S4 postpartum_recovery_sim.yaml 做一次完整的引用核查，核查范围覆盖 metadata.references 与全部 variables/equations 的 reference 字段。"
+    "2026-08-16_00-00-00":
+      change: "移除 Kent JC et al. (2006) 引用，metadata.references 从18条减为17条"
+      reason: "逐条核对 metadata.references 与全部 variables/equations 的 reference 字段后确认该条目是全文件唯一未被任何变量或方程引用的孤儿引用（2026-08-06 log 已记录这一事实但当时选择保留）；本次按用户要求清理未使用引用，予以移除，不再保留。"
+    "2026-08-14_00-00-01":
+      change: "手工扫描+重新--opt验证：修复上述两处bug后，lm_baby_nutrition/lm_mother_wellbeing/physical_strength三个原有目标仍全部收敛到单一支配解，未新增任何代码改动"
+      reason: "核实两处bug修复是否顺带解决了此前记录的Tier B前沿退化问题。结论：没有，退化是模型结构本身缺少calories/exercise的反向代价机制导致的，与这两处bug无关，详见本文件metadata.todo最新一条。"
+    "2026-08-14_00-00-00":
+      change: "sleep_debt_dynamics 的 night_feed_count 脉冲项去掉多乘的 step；新增 night_feed_count_today 持有态，lm_score_accumulation 判定 lm_baby_nutrition 改读该持有态而非原始脉冲"
+      reason: "分步长网格测试（1h/6h/15min）撞见 mother_sleep_debt/lm_baby_nutrition 随 step_size 剧烈跳动；两处根因均已定位并修复，详见本文件 metadata.todo 最新两条。"
+    "2026-08-12_00-00-00":
+      change: "caloric_intake_smoothing 的脉冲项 extra_caloric_intake 不再乘 step，只保留衰减项乘 step"
+      reason: "全库排查'脉冲输入被重复乘step'这一模式发现的实例之一，详见 docs/authoring/variables_and_equations.md'方程步长规则'一节"
+    "2026-08-06_13-00-00":
+      change: "按 ADR 0142/0143 迁移：description 由 brief+need+problem 三字段合并为标准四字段 problem/method/result/limitations 列表结构，problem 按机制分组列出各自边界，method/result/limitations 改为列表；references 全部改为 {citation, description} 对象写法，核对全文 variables/equations 实际引用后补入此前缺失的 Bonnet 1985、Insana & Montgomery-Downs 2013、Chatterji & Markowitz 2012、Whitney et al. 2023、Kleven et al. 2019 五条，Kent JC et al. (2006) 未在任何 variable/equation 中被引用，保留在列表中但不加 description；result 原文停留在 2026-06-16 sleep_debt×24bug 修复前的旧数值，且明确标注需要重新验证，现改用本文件 metadata.log 2026-07-10/2026-08-02 两次补跑后的真实 optimization.results 数值重写，三目标收敛单点与新增重返职场维度的联合前沿结论均取自实际 opt 结果文件（postpartum_recovery_opt_babynutrition.yaml/_motherwellbeing.yaml/_joint.yaml，未编辑，仅读取核对）"
+      reason: "落实 ADR 0143；problem 字段不再重复原 need/problem 的目标清单式表述，改为机制边界列表；result 字段按写作规范不得停留在已知过期且注明待验证的旧数值上，改用已完成的补跑结果，避免读者把 2026-06-16 的旧数字当作当前结论。"
+    "2026-06-15_00-00-00":
+      change: "optimization.schedules 中 5 处裸写的 time_start/time_end（22:00/08:00/09:00）改为带引号字符串"
+      reason: "--opt 报 'int' object has no attribute 'split'：PyYAML 把裸 HH:MM 当 sexagesimal 整数解析，与 regimens 段的写法不一致导致 _hhmm_to_min 拿到 int。"
+    "2026-06-16_00-00-00":
+      change: "新增 opt_optimized plan；添加 optimization.results；更新 description.result 为实际运行结果；将 noopt todo 替换为 quality todo（退化Pareto面+保留/重置差异记录）"
+      reason: "完成 papers/ 批次最后一个文件的完整 plans+opt_optimized 闭环验证。"
+    "2026-06-20_00-00-00":
+      change: "仿真/优化窗口从12周（2026-03-27截止）延长至24周（2026-06-18截止）；收紧 breastmilk_quality 约束（0.60→0.70）和 postpartum_depression_risk 约束（0.50→0.40）"
+      reason: "尝试本文件2026-06-16 todo提出的两条候选路径（延长窗口/收紧约束），检验当前单点退化的Pareto前沿是否在更长窗口+更紧约束下呈现真实权衡。"
+    "2026-06-22_00-00-00":
+      change: "新增recent_caloric_intake平滑状态及k_caloric_smoothing参数；breastmilk_quality_dynamics改读该状态而非瞬时extra_caloric_intake"
+      reason: "瞬时摄入脉冲（08:00触发，其余23小时为0）导致母乳质量23/24小时被算作零摄入，lm_baby_nutrition几乎全程卡在0，2026-06-20延长窗口后重跑opt时发现并确认。结构复用本仓库banister/hypertension_gout/sodium_lifestyle_bp已验证的脉冲+一阶衰减模式。"
+    "2026-06-25_00-00-00":
+      change: "修复sleep_debt_dynamics多乘的×24（见metadata.todo）；新增sleep_fragmentation_quality_loss参数，sleep_debt_dynamics叠加'夜奶造成的睡眠碎片化质量损失'（间接路径），与已有的sleep_disruption_per_nightfeed（直接时间损失路径）独立叠加。"
+      reason: "2026-06-24联合优化60解中母亲端两个目标（lm_mother_wellbeing/physical_strength）全部恒为最优值，无区分力。先修×24bug，但发现即使修复，2h/天自然恢复仍大于现有方案最大1.5h/天的直接中断，睡眠债依然不会成为瓶颈——根因是模型只有'喂奶占用时间'这一条直接路径，缺一条文献支持的间接路径：碎片化睡眠即使总时长不变，恢复效率本身也会下降（Bonnet 1985；产后人群证据见Insana & Montgomery-Downs 2013）。叠加间接路径后，2次/夜喂奶的总等效负担（≈2.1h/天）开始超过自然恢复（2h/天），睡眠债才会随喂奶频率真正累积。折损比例0.4为标定选择（TODO:SOURCE），非文献直接数值。"
+    "2026-06-22_00-00-01":
+      change: "extra_caloric_intake 的 bounds 下限从 200 改为 0"
+      reason: "input 变量脉冲模式下，非触发步会被 clamp 到 bounds 下限而非 0，下限非零导致 recent_caloric_intake 被持续冲高，24小时内即冲破上界。"
+    "2026-06-22_00-00-02":
+      change: "lm_score_accumulation 的 step_unit 从 hour 改为 day"
+      reason: "simulation.step_size 为 1 hour，step 恒为 1，按 hour 累加使 lm_baby_nutrition/lm_mother_wellbeing 被放大 24 倍。"
+    "2026-07-10_00-00-00":
+      change: "拆分后的三个 opt 场景（babynutrition/motherwellbeing/joint）补跑完成，交叉验证确认婴儿营养与母体健康三个目标收敛于同一点，不存在真实权衡"
+      reason: "婴儿侧为二元阈值（夜奶≥1.5次即达标），母体侧为连续代价函数，二者对同一组决策变量没有真实的资源竞争，是模型结构本身的性质，不是此前 sleep_debt ×24 等bug的副产物。"
+    "2026-08-05_00-00-00":
+      change: "移除已解决的 metadata.todo 条目；description 补充/重写 method 字段"
+      reason: "落实 ADR 0141：主文件只保留当前有效结论，调试脉络迁移至 history/2026-08-05_postpartum_recovery_sim.yaml。"
+  name: postpartum_recovery
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: |
+      产后恢复期母乳质量、体力恢复、睡眠债和产后抑郁风险这四个结局同时受喂养节奏、营养摄入、运动介入和重返职场时机牵动，彼此存在真实的资源竞争，单篇来源文献回答不了这一问题：
+      - 睡眠债动力学的证据，只描述夜间喂奶造成的直接时间损失和睡眠碎片化对恢复效率的间接影响，不涉及母乳质量、体力或抑郁风险本身。
+      - 母乳质量的证据，只描述母体营养摄入和睡眠状况对母乳成分和分泌量的影响，不涉及体力恢复或抑郁风险。
+      - 体力恢复的证据，只描述运动介入和睡眠债对产后体能恢复速率的影响，不涉及母乳质量或抑郁风险，也不涉及产后早期运动介入本身的禁忌边界。
+      - 产后抑郁风险的证据，只描述睡眠剥夺和运动对风险积累的影响，不涉及母乳质量或体力恢复。
+      - 重返职场时机的证据，只描述产假时长对短期抑郁指数和长期职业代价的影响，不涉及母乳喂养、睡眠或运动这些生理维度。
+      每篇来源文献具体贡献了什么机制或数据，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - 睡眠债动力学：夜间喂奶造成的直接时间损失与睡眠碎片化导致的间接恢复效率损失叠加，超过阈值后拖慢体力恢复并推高产后抑郁风险（Borbely 1982；Doan et al. 2007；Bonnet 1985）
+      - 母乳质量动力学：由营养摄入的平滑状态和睡眠债共同驱动（Dror & Allen 2018；Okun et al. 2011）
+      - 体力恢复动力学：自然恢复与运动加速的叠加，睡眠债超过阈值时运动效能减半（Mottola & Artal 2016）
+      - 产后抑郁风险动力学：睡眠剥夺驱动的风险积累与运动的保护效应对冲（Daley et al. 2015；Dennis & Ross 2005）
+      - 重返职场的一次性状态转换及其对运动依从性和短假期心理指数的连带影响（Chatterji & Markowitz 2012；Whitney et al. 2023；Kleven et al. 2019）
+      夜间喂奶次数、额外热量摄入、运动量与介入起始时机这些决策变量共同驱动婴儿营养、母体睡眠债、体力和产后抑郁风险四条轨迹：减少夜奶次数有利于母体睡眠，却直接压低婴儿营养达标天数；提前或加大运动介入有利于体力和情绪恢复，却受限于产后早期的盆底恢复禁忌，形成跨机制的真实权衡。
+    result: |
+      本文件携带完整物理机制，即 variables/equations，与对比仿真方案 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 两个单目标加一个联合优化场景见同目录：`postpartum_recovery_opt_babynutrition.yaml`，仅最大化lm_baby_nutrition，婴儿/儿科视角；`postpartum_recovery_opt_motherwellbeing.yaml`，仅最大化lm_mother_wellbeing，母体视角；`postpartum_recovery_opt_joint.yaml`，联合 lm_baby_nutrition+lm_mother_wellbeing+physical_strength+maternal_depression_index+career_penalty_index。
+      - 婴儿营养、母体健康与体力三个原有目标无论单目标还是联合优化都收敛于同一点，婴儿营养达标天数约7天，母体健康天数约165.9天，体力恢复完全饱和，三者之间不存在真实的资源竞争：婴儿侧是二元阈值，一次充分夜奶即达标，母体侧是连续代价函数，两者对同一组决策变量没有形成此消彼长的梯度，这是模型结构本身的性质。
+      - 加入重返职场时点作为决策变量后，短假期抑郁指数与长期职业代价这两个新增目标在联合前沿上出现真实但幅度很小的差异，重返职场时点全部收敛到产后第84天附近，与 Whitney et al. 2023 报告的循证阈值一致，是两个目标共同逼近的真实联合最优点。
+    limitations: |
+      - 母乳供需的泌乳反射与需求耦合未建模。
+      - 运动类型未区分有氧运动、盆底康复与力量训练。
+      - 产后抑郁为风险因子积累指标，不是 PHQ-9 量表诊断结果。
+      - 社会支持未纳入，例如伴侣或父母参与夜奶对母体睡眠债的分担。
+      - 婴儿视角的母婴耦合建模见 infant_breastfeeding.yaml，小时精度，本模型聚焦母体视角，日精度。
+  ratings:
+    importance: 1.0 - 全球母婴健康核心议题，slides Case B对应案例，媒体友好用户群体最广
+    variable: 0.75 - 营养/运动/睡眠机制文献支撑扎实，经过citation audit修正一处虚构引用后仅余2处TODO:SOURCE标定选择
+    equation: 0.5 - 五条动力学均为自建方程锚定Bonnet/Dennis&Ross/Daley/Mottola&Artal等文献机制方向
+    simulation: 0.75 - 经step-size网格测试定位并修复多处真实bug，重返职场时机收敛至第84天与Whitney 2023循证阈值吻合
+    optimization: 0.25 - 婴儿营养/母体健康/体力三个原有目标经四条独立路径反复核查确认无真实权衡；重返职场新增两目标显示幅度很小但真实的权衡
+    innovation: 0.75 - 营养×运动×心理×睡眠四域联合+产后抑郁与重返职场时机作为可优化结果，组合形式为新贡献
+    confidence: 0.5 - 重返职场时机收敛值与Whitney 2023独立文献阈值吻合，但其余目标未做同等级独立数据比对
+  tags: [postpartum, breastfeeding, sleep, physical_recovery, depression, nutrition, lactation, maternal_health, pediatrics]
+
+# ── 变量 ─────────────────────────────────────────────────────────────────────────
+variables:
+
+  # ── 可优化干预变量（inputs） ─────────────────────────────────────────────────────
+
+  night_feed_count:
+    type: input
+    value: 2.0
+    unit: sessions
+    bounds: [0, 4]
+    optimizable: true
+    io_role: input
+    description: >
+      每晚夜奶次数（22:00-06:00）。WHO建议0-6月龄按需喂养；
+      每次夜奶增加0.75h睡眠债（Doan 2007）。
+      T1优化目标：在保证婴儿摄入量前提下最小化夜奶次数。
+    reference: "Doan T et al. (2007) J Perinat Neonatal Nurs 21(3):200."
+    locator: "TODO:LOCATE"
+
+  night_feed_count_today:
+    type: state
+    value: 0.0
+    unit: sessions
+    bounds: [0, 4]
+    io_role: output
+    description: >
+      night_feed_count 的持有态：脉冲触发时更新为当晚的值，其余步保持上次触发值不变。
+      night_feed_count 本身一天24个小时步只有1步非零（22:00那一步），lm_score_accumulation
+      判定"这一晚是否够格"需要在触发之后的24小时里持续读到同一个值，不能直接读原始脉冲。
+
+  extra_caloric_intake:
+    type: input
+    value: 500.0
+    unit: kcal
+    bounds: [0, 675]
+    optimizable: true
+    io_role: input
+    description: >
+      哺乳期每日额外热量摄入（超出产前基础代谢的热量，kcal/day）。
+      IOM建议哺乳期额外500kcal/day；低于400kcal影响母乳脂肪和蛋白含量（Dror & Allen 2018）；
+      上界675kcal/day取自FAO/WHO/UNU (2004)第7.2节给出的官方区间上限——哺乳前六个月，
+      营养状况良好女性需额外摄入505 kcal/day，营养不良女性（无妊娠期脂肪储备可动用）
+      需额外675 kcal/day，675是该指南覆盖的最高需求人群对应值，不是"超过有害"的毒性阈值，
+      是"任何人群按官方指南都不会需要超过这个量"的上界。
+    reference: "Institute of Medicine (2002); Dror DK & Allen LH (2018) Adv Nutr 9:278S; FAO/WHO/UNU (2004) Human Energy Requirements, FAO Food and Nutrition Technical Report Series No. 1, §7.2."
+    locator: "TODO:LOCATE"
+
+  exercise_session:
+    type: input
+    value: 0.0
+    unit: MET-h
+    bounds: [0, 4]
+    optimizable: true
+    io_role: input
+    description: >
+      当日运动量（代谢当量×小时，MET-h）。
+      低强度步行~2 MET-h；中强度有氧~3-4 MET-h。
+      T1+T4联合优化：量(T1) × 介入起始时机(T4)。
+      产后<3周禁止高强度运动（Bø 2017），T4约束编码在optimization.constraints。
+      产后6周后每周5次（Mon-Fri）的单次上界收紧至3.3 MET-h（周总量约16.5 MET-h/周），
+      取自HHS《Physical Activity Guidelines for Americans》第2版(2018)成人通用条目
+      "150-300分钟/周中等强度有氧运动，超过300分钟为额外获益区间"，300分钟对应约
+      16.7 MET-h/周（500-1000 MET-min/周区间上限）；该指南孕产妇/产后专属条目
+      只给了下限"至少150分钟/周"，没有单独给产后人群的上限，用通用成人上限作为
+      产后搜索空间上界是保守推断，不是原文直接针对产后人群的表述。
+    reference: "Mottola MF & Artal R (2016); Bø K et al. (2017); U.S. Department of Health and Human Services (2018) Physical Activity Guidelines for Americans, 2nd edition, p.4-5."
+    locator: "TODO:LOCATE"
+
+  # ── 母体状态变量（states） ────────────────────────────────────────────────────────
+
+  mother_sleep_debt:
+    type: state
+    value: 5.0
+    unit: hour
+    bounds: [0, 30]
+    io_role: output
+    description: >
+      妈妈累计睡眠债（小时）。产后初始值约5h（分娩消耗）；
+      夜间每次喂奶+0.75h，自然恢复速率0.083h/h。
+      超过15h阈值后显著影响母乳质量和产后抑郁风险（Dennis & Ross 2005）。
+    reference: "Doan T et al. (2007); Dennis CL & Ross L (2005)"
+    locator: "TODO:LOCATE"
+
+  physical_strength:
+    type: state
+    value: 0.30
+    unit: AU
+    bounds: [0, 1]
+    io_role: output
+    description: >
+      母体体力恢复进度（0=产后即刻水平，1=产前基线）。
+      自然恢复速率~0.004/天（约8个月自然恢复，Mottola 2016）；
+      运动加速恢复；睡眠债>15h时恢复率减半。
+    reference: "Mottola MF & Artal R (2016)"
+    locator: "TODO:LOCATE"
+
+  breastmilk_quality:
+    type: state
+    value: 0.75
+    unit: AU
+    bounds: [0, 1]
+    io_role: output
+    description: >
+      母乳综合质量评分（0-1，1=最优）。
+      由母体营养充足性（extra_caloric_intake）和睡眠质量（sleep_debt）共同驱动。
+      营养不足（<400kcal额外）导致脂肪和维生素B12含量下降（Dror 2018）；
+      睡眠债>15h后催乳素分泌节律受扰，泌乳量和质量下降（Okun 2011）。
+    reference: "Dror DK & Allen LH (2018); Okun ML et al. (2011)"
+    locator: "TODO:LOCATE"
+
+  postpartum_depression_risk:
+    type: state
+    value: 0.10
+    unit: AU
+    bounds: [0, 1]
+    io_role: output
+    description: >
+      产后抑郁风险因子积累指数（非PHQ-9量表，风险信号非诊断工具）。
+      全球产后抑郁患病率约13-19%（O'Connor 2016）；
+      主要风险因子：睡眠剥夺（每+1h睡眠债 → +0.005风险）、体力低下（<0.4强度 → 保护缺失）。
+      运动是有效干预：中等强度有氧运动与抗抑郁药物等效（Daley 2015）。
+    reference: "O'Connor EA et al. (2016) JAMA 315(4):381; Daley AJ et al. (2015)"
+    locator: "TODO:LOCATE"
+
+  # ── 综合健康评分（lm_score） ──────────────────────────────────────────────────────
+
+  lm_baby_nutrition:
+    type: state
+    value: 0.0
+    unit: day
+    io_role: output
+    description: "婴儿营养充足天数：夜奶≥2次或daytime保障摄入，母乳质量≥0.7的累计天数。"
+    reference: "WHO (2011); Life Matters Framework"
+    locator: "TODO:LOCATE"
+
+  lm_mother_wellbeing:
+    type: state
+    value: 0.0
+    unit: day
+    io_role: output
+    description: >
+      母体综合健康天数：同时满足以下三条的累计天数：
+      ① 睡眠债 < 15h；② physical_strength ≥ 0.5；③ 产后抑郁风险 < 0.35。
+    reference: "Dennis & Ross (2005); Life Matters Framework"
+    locator: "TODO:LOCATE"
+
+  # ── 参数 ──────────────────────────────────────────────────────────────────────
+
+  sleep_fragmentation_quality_loss:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds: [0, 0.8]
+    description: >
+      夜间喂奶造成的睡眠碎片化对"剩余睡眠"恢复效率的折损比例（与喂奶本身占用的0.75h
+      是两条独立路径：前者是直接时间损失，本参数是间接的睡眠质量损失——碎片化睡眠即使
+      总时长不变，深睡/REM比例下降，恢复效率本身降低）。0.4为标定选择（TODO:SOURCE，
+      Bonnet (1985)等仅证实碎片化睡眠会降低恢复效率这一方向性机制，未给出可直接套用的
+      折损比例数值，需要后续结合产后人群的具体测量数据精化）。
+    reference: "Bonnet MH (1985) Effect of sleep disruption on sleep, performance, and mood. Sleep 8(1):11-19"
+    locator: "TODO:LOCATE"
+
+  sleep_recovery_rate:
+    type: parameter
+    value: 0.083
+    unit: hour/hour
+    description: "睡眠债自然恢复速率（每小时恢复0.083h，即约2h/day净恢复）。"
+    reference: "Borbely AA (1982) Hum Neurobiol 1(3):195."
+    locator: "TODO:LOCATE"
+
+  sleep_disruption_per_nightfeed:
+    type: parameter
+    value: 0.75
+    unit: hour
+    description: "每次夜间喂奶消耗的有效睡眠时间（醒来+喂奶+安抚+再入睡≈45min）。"
+    reference: "Doan T et al. (2007) J Perinat Neonatal Nurs 21(3):200."
+    locator: "TODO:LOCATE"
+
+  strength_recovery_rate_base:
+    type: parameter
+    value: 0.00016666666666666666
+    unit: 1/hour
+    description: >
+      体力自然恢复基础速率（无运动时约8-9个月恢复至产前水平）。2026-08-12 修复：
+      此前值0.004标注unit:1/day，但physical_strength_dynamics的step_unit是hour，
+      该项"+ strength_recovery_rate_base * step"是状态无关通量项（ADR 0121 类型A，
+      不反过来依赖physical_strength自身），换算是精确线性的：0.004/24≈0.00016667。
+    reference: "Mottola MF & Artal R (2016)"
+    locator: "TODO:LOCATE"
+
+  exercise_strength_boost:
+    type: parameter
+    value: 0.015
+    unit: AU/(MET-h)
+    description: "每MET-h运动对体力恢复的加速系数（中等强度有氧）。"
+    reference: "Mottola MF & Artal R (2016); Bø K et al. (2017)"
+    locator: "TODO:LOCATE"
+
+  nutrition_quality_threshold:
+    type: parameter
+    value: 400.0
+    unit: kcal
+    description: "母乳质量开始受影响的额外热量摄入下限（低于此值脂溶性维生素含量下降）。"
+    reference: "Dror DK & Allen LH (2018) Adv Nutr 9:278S."
+    locator: "TODO:LOCATE"
+
+  depression_sleep_coupling:
+    type: parameter
+    value: 0.005
+    unit: 1/hour
+    description: "每额外1小时睡眠债对产后抑郁风险的每日增加量。"
+    reference: "Dennis CL & Ross L (2005) Birth 32(3):187; Okun ML et al. (2011)"
+    locator: "TODO:LOCATE"
+
+  exercise_depression_protection:
+    type: parameter
+    value: 0.008
+    unit: 1/(MET-h)
+    description: "每MET-h运动对产后抑郁风险的每日降低量（Daley 2015 meta-analysis 适配）。"
+    reference: "Daley AJ et al. (2015) Br J Gen Pract 65(635):e322."
+    locator: "TODO:LOCATE"
+
+  # ── 母亲职业发展心理维度（2026-08-02新增，复用S1 infant_breastfeeding已验证的
+  # 同一套机制与文献，见 infant_breastfeeding_night_tradeoff_demo.yaml）────────────
+
+  return_to_work_trigger:
+    type: input
+    value: 0.0
+    unit: dimensionless
+    bounds: [0.0, 1.0]
+    description: >
+      重返职场触发标记（T4决策变量：只搜索触发的起始日期，量值本身固定不搜索）。从
+      optimization搜到的起始日起每天触发一次，触发后 return_to_work_ratchet 方程把
+      at_work 锁定为1，代表重返职场是一次性状态转换，不是可逆事件。
+
+  at_work:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds: [0, 1]
+    description: "是否已重返职场的棘轮状态，一旦变为1此后保持1。"
+
+  leave_length_days:
+    type: state
+    value: 0.0
+    unit: day
+    description: "实际请假天数：at_work=0期间逐日累加，at_work变为1后冻结。"
+
+  leave_threshold_days:
+    type: parameter
+    value: 84.0
+    unit: day
+    description: "产后12周，母婴身心结局最优的循证阈值。"
+    reference: "Whitney MD et al. (2023) Matern Child Health J 27(8):1308-1323"
+
+  depression_penalty_max:
+    type: parameter
+    value: 0.79
+    unit: dimensionless
+    description: >
+      请假时长趋近0时 maternal_depression_index 的峰值，直接取自 Chatterji & Markowitz
+      （2012）报告的真实测量值，产假不足12周对应CES-D 12项抑郁量表升高0.79分。
+    reference: "Chatterji P & Markowitz S (2012) J Ment Health Policy Econ 15(2):61-76"
+
+  career_penalty_rate_per_day:
+    type: parameter
+    value: 0.01
+    unit: 1/day
+    description: >
+      请假超过leave_threshold_days后，career_penalty_index每多请假一天的增量。
+      标定选择，非直接文献测量值，机制存在性依据Kleven et al.(2019)"child penalty"
+      长期收入损失的真实证据。
+    reference: "标定选择；机制存在性依据 Kleven H et al. (2019) Am Econ J Appl Econ 11(4):181-209"
+
+  maternal_depression_index:
+    type: state
+    value: 0.79
+    unit: dimensionless
+    description: >
+      短假期抑郁风险指数：leave_length_days在0至leave_threshold_days区间内线性下降
+      至0，之后保持0，与本文件已有的postpartum_depression_risk（睡眠债驱动）是两条
+      独立的风险来源，不合并。
+    reference: "Chatterji P & Markowitz S (2012) J Ment Health Policy Econ 15(2):61-76"
+
+  career_penalty_index:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    description: "职业代价指数：leave_length_days超过leave_threshold_days后连续累积，之前恒为0。"
+    reference: "标定选择，机制存在性依据 Kleven H et al. (2019)"
+
+  work_exercise_retention_factor:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds: [0, 1]
+    description: >
+      重返职场后，能实际完成的运动量相对未返岗时的比例。标定选择，定性方向由
+      "全职工作显著压缩可自由支配的运动/自我照护时间"这一常识性机制支撑，用于让
+      重返职场时点与已有的运动介入决策产生真实耦合：更早重返职场压低实际运动量，
+      进而减慢体力恢复、削弱运动对产后抑郁的保护效应。
+    reference: "标定选择；定性支持见描述"
+
+  effective_exercise_session:
+    type: state
+    value: 0.0
+    unit: MET-h
+    description: >
+      实际有效运动量：at_work=0时等于exercise_session，at_work=1后按
+      work_exercise_retention_factor打折。physical_strength_dynamics/
+      depression_risk_dynamics改用这个变量而非exercise_session。
+
+  recent_caloric_intake:
+    type: state
+    value: 500.0
+    unit: kcal
+    bounds: [0, 2000]
+    description: >
+      近期哺乳期额外热量摄入的平滑状态（一阶衰减）。2026-06-22新增：原breastmilk_quality_dynamics
+      直接读取瞬时extra_caloric_intake（脉冲，每日08:00触发，其余23小时为0），导致母乳质量
+      23/24小时被当作"零额外热量"计算（基础0.5分，低于0.7达标线），仅脉冲那一小时短暂达标——
+      lm_baby_nutrition因此几乎全程卡在0（2026-06-22重跑opt验证：best_f第一项恒为0）。
+      初始值500匹配extra_caloric_intake默认值，避免仿真第1天出现人为低谷。
+    reference: "k_caloric_smoothing 标定说明见该参数"
+
+  k_caloric_smoothing:
+    type: parameter
+    value: 0.04167
+    unit: 1/hour
+    description: >
+      recent_caloric_intake的衰减速率常数。标定方式同sodium_lifestyle_bp.yaml的
+      k_na_clearance：extra_caloric_intake按日周期脉冲触发（周期T=24h），要让平滑状态的
+      稳态时间平均值≈当日摄入量本身（保持原0.35*min(1,intake/650)系数的标定语义不变），
+      需k×T≈1，即k=1/24h（半衰期≈16.6h）。这是标定选择，非直接文献测量值。
+    reference: "TODO:SOURCE 标定选择，非直接文献测量值，见description"
+
+# ── 动力学方程 ────────────────────────────────────────────────────────────────────
+equations:
+
+  return_to_work_ratchet:
+    step_unit: hour
+    priority: 50
+    dynamics:
+      at_work: "max(at_work, 1.0 if return_to_work_trigger > 0 else 0.0)"
+    description: >
+      重返职场是一次性状态转换：return_to_work_trigger从T4搜到的起始日起每天触发，
+      at_work一旦被置1便不会复位。
+
+  leave_length_tracking:
+    step_unit: day
+    priority: 45
+    dynamics:
+      leave_length_days: "leave_length_days + step * (1 if at_work < 0.5 else 0)"
+    description: "请假天数累加：at_work=0期间逐日累加，变1后自动冻结。"
+
+  psych_index_update:
+    step_unit: day
+    priority: 40
+    dynamics:
+      maternal_depression_index: "max(0.0, depression_penalty_max * (1.0 - leave_length_days / leave_threshold_days))"
+      career_penalty_index: "max(0.0, leave_length_days - leave_threshold_days) * career_penalty_rate_per_day"
+    description: >
+      两条连续曲线，均为leave_length_days的直接函数：请假越短抑郁风险越高，线性降到
+      leave_threshold_days处为0；请假超过leave_threshold_days后职业代价连续上升。
+    reference: "Chatterji P & Markowitz S (2012); Whitney MD et al. (2023); Kleven H et al. (2019)"
+
+  effective_exercise_calc:
+    priority: 36
+    dynamics:
+      effective_exercise_session: >
+        (exercise_session * (1.0 if at_work < 0.5 else work_exercise_retention_factor))
+        if exercise_session > 0 else 0
+    description: >
+      实际有效运动量，仅在运动脉冲时刻非零。priority高于physical_strength_dynamics
+      （10）与depression_risk_dynamics（30），两者改用这个变量而非exercise_session。
+
+  caloric_intake_smoothing:
+    description: >
+      近期摄入平滑状态：摄入脉冲累加，按衰减速率常数弛豫。2026-08-12 修复：此前写法把脉冲项
+      extra_caloric_intake和衰减项放进同一括号一起乘了step——extra_caloric_intake由regimen
+      单次投放，数值上已经是当步该给的量，不该再乘step，只有真正的连续衰减项才该乘step。
+      此前description写"结构同构于本仓库banister/hypertension_gout/sodium_lifestyle_bp已
+      验证的脉冲+一阶衰减模式"，但被参照的这几个模式当时并没有真正验证过（2026-08-12排查
+      发现全部同一处bug），不能再作为"已验证"的参照依据，判断依据改为
+      docs/authoring/variables_and_equations.md"方程步长规则"一节。
+    step_unit: hour
+    priority: 21
+    dynamics:
+      recent_caloric_intake: >
+        recent_caloric_intake + extra_caloric_intake - k_caloric_smoothing * recent_caloric_intake * step
+    reference: "见k_caloric_smoothing"
+
+  night_feed_hold_dynamics:
+    priority: 91
+    dynamics:
+      night_feed_count_today: "night_feed_count if night_feed_count > 0 else night_feed_count_today"
+    description: >
+      night_feed_count_today 的采样保持（sample-and-hold）：脉冲触发那一步更新为最新值，
+      其余步原样保持不变，供 lm_score_accumulation 读取。priority 91（本引擎 priority
+      数值越大越先执行），晚于 night_feed_count 的脉冲注入（regimen 层在所有 equations
+      之前完成）但早于 lm_score_accumulation（90），保证触发当晚就能立刻读到更新后的值，
+      不滞后一步。
+
+  sleep_debt_dynamics:
+    step_unit: hour
+    priority: 0
+    dynamics:
+      mother_sleep_debt: >
+        max(0.0,
+          mother_sleep_debt
+          - sleep_recovery_rate * step
+          + sleep_disruption_per_nightfeed * (1 + sleep_fragmentation_quality_loss)
+            * night_feed_count)
+    description: >
+      睡眠债：每小时自然恢复 sleep_recovery_rate（已是hour/hour速率，不需要再乘24，
+      2026-06-25修复——原×24导致每小时恢复量等于近2天的量，睡眠债无论喂奶次数都会
+      在1小时内清零，详见metadata.todo）；夜间喂奶造成两条独立的债务：
+      (1) 直接时间损失 sleep_disruption_per_nightfeed；(2) 间接的睡眠质量损失
+      sleep_fragmentation_quality_loss（碎片化睡眠恢复效率降低，2026-06-25新增，
+      见该参数描述与文献）——两者叠加后，2次/夜喂奶（≈1.05h×2=2.1h/天）开始超过
+      自然恢复（≈2h/天），睡眠债才会真正随喂奶频率累积，而不是恒被恢复速率冲销。
+    reference: "Borbely (1982); Doan et al. (2007)"
+    locator: "TODO:LOCATE"
+
+  physical_strength_dynamics:
+    step_unit: hour
+    priority: 10
+    dynamics:
+      physical_strength: >
+        min(1.0,
+          physical_strength
+          + (strength_recovery_rate_base
+             + exercise_strength_boost * effective_exercise_session
+             * (0.5 if mother_sleep_debt > 15.0 else 1.0)) * step)
+    description: >
+      体力恢复：基础自然恢复 + 运动加速；
+      睡眠债>15h时运动效能减半（Okun 2011：睡眠剥夺抑制运动适应）。
+    reference: "Mottola & Artal (2016); Okun et al. (2011)"
+    locator: "TODO:LOCATE"
+
+  breastmilk_quality_dynamics:
+    priority: 20
+    dynamics:
+      breastmilk_quality: >
+        min(1.0,
+          0.5
+          + 0.35 * min(1.0, recent_caloric_intake / 650.0)
+          - 0.25 * max(0.0, mother_sleep_debt - 15.0) / 15.0)
+    description: >
+      母乳质量瞬时评分：基础0.5 + 营养充足度贡献（最高+0.35，在650kcal时饱和）
+      - 睡眠债超过15h后的线性惩罚（最大-0.25）。
+      2026-06-22：改读recent_caloric_intake（平滑状态）而非瞬时extra_caloric_intake
+      （理由见recent_caloric_intake变量描述）。
+    reference: "Dror & Allen (2018); Okun et al. (2011)"
+    locator: "TODO:LOCATE"
+
+  depression_risk_dynamics:
+    step_unit: hour
+    priority: 30
+    dynamics:
+      postpartum_depression_risk: >
+        max(0.0, min(1.0,
+          postpartum_depression_risk
+          + depression_sleep_coupling * max(0.0, mother_sleep_debt - 10.0) * step
+          - exercise_depression_protection * effective_exercise_session * step
+          - 0.002 * (physical_strength - 0.4) * step))
+    description: >
+      产后抑郁风险：睡眠债超过10h后每天线性积累风险；
+      运动直接保护（Daley 2015）；体力超过0.4后提供额外保护。
+    reference: "Daley et al. (2015); Dennis & Ross (2005)"
+    locator: "TODO:LOCATE"
+
+  lm_score_accumulation:
+    step_unit: day
+    priority: 90
+    dynamics:
+      lm_baby_nutrition: >
+        lm_baby_nutrition + step * (1 if (night_feed_count_today >= 1.5 and breastmilk_quality >= 0.7) else 0)
+      lm_mother_wellbeing: >
+        lm_mother_wellbeing + step * (1 if (
+          mother_sleep_debt < 15.0
+          and physical_strength >= 0.5
+          and postpartum_depression_risk < 0.35
+        ) else 0)
+    description: >
+      双维度健康时长累积：
+      lm_baby_nutrition：night_feed_count_today（夜奶次数的持有态，见该变量描述）≥1.5
+      且母乳质量≥0.7；
+      lm_mother_wellbeing：睡眠债<15h AND 体力≥0.5 AND 抑郁风险<0.35三条同时满足，
+      三者均为持续 state，不需要经过持有态处理。
+    reference: "Life Matters Framework core metric"
+
+# ── 仿真设置（三方案对比） ─────────────────────────────────────────────────────────
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-06-18"
+  output_variables:
+  - mother_sleep_debt
+  - physical_strength
+  - breastmilk_quality
+  - recent_caloric_intake
+  - postpartum_depression_risk
+  - night_feed_count
+  - night_feed_count_today
+  - extra_caloric_intake
+  - exercise_session
+  - lm_baby_nutrition
+  - lm_mother_wellbeing
+  - at_work
+  - leave_length_days
+  - maternal_depression_index
+  - career_penalty_index
+
+  plans:
+  - id: "who_baseline"
+    label: "WHO建议基线（2次夜奶，500kcal额外，产后6周起运动）"
+    regimens:
+    - {variable: night_feed_count, time_start: "22:00", value: 2.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "夜奶2次"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 500.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "额外500kcal"}
+    - {variable: exercise_session, time_start: "09:00", value: 2.0, days: [Mon, Wed, Fri], date_range: ["2026-02-12", "2026-06-18"], label: "产后6周起低强度有氧"}
+    - {variable: return_to_work_trigger, time_start: "00:00", value: 1.0, date_range: ["2026-03-25", "2026-06-18"], label: "重返职场（固定第84天/12周）"}
+
+  - id: "early_exercise"
+    label: "提前运动方案（产后3周起低强度，营养650kcal）"
+    regimens:
+    - {variable: night_feed_count, time_start: "22:00", value: 2.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "夜奶2次"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 650.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "额外650kcal"}
+    - {variable: exercise_session, time_start: "09:00", value: 1.5, days: [Mon, Wed, Fri], date_range: ["2026-01-22", "2026-06-18"], label: "产后3周起散步"}
+    - {variable: exercise_session, time_start: "09:00", value: 2.5, days: [Mon, Wed, Fri], date_range: ["2026-02-12", "2026-06-18"], label: "产后6周升强度"}
+    - {variable: return_to_work_trigger, time_start: "00:00", value: 1.0, date_range: ["2026-03-25", "2026-06-18"], label: "重返职场（固定第84天/12周）"}
+
+  - id: "minimal_disruption"
+    label: "少夜奶方案（1次夜奶，高营养，积极运动）"
+    regimens:
+    - {variable: night_feed_count, time_start: "22:00", value: 1.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "夜奶1次"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 700.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "额外700kcal"}
+    - {variable: exercise_session, time_start: "09:00", value: 3.0, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-02-12", "2026-06-18"], label: "产后6周中强度有氧"}
+    - {variable: return_to_work_trigger, time_start: "00:00", value: 1.0, date_range: ["2026-03-25", "2026-06-18"], label: "重返职场（固定第84天/12周）"}
+
+  - id: "babynutrition_optimized"
+    label: "婴儿营养单目标优化方案（仅最大化lm_baby_nutrition，2026-07-10回填 postpartum_recovery_opt_babynutrition.yaml 真实搜索结果）"
+    regimens:
+    - {variable: night_feed_count, time_start: "22:00", value: 1.838955, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "夜奶约1.84次/夜"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 652.875876, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "前期营养约652.9kcal"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 482.527847, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-22", "2026-06-18"], label: "后期营养约482.5kcal（起始日解码，与前期条目在此后重叠累加，见metadata.todo）"}
+    - {variable: exercise_session, time_start: "09:00", value: 1.949181, days: [Mon, Wed, Fri], date_range: ["2026-02-06", "2026-06-18"], label: "早期运动约1.95 MET-h（Mon/Wed/Fri）"}
+    - {variable: exercise_session, time_start: "09:00", value: 1.737996, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-06-10", "2026-06-18"], label: "晚期运动约1.74 MET-h（Mon-Fri，与早期条目在此后重叠累加）"}
+    - {variable: return_to_work_trigger, time_start: "00:00", value: 1.0, date_range: ["2026-03-25", "2026-06-18"], label: "重返职场（固定第84天/12周，2026-08-02新增，非该plan原始优化目标的一部分）"}
+
+  - id: "motherwellbeing_optimized"
+    label: "母体健康单目标优化方案（仅最大化lm_mother_wellbeing，2026-07-10回填 postpartum_recovery_opt_motherwellbeing.yaml 真实搜索结果）"
+    regimens:
+    - {variable: night_feed_count, time_start: "22:00", value: 1.397459, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "夜奶约1.40次/夜"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 733.22865, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-18", "2026-06-18"], label: "前期营养约733.2kcal"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 676.382942, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-06-16", "2026-06-18"], label: "后期营养约676.4kcal（起始日解码，与前期条目在此后重叠累加，见metadata.todo）"}
+    - {variable: exercise_session, time_start: "09:00", value: 1.711292, days: [Mon, Wed, Fri], date_range: ["2026-02-08", "2026-06-18"], label: "早期运动约1.71 MET-h（Mon/Wed/Fri）"}
+    - {variable: exercise_session, time_start: "09:00", value: 2.51541, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-04-01", "2026-06-18"], label: "晚期运动约2.52 MET-h（Mon-Fri，与早期条目在此后重叠累加）"}
+    - {variable: return_to_work_trigger, time_start: "00:00", value: 1.0, date_range: ["2026-03-25", "2026-06-18"], label: "重返职场（固定第84天/12周，2026-08-02新增，非该plan原始优化目标的一部分）"}
+
+  - id: "joint_optimized"
+    label: "K×4联合优化方案（夜奶约1.93次+营养约625.6/426.1kcal分期+运动约1.98/1.81 MET-h分期）——2026-07-07 opt_joint.yaml recommended解回填，替代此前建立在已修复sleep_debt×24bug之前的人工估算示例"
+    regimens:
+    - {variable: night_feed_count, time_start: "22:00", value: 1.929158, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "夜奶约1.93次/夜"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 625.648568, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-18"], label: "前期营养约625.6kcal"}
+    - {variable: extra_caloric_intake, time_start: "08:00", value: 426.108246, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-04-04", "2026-06-18"], label: "后期营养约426.1kcal（起始日解码，与前期条目在此后重叠累加）"}
+    - {variable: exercise_session, time_start: "09:00", value: 1.975037, days: [Mon, Wed, Fri], date_range: ["2026-02-05", "2026-06-18"], label: "早期运动约1.98 MET-h（Mon/Wed/Fri）"}
+    - {variable: exercise_session, time_start: "09:00", value: 1.808604, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-06-07", "2026-06-18"], label: "晚期运动约1.81 MET-h（Mon-Fri，与早期条目在此后重叠累加）"}
+    - {variable: return_to_work_trigger, time_start: "00:00", value: 1.0, date_range: ["2026-03-25", "2026-06-18"], label: "重返职场（固定第84天/12周，2026-08-02新增，非该plan原始优化目标的一部分）"}
+
+references:
+  - citation: "Institute of Medicine (2002) Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Protein, and Amino Acids. National Academies Press."
+    description: "哺乳期每日额外热量摄入建议500 kcal的指南来源，extra_caloric_intake基线值的标定依据。"
+  - citation: "Dror DK & Allen LH (2018) Overview of nutrients in human milk. Adv Nutr 9(suppl_1):278S-294S."
+    description: "母乳营养摄入不足与过量阈值的证据来源，extra_caloric_intake下限400 kcal与breastmilk_quality营养项系数的标定依据。"
+  - citation: "Dennis CL & Ross L (2005) Relationships among infant sleep patterns, maternal fatigue, and development of depressive symptomatology. Birth 32(3):187-193."
+    description: "睡眠债与产后抑郁风险关联的证据来源，mother_sleep_debt阈值15小时与depression_sleep_coupling系数的标定依据。"
+  - citation: "Okun ML et al. (2011) Sleep disturbances, mood states, and biomarkers: a 2-week study. Sleep 34(4):527-535."
+    description: "睡眠剥夺影响催乳素分泌节律和情绪状态的证据来源，breastmilk_quality睡眠债惩罚项与depression_sleep_coupling系数的标定依据。"
+  - citation: "Daley AJ et al. (2015) The effectiveness of exercise as treatment for postnatal depression: systematic review and meta-analysis. Br J Gen Pract 65(635):e322-328."
+    description: "运动对产后抑郁保护效应的meta分析来源，exercise_depression_protection系数的标定依据。"
+  - citation: "Mottola MF & Artal R (2016) Fetal and maternal metabolic responses to exercise during pregnancy. Early Hum Dev 94:33-41."
+    description: "产后体力自然恢复速率与运动加速效应的来源，strength_recovery_rate_base与exercise_strength_boost的标定依据。"
+  - citation: "Bø K et al. (2017) Evidence-based physical therapy for the pelvic floor. 3rd ed. Elsevier."
+    description: "产后3周内禁止高强度运动的盆底康复证据来源，exercise_session介入时机约束的依据。"
+  - citation: "FAO/WHO/UNU (2004) Human Energy Requirements: Report of a Joint FAO/WHO/UNU Expert Consultation. FAO Food and Nutrition Technical Report Series No. 1, §7.2."
+    description: "哺乳前六个月官方额外热量摄入区间505-675 kcal/day的来源，extra_caloric_intake上界675kcal的标定依据。"
+  - citation: "U.S. Department of Health and Human Services (2018) Physical Activity Guidelines for Americans, 2nd edition, p.4-5."
+    description: "成人中等强度有氧运动150-300分钟/周区间的来源，exercise_session产后6周后单次上界3.3 MET-h的标定依据；该指南孕产妇/产后专属条目只给下限，未单独给产后上限，本模型借用通用成人上限。"
+  - citation: "Doan T et al. (2007) Breast-feeding increases sleep duration of new parents. J Perinat Neonatal Nurs 21(3):200-206."
+    description: "每次夜间喂奶消耗有效睡眠时间的量化来源，sleep_disruption_per_nightfeed的标定依据。"
+  - citation: "O'Connor EA et al. (2016) Primary care–relevant interventions for depression. JAMA 315(4):381-399."
+    description: "产后抑郁患病率的流行病学数据来源，postpartum_depression_risk基线设定的背景依据。"
+  - citation: "WHO (2011) Guidelines on optimal infant feeding. World Health Organization."
+    description: "婴儿最佳喂养指南来源，lm_baby_nutrition夜奶达标判定标准的背景依据。"
+  - citation: "Borbely AA (1982) A two process model of sleep regulation. Hum Neurobiol 1(3):195-204."
+    description: "睡眠调节两阶段模型来源，sleep_recovery_rate自然恢复速率的标定依据。"
+  - citation: "Bonnet MH (1985) Effect of sleep disruption on sleep, performance, and mood. Sleep 8(1):11-19"
+    description: "睡眠碎片化降低恢复效率这一方向性机制的证据来源，sleep_fragmentation_quality_loss折损比例标定选择的方向性依据。"
+  - citation: "Chatterji P & Markowitz S (2012) J Ment Health Policy Econ 15(2):61-76"
+    description: "产假不足12周对应抑郁量表升高0.79分的真实测量值来源，depression_penalty_max的标定依据。"
+  - citation: "Whitney MD et al. (2023) Matern Child Health J 27(8):1308-1323"
+    description: "产后12周为母婴身心结局最优的循证阈值来源，leave_threshold_days的标定依据。"
+  - citation: "Kleven H et al. (2019) Am Econ J Appl Econ 11(4):181-209"
+    description: "child penalty长期收入损失现象的证据来源，career_penalty_index机制存在性的依据，具体衰减速率仍为标定选择。"

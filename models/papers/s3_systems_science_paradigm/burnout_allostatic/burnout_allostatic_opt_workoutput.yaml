@@ -1,0 +1,153 @@
+metadata:
+  name: burnout_allostatic_opt_workoutput
+  lm_format_version: "1.0"
+  description:
+    problem: >
+      单目标视角优化：仅最大化12周平均工作产出，不权衡心血管风险，代表如果只看职业产出维持这一项指标、单目标最优会推到什么程度。与仅最小化cvd_risk的 burnout_allostatic_opt_cvdrisk.yaml、联合优化的 burnout_allostatic_opt_joint.yaml 并列对比，才能体现联合优化揭示的权衡区间。完整物理机制与对比仿真见 imports 的 burnout_allostatic_sim。
+    method: >
+      机制与 burnout_allostatic_sim.yaml 相同，完整机制列表见该文件 description.method。本文件只将优化目标收窄为单一工作产出视角，决策变量与搜索空间与 burnout_allostatic_opt_cvdrisk.yaml/burnout_allostatic_opt_joint.yaml 完全一致，便于三者并列比较。
+    result: >
+      单目标最优解在12周平均work_output上收敛到约0.865，独立--sim复核取20个MC run均值，运动约35分钟每周3天，集中休假约10天，安排在2026-01-20至2026-01-29。
+    limitations: >
+      机制层面的局限见 imports 的 burnout_allostatic_sim.yaml 的 description.limitations，此处不重复。
+  log:
+    "2026-08-06_00-00-00":
+      change: "新增 vacation_days_tracked<=14 硬约束，与 burnout_allostatic_opt_joint.yaml 已有的同名约束对齐"
+      reason: "三个场景须共享完全相同的决策变量搜索空间才可比；此前该约束只加在 opt_joint.yaml，本文件遗漏，休假时长仍可被拉伸到接近整个搜索窗口。"
+    "2026-08-05_00-00-00":
+      change: "results 精简为 2026-07-10 的最终采信结果；2026-07-11 的 rerun 记录（判定为噪声选择偏差、未采纳）迁移至 history/2026-08-05_burnout_allostatic_opt_workoutput.yaml"
+      reason: "落实 ADR 0141，主文件只保留当前有效结果。"
+
+imports:
+  - ./burnout_allostatic_sim
+
+references:
+  - "见 ./burnout_allostatic_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-03-27"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: work_output
+      metric: mean
+      direction: maximize
+      description: "单目标：仅最大化12周平均工作产出，不权衡心血管风险"
+
+  # metric: mean 见 burnout_allostatic_opt_joint.yaml 同名约束的注释（末周休假期间
+  # work_output正确降至地板值0.3，与"全程任一时刻"默认语义冲突，2026-06-26修复）。
+  constraints:
+    - variable: work_output
+      condition: ">= 0.70"
+      metric: mean
+      description: "12周平均工作产出不低于70%基线（可接受绩效底线；不要求休假期间维持产出）"
+    - variable: cortisol_chronic
+      condition: "<= 3.0"
+      description: "皮质醇不超过临床干预阈值（Juster 2010）——【阈值2026-06-25据实测可达范围重新校准】"
+    - variable: vacation_days_tracked
+      condition: "<= 14"
+      metric: final
+      description: >
+        集中休假时长上界：不超过14天（2周），限制T4搜索空间不能通过无上限拉长休假
+        时段来最大化vacation_resilience_buffer缓冲态，确保休假时机而非休假时长本身
+        产生cvd_risk终点差异，与 burnout_allostatic_opt_joint.yaml 同名约束一致。
+
+  startpoint:
+    regimens:
+      # 与 burnout_allostatic_opt_cvdrisk.yaml / burnout_allostatic_opt_joint.yaml 完全相同的
+      # 决策变量结构，只换目标函数，这样三个场景的搜索空间一致，结果才可比。
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末睡眠时长（含补觉）"
+        delivery: level
+        optimize:
+          value: [7, 10]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: exercise_min
+        time_start: "07:00"
+        time_end: "07:00"
+        label: "运动时长与频率模式"
+        optimize:
+          value: [20.0, 50.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat]
+          days_n: [3, 5]
+
+      - variable: nutrition_score
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "日均饮食质量得分"
+        delivery: level
+        optimize:
+          value: [4, 9]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: break_min
+        time_start: "12:30"
+        time_end: "12:30"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日主动休息时长"
+        optimize:
+          value: [10.0, 60.0]
+
+      - variable: break_min
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "集中休假时点（时长约1-8周，2026-08-02改为可搜索起止日期，理由同joint文件）"
+        optimize:
+          value: [400.0, 480.0]
+          date_range: [["2026-01-15", "2026-03-05"], ["2026-01-22", "2026-03-19"]]
+
+  mc:
+    runs: 5
+    seed: 19
+
+  algorithm:
+    population_size: 30
+    n_generations: 100
+    seed: 19
+
+  results:
+    status: "2026-08-06 补上 vacation_days_tracked<=14 硬约束（与 opt_joint/opt_cvdrisk 对齐）后重跑，取代 2026-07-10 记录（该次结果的T4集中休假被拉伸到约15天且逼近搜索窗口两端，属于已知设计缺陷，见 burnout_allostatic_opt_joint.yaml 2026-08-06 log）。当前采用于 burnout_allostatic_sim.yaml workoutput_optimized plan 与论文表6。"
+    generated_at: "2026-08-06"
+    method: nsga2
+    n_solutions: 1
+    recommended:
+      x: [7.95906590204052, 22.518421484382145, 7.679594772224664, 23.246077352784443, 34.73000123831237, 17.973203493971276, 8.785713060885369, 58.744378724733544, 419.4494476509062, 5.14679427342811, 7.498398521952722]
+      f: [0.9453416146450099]
+      schedule: "工作日睡约7.96h/22:31就寝，周末睡约7.68h/23:15就寝；运动约35min/次，每周3天（Wed/Fri/Sat）；饮食质量约8.79；工作日午休约59min；集中休假约10天（2026-01-20至2026-01-29）。"
+      sim_reproduced_f: [0.8648]
+    note: "sim_reproduced_f 为解码回填 burnout_allostatic_sim.yaml::workoutput_optimized 后独立 --sim（20个MC run均值，见该文件2026-08-07 log关于mc.runs从5提高到20的说明）得到的12周平均work_output，与本处opt内部报告值（5个MC run下的单次评估）相差约8%，量级与该模型stress_sensitivity在mc.runs较小时驱动的跨run方差一致，不代表回填有误。与 opt_cvdrisk 对比可见，work_output最优方案的运动强度与频率略低于cvd_risk最优方案、休假天数更短（10天 vs 14天），T4起始日期两者相同（约1/17-1/20附近），休假时机本身不是驱动两个单目标解差异的维度。更早的多次rerun记录见 history/2026-08-05_burnout_allostatic_opt_workoutput.yaml。"

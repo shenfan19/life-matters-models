@@ -1,0 +1,19 @@
+bridge_version: 1
+model: games/past_life/past_life_body
+tags: [past_life]
+provides:
+  energy_deficit: {var: energy_deficit, scale: [0.0, 1.0]}
+  hydration_deficit: {var: hydration_deficit, scale: [0.0, 1.0]}
+  nutrient_deficit: {var: nutrient_deficit, scale: [0.0, 1.0]}
+  infection_burden: {var: infection_burden, scale: [0.0, 1.0]}
+  fatigue: {var: fatigue, scale: [0.0, 1.0]}
+  injury_burden: {var: injury_burden, scale: [0.0, 1.0]}
+  frailty: {var: frailty, scale: [0.0, 1.0]}
+  psychological_strain: {var: psychological_strain, scale: [0.0, 1.0]}
+requires:
+  food_intake: {var: food_intake}
+  fluid_intake: {var: fluid_intake}
+  activity_load: {var: activity_load}
+  injury_exposure: {var: injury_exposure}
+  psychological_demand: {var: psychological_demand}
+  pathogen_exposure: {var: pathogen_exposure}

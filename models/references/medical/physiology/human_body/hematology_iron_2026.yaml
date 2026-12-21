@@ -1,0 +1,125 @@
+metadata:
+  name: hematology_iron
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      血红蛋白决定携氧能力，进而影响最大摄氧量、静息心率和疲劳，而它的来源是铁储备，铁储备又取决于饮食铁摄入、吸收调节、炎症对铁利用的限制和肾脏促红素分泌。长期低质量饮食、慢性炎症和肾功能下降会分别通过不同通路导致贫血。
+    method: |
+      - 膳食铁摄入按能量摄入与饮食质量估算，吸收分数随铁储备降低而升高、随铁储备升高而下降，并被炎症和肠道吸收功能修正。
+      - 铁储备以铁蛋白表示，按吸收铁与固定损失之差累积，每微克每升铁蛋白约对应 8 毫克储存铁。
+      - 血红蛋白向由铁缺乏、肾功能、炎症、能量不足和甲状腺功能低下决定的目标松弛，时间常数 30 天。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下铁蛋白约 100 微克每升，血红蛋白约 14.8 g/dL。
+    limitations: |
+      - 基础铁损失取固定值，月经、消化道出血和献血只通过额外铁损失输入表达，未区分来源。
+      - 只含铁缺乏路径，维生素 B12 和叶酸缺乏性贫血未纳入。
+      - 促红素只通过肾功能阈值项间接表示。
+      - 储存耗尽后记累计铁亏空，血红蛋白目标随亏空下降，亏空项封顶 7 g/dL，1 g/dL 血红蛋白对应约 174 mg 铁。额外失铁按血红蛋白比例缩放。极端失铁方案下亏空缓慢增长，只在参考个体附近可信。
+      - 月经失铁按 sex_female 与 meno 折算，绝经前的女性基础净铁平衡比男性低约 0.8 mg 每天，不区分周期长短与出血量个体差异。男性与女性血红蛋白参考值分别为 14.8 与 13.5 g/dL。
+  ratings:
+    importance: 0.5 - 贫血影响体能、疲劳和最大摄氧量，是长期低质量饮食场景的重要终点
+    variable: 0.5 - 每微克每升铁蛋白对应储存铁的量有文献依据，其余为经验取值
+    equation: 0.25 - 自建铁平衡与目标松弛结构
+    simulation: 0.5 - 已在全身场景内跑通，低铁饮食方向合理
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, hematology, iron, ferritin, hemoglobin, anemia, component]
+  todo:
+    - type: noref
+      issue: "膳食铁含量系数和吸收调节指数缺少直接数值来源"
+      evidence: "每 1000 kcal 提供 5 毫克铁，吸收分数随铁蛋白按负 0.6 次幂调节，均为经验取值"
+      next: "对照膳食铁摄入与铁蛋白的队列研究及铁吸收调节的同位素研究校准"
+
+variables:
+  dietary_iron_mg:
+    description: 每日膳食铁摄入量，随能量摄入和饮食质量增加。
+    value: 13.8
+    unit: mg
+    type: state
+    bounds: [0.0, 60.0]
+    reference: "National Institutes of Health Office of Dietary Supplements, Iron fact sheet for health professionals，美国成年男性食物铁摄入约 16 至 18 mg 每日，本模型 13.8 mg 为中等质量饮食下的设定值"
+
+  iron_absorption_fraction:
+    description: 铁吸收分数，铁储备低时上调，铁储备高时下调，炎症和肠道吸收不良使其下降。
+    value: 0.08
+    unit: fraction
+    type: state
+    bounds: [0.02, 0.25]
+    reference: "Hallberg L, Hulthén L (2000) Am J Clin Nutr 71:1147-1160，膳食铁吸收随铁储备调节的算法"
+
+  ferritin:
+    description: 血清铁蛋白，反映铁储备，每微克每升约对应 8 毫克储存铁。
+    value: 100.0
+    unit: ug/L
+    type: state
+    bounds: [1.0, 1500.0]
+    reference: "Cook JD et al. (1974) Am J Clin Nutr 27:681-687"
+    locator: "TODO:LOCATE"
+
+  hemoglobin:
+    description: 血红蛋白浓度，铁缺乏、肾功能下降、慢性炎症和能量不足使其下降。
+    value: 14.8
+    unit: g/dL
+    type: state
+    bounds: [4.0, 19.0]
+    reference: "Beutler E, Waalen J (2006) Blood 107:1747-1750，成年男性血红蛋白下限的定义"
+
+  iron_net_mg:
+    description: 每日铁净平衡，吸收量减基础损失与额外损失。
+    value: 0.0
+    unit: mg/day
+    type: state
+    bounds: [-20.0, 20.0]
+    reference: "本模型构造的辅助量"
+
+  iron_store_mg:
+    description: 铁储存相对铁蛋白 1 的毫克数，负值表示储存耗尽后的累计亏空。
+    value: 0.0
+    unit: mg
+    type: state
+    bounds: [-1000000.0, 1000000.0]
+    reference: "本模型构造的辅助量"
+
+  iron_deficit_mg:
+    description: 储存耗尽后的累计铁亏空，每 174 毫克铁对应全血血红蛋白 1 g/dL。
+    value: 0.0
+    unit: mg
+    type: state
+    bounds: [0.0, 3000.0]
+    reference: "Beutler E, Waalen J (2006) Blood 107:1747-1750，铁蛋白与缺铁的关系；血红蛋白铁含量约 3.47 mg/g"
+
+  disease_blood_loss_mg:
+    description: 寄生虫失血、溶血与坏血病出血折算的每日额外铁损失，默认 0。
+    value: 0.0
+    unit: mg
+    type: state
+    bounds: [0, 20]
+    reference: "本模型自定义的钩子状态，默认 0，导入传染病与营养缺乏病组件后由其逐日更新"
+
+equations:
+  iron_balance:
+    description: 膳食铁与吸收分数决定吸收量，铁蛋白按吸收量减每日基础损失 1.1 毫克再减额外铁损失累积，额外铁损失按血红蛋白比例缩放，女性另计月经失铁，储存耗尽后改记累计铁亏空。
+    priority: 15
+    step_unit: day
+    reference: "Cook JD et al. (1974) Am J Clin Nutr 27:681-687"
+    dynamics:
+      dietary_iron_mg: "5.0 * (energy_intake_eff / 1000.0) * (0.6 + 0.8 * diet_quality_eff)"
+      iron_absorption_fraction: "max(0.02, min(0.25, 0.08 * (100.0 / ferritin) ** 0.6 / (1.0 + 0.15 * (crp - 1.0)) * (gut_absorption_efficiency / 0.96)))"
+      iron_net_mg: "dietary_iron_mg * iron_absorption_fraction - 1.1 + 0.2 * sex_female - 1.0 * (sex_female - meno) - (iron_loss_extra_mg + disease_blood_loss_mg) * (hemoglobin / hb_ref)"
+      iron_store_mg: "8.0 * (ferritin - 1.0) - iron_deficit_mg + iron_net_mg * step"
+      ferritin: "1.0 + max(0.0, iron_store_mg) / 8.0"
+      iron_deficit_mg: "max(0.0, -iron_store_mg)"
+
+  hemoglobin_dynamics:
+    description: 血红蛋白向目标松弛，时间常数 30 天。铁蛋白低于 25 时按储备比例最多降低目标 1.2 g/dL，储存耗尽后随累计铁亏空继续降低，每 174 毫克铁对应 1 g/dL，亏空项上限 7 g/dL，肾功能下降、炎症、能量不足和甲状腺功能低下也降低目标。
+    priority: 14
+    step_unit: day
+    reference: "Camaschella C (2015) N Engl J Med 372:1832-1843；Weiss G, Goodnough LT (2005) N Engl J Med 352:1011-1023，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      hemoglobin: "hemoglobin + (max(4.0, min(19.0, hb_ref - (1.2 * max(0.0, 1.0 - ferritin / 25.0) + min(7.0, iron_deficit_mg / 174.0)) - 1.2 * max(0.0, 1.0 - gfr_effective / 45.0) - 0.35 * log(max(0.1, crp)) - 0.6 * max(0.0, -energy_balance_ma - 500.0) / 1500.0 - 0.6 * (1.0 - t3_level) - 2.5 * max(0.0, 1.0 - fat_mass / 7.0))) - hemoglobin) * (1.0 - exp(-step / 30.0))"

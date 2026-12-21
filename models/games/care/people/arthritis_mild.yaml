@@ -1,0 +1,20 @@
+metadata:
+  name: arthritis_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Mild arthritis: pain builds more slowly and flares less.'
+imports:
+- games/care/care_body
+variables:
+  has_arthritis:
+    type: parameter
+    value: 1
+    unit: dimensionless
+  ar_k:
+    type: parameter
+    value: 0.035
+    unit: 1/hour
+  ar_flare_gain:
+    type: parameter
+    value: 0.8
+    unit: dimensionless

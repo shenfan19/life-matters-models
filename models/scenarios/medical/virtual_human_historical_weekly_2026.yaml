@@ -1,0 +1,578 @@
+metadata:
+  name: virtual_human_historical_weekly
+  version: '1.0'
+  lm_format_version: '1.0'
+  updated: '2026-10-23'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: 现代参考个体穿越到古代欧洲或三国时期，供水卫生、居住拥挤、蚊媒、蔬果摄入与医疗水平都不同，肠道感染、结核、疟疾、寄生虫和坏血病决定寿命与体力。需要在同一个身体上并列比较不同时代与环境的十年轨迹。
+    method: '- 导入输入层、十四个系统和传染病与营养缺乏病组件，周步长十年，八个方案，除围城饥荒外食物不受限，克制程度为 0 即按食欲进食，每个方案设定饮水卫生、居住拥挤、蚊媒暴露、维生素 C 摄入、医疗水平和体力劳动。
+
+      - 古代方案共同底色是体力劳动多、饮食质量低、没有有效医疗。'
+    result: '- 结果由运行得到，见 virtual_human_report_scenario_historical.md。'
+    limitations: '- 疾病负担取期望值，不含暴发与流行，死亡风险是平均风险率。
+
+      - 方案的环境参数为设定值，不是历史重建。'
+  ratings:
+    importance: 0.5 - 跨时代比较
+    variable: 0.25 - 环境参数为设定值
+    equation: 0.25 - 复用各组件方程
+    simulation: 0.25 - 刚接入
+    optimization: 0.0 - 本文件不含优化块
+    innovation: 0.5 - 同一身体上并列比较时代与疾病环境
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags:
+  - medical
+  - human_body
+  - history
+  - infection
+  - scenario
+  todo:
+  - type: quality
+    issue: 环境参数为设定值
+    evidence: 各时代的饮水卫生、拥挤、蚊媒暴露取量级设定
+    next: 对照古代人口学与古病理学研究校准各方案的环境参数
+imports:
+- references/medical/physiology/human_body/lifestyle_inputs_2026
+- references/medical/physiology/human_body/digestive_gut_2026
+- references/medical/physiology/human_body/body_composition_energy_2026
+- references/medical/physiology/human_body/neuroendocrine_axes_2026
+- references/medical/physiology/human_body/glucose_insulin_2026
+- references/medical/physiology/human_body/hepatic_metabolism_2026
+- references/medical/physiology/human_body/lipid_profile_2026
+- references/medical/physiology/human_body/cardiovascular_2026
+- references/medical/physiology/human_body/respiratory_2026
+- references/medical/physiology/human_body/renal_fluid_2026
+- references/medical/physiology/human_body/musculoskeletal_2026
+- references/medical/physiology/human_body/immune_inflammation_2026
+- references/medical/physiology/human_body/nervous_sleep_stress_2026
+- references/medical/physiology/human_body/hematology_iron_2026
+- references/medical/physiology/human_body/aging_health_summary_2026
+- references/medical/physiology/human_body/appetite_intake_regulation_2026
+- references/medical/physiology/human_body/infectious_nutritional_disease_2026
+simulation:
+  step_size:
+    value: 7
+    unit: day
+  start_date: '2026-01-01'
+  end_date: '2035-12-31'
+  output_variables:
+  - body_weight
+  - fat_mass
+  - lean_mass
+  - bmi
+  - energy_balance
+  - gut_absorption_efficiency
+  - systolic_bp
+  - resting_hr
+  - vo2max_rel
+  - fev1_pct
+  - muscle_mass
+  - bone_density
+  - infection_load
+  - immune_competence
+  - fever_c
+  - crp
+  - fatigue_index
+  - ferritin
+  - hemoglobin
+  - age_years
+  - health_score
+  - enteric_burden
+  - tb_burden
+  - malaria_burden
+  - helminth_burden
+  - vitc_pool
+  - scurvy_index
+  - wound_burden
+  - epidemic_burden
+  - goiter_index
+  - beriberi_index
+  - annual_hazard
+  - survival_prob
+  - hdl_c
+  - ldl_c
+  - fasting_glucose
+  plans:
+  - id: modern_reference
+    label: 现代参考个体
+    regimens:
+    - variable: water_safety
+      value: 1.0
+      delivery: level
+  - id: ancient_europe_peasant
+    label: 中世纪欧洲农民：水源污染中等，冬季缺蔬果，无有效医疗
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 60.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.4
+      delivery: level
+    - variable: crowding
+      value: 0.4
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 30.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+  - id: ancient_europe_city_plague_era
+    label: 中世纪欧洲城市居民：拥挤，水源差
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 40.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.2
+      delivery: level
+    - variable: crowding
+      value: 0.8
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 25.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+  - id: three_kingdoms_northern_farmer
+    label: 三国时期北方农民：中等卫生，战乱拥挤
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 60.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.5
+      delivery: level
+    - variable: crowding
+      value: 0.5
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 45.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+  - id: three_kingdoms_southern_malarial
+    label: 三国时期南方湿热地带：疟疾流行
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 60.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.3
+      delivery: level
+    - variable: crowding
+      value: 0.4
+      delivery: level
+    - variable: vector_exposure
+      value: 0.8
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 60.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+  - id: sailor_scurvy
+    label: 远洋水手：长期无新鲜蔬果
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 60.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.4
+      delivery: level
+    - variable: crowding
+      value: 0.8
+      delivery: level
+    - variable: vector_exposure
+      value: 0.0
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 5.0
+      delivery: level
+    - variable: energy_intake
+      value: 2700.0
+      delivery: level
+  - id: wartime_famine_siege
+    label: 战乱围城饥荒：前半年摄入 1500 kcal 且无从多吃，拥挤，水源极差，之后恢复供应
+    regimens:
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 30.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: energy_intake
+      value: 1500.0
+      delivery: level
+      date_range: &id001
+      - '2026-01-01'
+      - '2026-06-30'
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+      date_range: &id002
+      - '2026-07-01'
+      - '2035-12-31'
+    - variable: dietary_restraint
+      value: 1.0
+      delivery: level
+      date_range: *id001
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+      date_range: *id002
+    - variable: water_safety
+      value: 0.1
+      delivery: level
+      date_range: *id001
+    - variable: water_safety
+      value: 0.4
+      delivery: level
+      date_range: *id002
+    - variable: crowding
+      value: 0.9
+      delivery: level
+      date_range: *id001
+    - variable: crowding
+      value: 0.4
+      delivery: level
+      date_range: *id002
+    - variable: vitamin_c_mg
+      value: 15.0
+      delivery: level
+      date_range: *id001
+    - variable: vitamin_c_mg
+      value: 40.0
+      delivery: level
+      date_range: *id002
+  - id: three_kingdoms_war_wounds
+    label: 三国时期军士：战争外伤多，拥挤，水源差
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 70.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.3
+      delivery: level
+    - variable: crowding
+      value: 0.9
+      delivery: level
+    - variable: vector_exposure
+      value: 0.1
+      delivery: level
+    - variable: injury_exposure
+      value: 0.8
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 35.0
+      delivery: level
+    - variable: energy_intake
+      value: 2700.0
+      delivery: level
+  - id: plague_year_city
+    label: 中世纪城市遭遇大瘟疫：第一年流行病压力满格，之后消退
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 40.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.2
+      delivery: level
+    - variable: crowding
+      value: 0.8
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 25.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+    - variable: epidemic_pressure
+      value: 1.0
+      delivery: level
+      date_range:
+      - '2026-01-01'
+      - '2026-12-31'
+  - id: inland_iodine_deficiency
+    label: 内陆山区：碘摄入极低，其余同中世纪欧洲农民
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 60.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.4
+      delivery: level
+    - variable: crowding
+      value: 0.4
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 30.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+    - variable: iodine_ug
+      value: 30.0
+      delivery: level
+  - id: polished_rice_beriberi
+    label: 精白米为主食：维生素 B1 摄入低，其余同三国北方农民
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 0.0
+      delivery: level
+    - variable: aerobic_min
+      value: 60.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.5
+      delivery: level
+    - variable: crowding
+      value: 0.5
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 45.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level
+    - variable: thiamine_mg
+      value: 0.3
+      delivery: level
+  - id: ancient_with_modern_medicine
+    label: 古代环境加现代医疗，其余同中世纪欧洲农民
+    regimens:
+    - variable: dietary_restraint
+      value: 0.5
+      delivery: level
+    - variable: medical_era
+      value: 1.0
+      delivery: level
+    - variable: aerobic_min
+      value: 60.0
+      delivery: level
+    - variable: diet_quality
+      value: 0.35
+      delivery: level
+    - variable: fiber_g
+      value: 35.0
+      delivery: level
+    - variable: sodium_g
+      value: 5.0
+      delivery: level
+    - variable: water_l
+      value: 2.0
+      delivery: level
+    - variable: water_safety
+      value: 0.4
+      delivery: level
+    - variable: crowding
+      value: 0.4
+      delivery: level
+    - variable: vector_exposure
+      value: 0.05
+      delivery: level
+    - variable: vitamin_c_mg
+      value: 30.0
+      delivery: level
+    - variable: energy_intake
+      value: 2500.0
+      delivery: level

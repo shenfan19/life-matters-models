@@ -1,0 +1,752 @@
+metadata:
+  name: fayum_165
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: A farming village of the Arsinoite nome, the Fayum, in Roman Egypt, such as Karanis, from 150 to 200. Food came from the Nile flood carried into the Fayum by canals; the village paid a poll tax by head, rents and taxes in wheat on its land, and five days of work a year on the dikes and canals. The epidemic of the reign of Marcus Aurelius reached Egypt; in a village on the northern edge of the Fayum the poll tax register lists 244 adult men in September 178 and 169 in August 179. No flood height of these years is written as an input, because no year by year record of the flood is in hand. Inputs are deltas from an ordinary year in units of a person's yearly need, scaled by the exposure of each household. The census returns of Roman Egypt give the structure of the population by age, sex and household; they are kept as anchors for checking only.
+    result: 'A point of the surroundings: what the households of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The numbers are marked as sources, estimates or assumptions and do not stand for the position of any state, people or faith; corrections are welcome.
+    place: a farming village of the Arsinoite nome (Fayum), Roman Egypt, such as Karanis
+    strata:
+    - landed
+    - tenant
+    - labourer
+    - enslaved
+    strata_source:
+      evidence_level: estimate
+      reference: Households holding private land, among them veterans settled in the Fayum villages (Alston 1995, Soldier and Society in Roman Egypt); tenants of public land and of private owners; hired labourers; and enslaved people living in the households of others. The census returns list slaves inside households; slaves were 14.6 percent of the registered population of the Middle Egyptian metropoleis and fewer in the villages (Bagnall, on the Lykopolis census register, pp. 139-144, after Bagnall and Frier 1994). The village share of enslaved people and the shares and food of the other strata are estimates. to_check
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - rome
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 150
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 200
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 178
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 179
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.5
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: Dense mudbrick village, drinking water from canals, animals kept in the houses
+  marriage_age_female:
+    type: parameter
+    value: 17
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: estimate
+    reference: The majority of women married by age 20 (Bagnall, on the Lykopolis census register, p. 143, summarizing Bagnall and Frier 1994). The value 17 is an estimate within that.
+  marriage_age_male:
+    type: parameter
+    value: 24
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: estimate
+    reference: Men married in their twenties, later than women (Bagnall and Frier 1994; Parkin, BMCR 1995.03.20). The value 24 is an estimate. to_check
+  share_landed:
+    type: parameter
+    value: 0.25
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: households holding private land, veterans among them'
+    evidence_level: estimate
+    reference: Private and settler land beside public land in the Arsinoite villages; the share is a game estimate. to_check
+  food_landed:
+    type: parameter
+    value: 1.3
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: landed households'
+    evidence_level: estimate
+  wealth_landed:
+    type: parameter
+    value: 0.55
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: landed households'
+    evidence_level: estimate
+  activity_landed:
+    type: parameter
+    value: 0.6
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: landed households'
+    evidence_level: estimate
+  exposure_landed:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: landed households'
+    evidence_level: estimate
+  share_tenant:
+    type: parameter
+    value: 0.42
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: tenants of public land or of private owners, paying rent in wheat'
+    evidence_level: estimate
+    reference: Public land leased to villagers at rents in wheat was a large part of the Arsinoite land; the share is a game estimate. to_check
+  food_tenant:
+    type: parameter
+    value: 1.05
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: tenant households'
+    evidence_level: estimate
+  wealth_tenant:
+    type: parameter
+    value: 0.22
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: tenant households'
+    evidence_level: estimate
+  activity_tenant:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: tenant households'
+    evidence_level: estimate
+  exposure_tenant:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: tenant households'
+    evidence_level: estimate
+  share_labourer:
+    type: parameter
+    value: 0.25
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: hired labourers and others without land'
+    evidence_level: assumption
+  food_labourer:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: labourer households'
+    evidence_level: estimate
+  wealth_labourer:
+    type: parameter
+    value: 0.08
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: labourer households'
+    evidence_level: estimate
+  activity_labourer:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: labourer households'
+    evidence_level: estimate
+  exposure_labourer:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: labourer households'
+    evidence_level: estimate
+  share_enslaved:
+    type: parameter
+    value: 0.08
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of the population in this stratum: enslaved people, registered in the households of their owners'
+    evidence_level: estimate
+    reference: Slaves were 14.6 percent of the registered population of the Middle Egyptian metropoleis and 7 percent in the Lykopolis register (Bagnall, on the Lykopolis census register, p. 142); fewer in the villages than in the metropoleis (Bagnall and Frier 1994). The village value 0.08 is an estimate. to_check
+  food_enslaved:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: enslaved people, fed by the household that holds them'
+    evidence_level: assumption
+  wealth_enslaved:
+    type: parameter
+    value: 0.02
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: enslaved people'
+    evidence_level: assumption
+  activity_enslaved:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: enslaved people, in the house, the fields and the workshops'
+    evidence_level: assumption
+  exposure_enslaved:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: enslaved people'
+    evidence_level: assumption
+  usable_food_landed:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a landed household has in the year, after the shock reaches the household
+  usable_food_tenant:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a tenant household has in the year, after the shock reaches the household
+  usable_food_labourer:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a labourer household has in the year, after the shock reaches the household
+  usable_food_enslaved:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food an enslaved person has in the year, after the shock reaches the household that holds them
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 179
+        food_delta: -0.1
+        evidence_level: assumption
+        reference: Fewer hands at the harvest of 179 and the same taxes on the village; no record gives the size, so the shortfall is an assumption.
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 178
+        epidemic_level: 0.4
+        evidence_level: historical
+        reference: 'Poll tax register SB XVI 12816: 244 adult men in the village in September 178, 169 in August 179; the fall is taken as the epidemic of the reign of Marcus Aurelius, the cause is not written in the register (Messeri Savorelli 1989; Duncan-Jones 1996, JRA 9, 108-136). The size of the epidemic is an assumption. to_check'
+      - year: 179
+        epidemic_level: 0.6
+        evidence_level: historical
+        reference: 'The same register: the loss is complete by August 179. The size of the epidemic is an assumption. to_check'
+  usable_food_landed:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of landed households
+    dynamics:
+      usable_food_landed: max(0, food_landed + food_delta * exposure_landed)
+  usable_food_tenant:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of tenant households
+    dynamics:
+      usable_food_tenant: max(0, food_tenant + food_delta * exposure_tenant)
+  usable_food_labourer:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of labourer households
+    dynamics:
+      usable_food_labourer: max(0, food_labourer + food_delta * exposure_labourer)
+  usable_food_enslaved:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of enslaved people
+    dynamics:
+      usable_food_enslaved: max(0, food_enslaved + food_delta * exposure_enslaved)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '0150-01-01'
+  end_date: '0200-12-31'
+  output_variables:
+  - usable_food_landed
+  - usable_food_tenant
+  - usable_food_labourer
+  - usable_food_enslaved
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: Bagnall, R. S. (2013) The Antonine Plague returns. Review of E. Lo Cascio (ed.), L'impatto della "peste antonina". Journal of Roman Archaeology 26, 714-717
+  contributes: Estimates of the toll from 1 percent to over 30 percent; smallpox as the accepted diagnosis; pestilence, banditry and flight together in the Mendesian papyri; the view of Rossignol that those who stayed paid the same taxes
+  side: modern_study
+  read: full
+- citation: Bagnall, R. S., chapter on a census register from Upper Egypt, probably Lykopolis, pp. 139-144; book and year not identified
+  contributes: Slaves 14.6 percent of the registered population of the Middle Egyptian metropoleis and 7 percent in this register; sex ratios of 125 to 130 in the metropoleis and near 100 in the villages; most women married before twenty; fertility near 70 percent of the highest known natural fertility
+  side: modern_study
+  read: full
+- citation: Parkin, T. (1995) Review of Bagnall and Frier, The Demography of Roman Egypt. Bryn Mawr Classical Review 1995.03.20
+  contributes: Over 300 census returns, 233 with members, about 1,084 ages; female life expectancy at birth about 22.5; growth a little over 0; crude birth rate in the low to mid forties; men marrying in their twenties
+  side: modern_study
+  read: full
+- citation: Bagnall, R. S. and Frier, B. W. (1994) The Demography of Roman Egypt. Cambridge University Press
+  contributes: The census returns of Roman Egypt, government documents of the time, and their tables of age and sex, chapters 4 to 6
+  side: modern_study
+  read: summary
+- citation: Poll tax registers SB XVI 12816 and SB XIV 11715, with Messeri Savorelli, G. (1989)
+  contributes: Adult men of a village on the northern edge of the Fayum, 244 in September 178, 169 in August 179, 135 in 207/209
+  side: contemporary
+  read: summary
+- citation: Duncan-Jones, R. P. (1996) The impact of the Antonine plague. Journal of Roman Archaeology 9, 108-136
+  contributes: The papyrus evidence for the plague in Egypt
+  side: modern_study
+  read: summary
+- citation: Scheidel, W. (2002) A model of demographic and economic change in Roman Egypt after the Antonine plague. Journal of Roman Archaeology 15, 97-114
+  contributes: Deaths of 10 to 20 percent in Egypt
+  side: modern_study
+  read: summary
+- citation: Vandorpe, K. and Van Beselaere, S. (2013) Tax rolls of Karanis. Trismegistos Archives, ArchID 63
+  contributes: Four rolls of money taxes of Karanis, 171/172 to 174/175, collected house by house
+  side: modern_study
+  read: full
+- citation: Alston, R. (1995) Soldier and Society in Roman Egypt. Routledge; Bagnall, R. S. and Rathbone, D. W. (eds) (2017) Egypt from Alexander to the Copts, 2nd ed.; Gazda, E. K. (ed.) (2004) Karanis, an Egyptian Town in Roman Times; as reported in the English Wikipedia article Karanis
+  contributes: Karanis of about 4,000 people at its peak, perhaps up to three times more; decline in the late second and the third centuries; veterans settled in the Fayum villages; most villagers small farmers living on their own crops
+  side: modern_study
+  read: summary
+- citation: Kelsey Museum of Archaeology, Karanis Revealed, exhibition pages
+  contributes: A loss of nearly 40 percent of the population of Karanis in the late second and third centuries
+  side: modern_study
+  read: summary
+- citation: Huebner, S. R. (2020) Climate change in the breadbasket of the Roman Empire. Studies in Late Antiquity 4, 486-518
+  contributes: Lower floods and the decline of Fayum villages from the third century, after the years of this point
+  side: modern_study
+  read: summary
+- citation: Elliott, C. P. (2016) The Antonine Plague, climate change and local violence in Roman Egypt. Past and Present 231
+  contributes: A worsening of climate and flood from the 150s
+  side: modern_study
+  read: summary
+- citation: Wallace, S. L. (1938) Taxation in Egypt from Augustus to Diocletian. Princeton
+  contributes: Rates of the poll tax; dike work and dike tax; taxes in wheat; flight from taxes
+  side: modern_study
+  read: summary
+- citation: Sijpesteijn, P. J. (1964) Penthemeros-Certificates in Graeco-Roman Egypt. Leiden
+  contributes: Five days a year of work on the dikes, with receipts
+  side: modern_study
+  read: summary
+- citation: Cassius Dio, Roman History 72.4
+  contributes: The rising of the herdsmen of the Delta in 171 and 172, from the imperial side
+  side: contemporary
+  read: summary
+- strand: economy
+  years:
+  - 150
+  - 200
+  fact: Food came from the Nile flood carried into the Fayum by canals; wheat was the main crop, with barley, vines, olives and animals. No year by year record of the flood of these years is in hand.
+  evidence_level: historical
+  reference: Alston 1995, Soldier and Society in Roman Egypt; Bagnall and Rathbone 2017, as reported in the English Wikipedia article Karanis. to_check
+- strand: economy
+  years:
+  - 150
+  - 169
+  fact: A worsening of climate and of the flood from the 150s is argued; no yearly series is given in the abstract.
+  evidence_level: estimate
+  reference: Elliott 2016, Past and Present 231, abstract only. to_check
+- strand: economy
+  years:
+  - 171
+  - 175
+  fact: Four rolls of money taxes of Karanis survive for 171/172 to 174/175; the poll tax, trade taxes and taxes on animals and land were collected house by house.
+  evidence_level: historical
+  reference: Vandorpe and Van Beselaere 2013, Tax rolls of Karanis, Trismegistos ArchID 63.
+- strand: economy
+  years:
+  - 179
+  - 179
+  fact: Fewer hands at the harvest of 179, with the same taxes on the village.
+  value: -0.1
+  unit: change of food, yearly need
+  evidence_level: assumption
+  reference: No record gives the size.
+- strand: polity
+  years:
+  - 150
+  - 200
+  fact: A poll tax, the laographia, was paid every year by men aged 14 to 62; Arsinoite villagers paid 40 drachmas, residents of the metropolis 20.
+  value: 40
+  unit: drachmas a year, villager
+  evidence_level: historical
+  reference: Wallace 1938, Taxation in Egypt from Augustus to Diocletian. to_check
+- strand: polity
+  years:
+  - 150
+  - 200
+  fact: Every man owed five days a year of work on the dikes and canals and received a receipt when the work was done; a dike tax was paid as well.
+  value: 5
+  unit: days a year
+  evidence_level: historical
+  reference: Sijpesteijn 1964, Penthemeros-Certificates in Graeco-Roman Egypt. to_check
+- strand: polity
+  years:
+  - 150
+  - 200
+  fact: Rents on public land and taxes on private land were paid in wheat. Men of property took turns in village offices such as tax collector and granary keeper; under heavy burdens some left their homes, and the taxes of those who fled were laid on those who stayed.
+  evidence_level: historical
+  reference: Wallace 1938. to_check
+- strand: polity
+  years:
+  - 150
+  - 200
+  fact: A census was held every fourteen years, in 159/160, 173/174 and 187/188; each household handed in a return listing its members, slaves included.
+  value: 14
+  unit: years between censuses
+  evidence_level: historical
+  reference: Bagnall and Frier 1994, The Demography of Roman Egypt. to_check
+- strand: polity
+  years:
+  - 150
+  - 200
+  fact: Enslaved people were registered in the census returns as members of their owners' households, listed with the family. They came from birth in the household, purchase, and foundlings raised as slaves. An owner could free a slave, who then became free but kept duties to the former owner.
+  evidence_level: historical
+  reference: Bagnall and Frier 1994; Bagnall, on the Lykopolis census register, pp. 139-144. to_check
+- strand: polity
+  years:
+  - 168
+  - 170
+  fact: Papyri of the Mendesian nome in the Delta, not the Fayum, record flight and loss of population.
+  evidence_level: historical
+  reference: Bagnall 2013, JRA 26, 714-717.
+- strand: polity
+  years:
+  - 175
+  - 175
+  fact: Egypt briefly recognises Avidius Cassius as emperor; the rising fails within the year.
+  evidence_level: historical
+  reference: to_check
+- strand: polity
+  years:
+  - 178
+  - 179
+  fact: The villagers who remained went on paying the same taxes.
+  evidence_level: estimate
+  reference: Bagnall 2013, reporting Rossignol.
+- strand: polity
+  years:
+  - 200
+  - 200
+  fact: Under Septimius Severus, Alexandria and the metropoleis receive town councils, in 200/201.
+  evidence_level: historical
+  reference: to_check
+- strand: military
+  years:
+  - 150
+  - 200
+  fact: Egypt was held by the legion II Traiana at Nicopolis near Alexandria and a number of auxiliary units.
+  evidence_level: historical
+  reference: to_check
+- strand: military
+  years:
+  - 150
+  - 200
+  fact: Soldiers were mostly volunteers. Egyptians without citizenship could join the auxiliaries or the fleet; auxiliaries served 25 years and received Roman citizenship on discharge, recorded on a bronze diploma. Legionaries had to be citizens and served 20 years with 5 more in reserve.
+  value: 25
+  unit: years of service, auxiliary
+  evidence_level: historical
+  reference: to_check
+- strand: military
+  years:
+  - 150
+  - 200
+  fact: Veterans settled and farmed in the villages of the Fayum, at Karanis and Philadelphia among others.
+  evidence_level: historical
+  reference: Alston 1995, as reported in the English Wikipedia article Karanis. to_check
+- strand: military
+  years:
+  - 150
+  - 200
+  fact: Yearly risk of death in service, relative to a village man of the same age, in garrison in Egypt.
+  value: 1.0
+  unit: multiplier of the yearly risk of death
+  evidence_level: assumption
+  reference: No source gives the size.
+- strand: military
+  years:
+  - 150
+  - 200
+  fact: Yearly risk of death in service, relative to a village man of the same age, in a frontier garrison.
+  value: 1.2
+  unit: multiplier of the yearly risk of death
+  evidence_level: assumption
+  reference: No source gives the size.
+- strand: military
+  years:
+  - 150
+  - 200
+  fact: Yearly risk of death in service, relative to a village man of the same age, on campaign.
+  value: 2.0
+  unit: multiplier of the yearly risk of death
+  evidence_level: assumption
+  reference: No source gives the size.
+- strand: military
+  years:
+  - 171
+  - 172
+  fact: A rising of the herdsmen of the Delta, known from the imperial side only.
+  evidence_level: historical
+  reference: Cassius Dio 72.4. to_check
+- strand: health
+  years:
+  - 150
+  - 200
+  fact: Dense mudbrick villages, drinking water from the canals, animals kept in the houses.
+  value: 0.5
+  unit: pathogen exposure of an ordinary year
+  evidence_level: assumption
+  reference: No source gives the size.
+- strand: health
+  years:
+  - 165
+  - 170
+  fact: The pestilence reaches the eastern empire; the earliest certain year in Egypt is not fixed. Papyri of the Mendesian nome in the Delta name a pestilence beside flight and banditry.
+  evidence_level: historical
+  reference: Bagnall 2013, JRA 26, 714-717.
+- strand: health
+  years:
+  - 178
+  - 179
+  fact: In a village on the northern edge of the Fayum the poll tax register lists 244 adult men in September 178 and 169 in August 179, about 31 percent fewer; the register does not give the cause.
+  value:
+  - 0.4
+  - 0.6
+  unit: epidemic level, 178 and 179
+  evidence_level: historical
+  reference: SB XVI 12816 (Messeri Savorelli 1989; Duncan-Jones 1996, JRA 9, 108-136). to_check. The levels are assumptions.
+- strand: health
+  years:
+  - 165
+  - 180
+  fact: 'Estimates of the toll of the Antonine plague, side by side: from 1 percent to over 30 percent across the literature, with smallpox the accepted diagnosis (Bagnall 2013); 10 to 20 percent for Egypt (Scheidel 2002, JRA 15, 97-114, to_check).'
+  evidence_level: estimate
+  reference: As given in the fact.
+- strand: daily
+  years:
+  - 150
+  - 200
+  fact: Almost all women married, most before twenty; widowhood and divorce at young ages were common and many did not marry again. Men married in their twenties.
+  value:
+  - 17
+  - 24
+  unit: usual age at first marriage, women and men
+  evidence_level: estimate
+  reference: Bagnall, on the Lykopolis census register, p. 143; Parkin, BMCR 1995.03.20. The values 17 and 24 are estimates.
+- strand: daily
+  years:
+  - 150
+  - 200
+  fact: Fertility of about 70 percent of the highest known natural fertility; little difference in mortality between town and village.
+  evidence_level: estimate
+  reference: Bagnall, on the Lykopolis census register, pp. 139-144, summarizing Bagnall and Frier 1994.
+- strand: local
+  year:
+  - 159
+  - 160
+  fact: The census of 159/160; the household hands in its return.
+  evidence_level: historical
+  reference: Bagnall and Frier 1994. to_check
+- strand: local
+  year:
+  - 173
+  - 174
+  fact: The census of 173/174; the household hands in its return.
+  evidence_level: historical
+  reference: Bagnall and Frier 1994. to_check
+- strand: local
+  year:
+  - 187
+  - 188
+  fact: The census of 187/188; the household hands in its return.
+  evidence_level: historical
+  reference: Bagnall and Frier 1994. to_check
+- strand: local
+  year:
+  - 150
+  - 200
+  fact: Five days of work on the dikes and canals, and a receipt for it.
+  evidence_level: historical
+  reference: Sijpesteijn 1964. to_check
+- strand: local
+  year:
+  - 171
+  - 175
+  fact: The tax collector goes from house to house for the poll tax; the rolls of Karanis survive for these years.
+  evidence_level: historical
+  reference: Vandorpe and Van Beselaere 2013.
+- strand: local
+  year:
+  - 178
+  - 179
+  fact: The adult men of the village fall by about a third within a year.
+  evidence_level: historical
+  reference: SB XVI 12816. to_check
+- strand: local
+  year:
+  - 150
+  - 200
+  fact: A household that cannot pay its taxes leaves home, and its taxes are laid on those who stay.
+  evidence_level: historical
+  reference: Wallace 1938. to_check
+- strand: local
+  year:
+  - 150
+  - 200
+  fact: A veteran comes back to settle in the village, a Roman citizen.
+  evidence_level: historical
+  reference: Alston 1995. to_check
+- strand: local
+  year:
+  - 150
+  - 200
+  fact: A young man joins the auxiliaries; after 25 years he is discharged a Roman citizen.
+  evidence_level: historical
+  reference: to_check

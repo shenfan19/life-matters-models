@@ -1,0 +1,32 @@
+metadata:
+  name: past_life_door_test
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: A composition test for the Past Life monthly body and the Song examination-door model.
+    method: |
+      - Imports the canonical Past Life body and the shared Song examination institution model.
+      - Runs one ordinary year at the Liangzhe point in 1070 so the year and location gates can be checked beside body outputs.
+      - Keeps household literacy shares and the eligibility threshold as explicit model assumptions from the imported source.
+    limitations: |
+      - This is a draft integration fixture, not the game's production model.
+      - The examination model's three generic agrarian strata do not yet map to Past Life's five household strata.
+      - The imported source's examination threshold has no completed historical source review.
+      - LM Pack runtime now implements year, lonlat, in_box and nested list expressions; an exported game pack still needs backend smoke testing.
+imports:
+  - ./past_life_body
+  - /history/institutions/song_exam
+simulation:
+  start_date: '1070-01-01'
+  end_date: '1071-01-01'
+  step_size: {value: 43800, unit: minute}
+  lonlat: [120.2, 30.25]
+  output_variables: [age_years, body_reserves, energy_deficit, nutrient_deficit, hydration_deficit, infection_burden, fatigue, injury_burden, frailty, psychological_strain, door_exam_landed, door_exam_holder, door_exam_landless]
+  plans:
+    - id: ordinary_song_point
+      regimens:
+        - {variable: food_intake, value: 0.0916666667, delivery: level}
+        - {variable: fluid_intake, value: 0.0833333333, delivery: level}
+        - {variable: activity_load, value: 0.5, delivery: level}
+        - {variable: injury_exposure, value: 0.025, delivery: level}
+        - {variable: psychological_demand, value: 0.1, delivery: level}

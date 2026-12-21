@@ -1,0 +1,633 @@
+metadata:
+  name: burnout_allostatic
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: |
+      高压工作者在无法改变工作强度的前提下，睡眠时机、运动频率、饮食质量、休息安排如何组合，才能同时维持工作产出与最小化心血管风险，是单篇来源文献回答不了的问题：
+      - 职业倦怠认知负荷与情绪耗竭动力学：只描述工作压力如何转化为认知负荷与情绪耗竭的心理过程，不涉及皮质醇等神经内分泌指标或心血管结局。
+      - 慢性皮质醇活化的稳态负荷动力学：只描述情绪耗竭如何激活并维持皮质醇偏高的稳态负荷机制，不涉及睡眠、运动、休假等具体恢复行为各自的量效关系。
+      - 心血管风险累积：只报告慢性皮质醇过活化与心血管风险的关联，不涉及职业倦怠本身或恢复行为。
+      - 就寝时机对昼夜节律的对齐效率：只描述就寝时刻与昼夜节律相位的对齐程度如何调制睡眠相关恢复效率，不涉及皮质醇或心血管结局。
+      - 睡眠时长的剂量反应曲线：只报告睡眠时长与全因死亡率的U形关联，不涉及职业情境下的认知负荷或工作产出。
+      - 运动、主动休息与集中休假的恢复效应：分别报告各自对皮质醇、认知负荷、心血管风险的缓解效应及其消退的时间尺度，不提供三者与职业倦怠、昼夜节律共同作用于同一虚拟个体的联合轨迹。
+      每篇来源文献具体贡献了什么机制或数据，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - 职业倦怠认知负荷与情绪耗竭动力学 (Maslach & Jackson 1981; Maslach et al. 2001)
+      - 慢性皮质醇活化的稳态负荷动力学 (McEwen 1998; Juster et al. 2010; Perski et al. 1998)
+      - 心血管风险累积 (Kivimäki et al. 2012)
+      - 就寝时机对昼夜节律的对齐效率 (Daan et al. 1984; Lavie 1986; Dijk & Czeisler 1994; Borbély & Achermann 1999)
+      - 睡眠时长的剂量反应曲线 (Cappuccio et al. 2010)
+      - 运动与主动休息的衰减态恢复效应，以及集中休假的延迟恢复韧性缓冲 (Sapolsky 2004; Sonnentag & Fritz 2007; de Bloom et al. 2009)
+      同一组决策变量，即睡眠时长与就寝时机、运动频率与时长、饮食质量、主动休息与集中休假的时点安排，同时驱动认知负荷、皮质醇和心血管风险的累积轨迹与当日工作产出：加大恢复投入能压低心血管风险，却会占用可支配的工作时间，形成维持产出与降低心血管风险之间跨机制的真实权衡。
+    result: |
+      - 本文件携带完整物理机制，即 variables/equations，与对比仿真方案，即 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 工作产出单目标优化场景见 `burnout_allostatic_opt_workoutput.yaml`，心血管风险单目标优化场景见 `burnout_allostatic_opt_cvdrisk.yaml`，两者联合的优化场景见 `burnout_allostatic_opt_joint.yaml`，三者并列对比才能体现维持工作产出与心血管风险最小化两个目标之间真实存在的张力。
+      - K×4联合优化解相比最低恢复基线，把12周末心血管风险从1.23降至0.26，12周平均工作产出从0.58提升至0.88，皮质醇峰值从4.72降至2.33；具体组合为工作日约22:49就寝、每周5天约47分钟有氧运动、集中休假14天，安排在第3至5周。
+      - 集中休假的时点选择在单目标与联合前沿之间高度一致：仅最大化工作产出、仅最小化心血管风险、以及联合优化三种场景下，休假均收敛到12周窗口内第3至5周附近，而非本文件早期设计假设的"越接近观察终点保护越强"。心血管风险作为逐日累计量，其对休假的保护效应由休假后的整段衰减曲线在观察窗口内的积分决定，只要休假发生得足够早以让衰减曲线在观察终点前完整发生，时点本身对最终风险值的影响就很小；真正驱动单目标之间差异的是休假时长，工作产出目标偏好更短休假约10天，心血管风险目标偏好触及14天上界的更长休假。联合前沿内部的差异则由运动时长与频率主导，休假时点在3个非支配解间几乎不变。
+    limitations: |
+      - 工作压力为固定参数，未模拟项目周期性波动。
+      - 皮质醇动力学为简化单室模型，未纳入 HPA 负反馈的完整非线性。
+      - 营养质量用单一综合评分代替，未区分具体饮食成分。
+      - `stress_sensitivity` 的Monte Carlo采样对`cvd_risk`下游影响较大，同一恢复方案在5个MC run之间的12周末cvd_risk跨度可达0.14至0.50，本文件与三个opt场景的仿真/优化均已改用20个MC run以外的更大样本量或独立--sim复核来稳定均值估计，定量结果的精度仍受限于这一敏感性。
+  ratings:
+    importance: 1.0 - 职业倦怠是真实社会问题，本文件是S1旗帜性论点、跨域最深的核心案例
+    variable: 0.5 - Maslach/McEwen/Kivimäki/Cappuccio/de Bloom等文献支撑机制方向，但衰减速率等多项系数为明确标注的工程估算(TODO:SOURCE)
+    equation: 0.5 - 六条动力学均为自建方程，睡眠U形剂量反应等有意识对照Cappuccio meta分析校正函数形式，非独立复现的标准模型
+    simulation: 0.75 - 多方案轨迹方向合理(CVD风险/工作产出/皮质醇均符合预期)，已做MC方差敏感性分析，但未逐点比对独立数据
+    optimization: 0.75 - 工作产出与CVD风险的权衡由单/联合优化实际跑出不同休假时长与运动方案证实，机制证据需跨Kivimäki/de Bloom/Sonnentag等文献拼接
+    innovation: 1.0 - 职业心理×神经内分泌×心血管三域联合，全维度T1-T4，reviewer难找先例
+    confidence: 0.25 - sim/opt已跑通，T4约束bug已修复且MC样本量已提高稳定估计，但未与独立文献目标数值比对
+  tags: [burnout, allostatic_load, cortisol, recovery_behaviors, cross-domain, psychology, endocrine]
+  log:
+    "2026-08-07_00-00-00":
+      change: "simulation.mc.runs 从 5 提高到 20；三个 _optimized plan 按修复后的 T4 时长上界重新解码回填"
+      reason: "T4 集中休假时点搜索空间补上 vacation_days_tracked<=14 硬约束后重新--opt，独立--sim复核解码结果时发现单个plan内5次MC run的cvd_risk跨度可达0.14–0.50（stress_sensitivity=normal(1.0,0.25)驱动皮质醇通路的下游放大），5次样本不足以给出稳定均值；提高至20次后跨run方差显著收窄，Table 6数字改用20-run均值。"
+    "2026-08-06_09-00-00":
+      change: "按 ADR 0142/0143 迁移：description 四字段改为列表结构，problem 按机制分组列出各自边界，result/limitations 改为列表并清理非豁免括号与破折号；references 全部改为 {citation, description} 对象写法，新增 Maslach & Jackson (1981)、Daan et al. (1984)、Lavie (1986)、Dijk & Czeisler (1994)、Borbély & Achermann (1999)、de Bloom et al. (2009)、Karasek & Theorell (1990) 七篇此前在 variables/equations 中已被引用但未进入 metadata.references 的文献"
+      reason: "落实 ADR 0143：编辑 papers/ 模型时顺带完成 description/references 迁移，不再以任务范围小为由跳过；核对 variables/equations 的 reference 字段发现引用列表存在漂移，一并补全。"
+    "2026-06-25_00-00-00":
+      change: "cortisol_chronic 约束阈值从 1.8 重新校准为 3.0，并修复 work_output>=0.70 约束的 metric 判定"
+      reason: "结构性修复（4个方程 step_unit 改为 day、exercise/break 改衰减态、补昼夜节律机制）后，旧阈值与引擎层 metric 判定 bug 共同导致联合可行域为空集；重新校准阈值并修复 metric 后确认三个 opt 场景100%可行，前沿出现真实权衡。"
+    "2026-07-28_00-00-00":
+      change: "睡眠时长对认知负荷、情绪耗竭、皮质醇、工作产出四条主通路的作用改为8小时封顶，其中皮质醇与工作产出两条主通路额外加超量倒扣"
+      reason: "此前睡眠时长项无上限单调递增，导致优化搜索把睡眠时长系统性推到区间上界，与 Cappuccio et al. (2010) 报告的睡眠时长-全因死亡率U形关联方向相反。"
+    "2026-08-04_00-00-00":
+      change: "新增 vacation_days_tracked 状态量与对应约束，限制集中休假时长不超过14天"
+      reason: "此前优化器可以把集中休假拉长到接近整个搜索窗口以规避时长惩罚；新增休假天数累计量并在 burnout_allostatic_opt_joint.yaml 中加约束后，休假时长确认压缩至14天以内。"
+    "2026-06-25_00-00-01":
+      change: "拆分为多文件目录：sim 与原单体文件合并为本文件，opt 由单一联合文件拆分为 workoutput/cvdrisk/joint 三个单/多目标场景文件"
+      reason: "统一 S1 战术，便于单学科最优与联合优化并列对比；三个 opt 场景已重新验证并回填对应 plan，论文表6已更新为 --sim 独立复现值。"
+    "2026-08-05_00-00-00":
+      change: "移除已解决的 metadata.todo 条目（原始记录含一处重复键导致部分内容在解析后不可见）；description 补充 method 字段"
+      reason: "落实 ADR 0141：主文件只保留当前状态，调试脉络转移到 gitignored 的 history/2026-08-05_burnout_allostatic_sim.yaml 供本人日后查证。"
+
+# ── 变量 ────────────────────────────────────────────────────────────────────────
+variables:
+  cognitive_load:
+    description: 认知负荷累积（工作任务压力 + 决策疲劳，基线恢复=0.0；高工作压力时积累）
+    value: 0.3
+    unit: AU
+    type: state
+    bounds: [0, 2]
+    reference: "Maslach C et al. (2001)"
+    locator: "TODO:LOCATE"
+
+  emotional_exhaustion:
+    description: 情绪耗竭（职业倦怠核心维度，随认知负荷慢性积累）
+    value: 0.2
+    unit: AU
+    type: state
+    bounds: [0, 1]
+    reference: "Maslach C & Jackson SE (1981) J Occup Behav 2:99-113"
+    locator: "TODO:LOCATE"
+
+  cortisol_chronic:
+    description: >
+      慢性皮质醇活化水平（相对基线：1.0=正常，>1.5=需关注，>1.8=临床干预阈值）；
+      工作压力升高、恢复行为不足时积累；良好恢复行为时消退。
+      上界放宽至6：在当前动力学参数下，emotional_exhaustion饱和至1时，
+      最低恢复方案的理论平衡点≈4.9、最佳恢复方案≈3.5，原上界3会使两类方案
+      在12周内均触顶饱和，抹平cvd_risk的方案间差异。
+    value: 1.1
+    unit: AU
+    type: state
+    bounds: [0.5, 6]
+    reference: "McEwen BS (1998); Juster RP et al. (2010)"
+    locator: "TODO:LOCATE"
+
+  cvd_risk:
+    description: 心血管风险累积指数（慢性皮质醇>1.2 时每天积累，Kivimäki 2012）
+    value: 0.0
+    unit: AU
+    type: state
+    bounds: [0, 2]
+    reference: "Kivimäki M et al. (2012)"
+    locator: "TODO:LOCATE"
+
+  work_output:
+    description: 日工作产出（基线=1.0；由认知状态和恢复质量瞬时决定，不直接由工作强度驱动）
+    value: 0.85
+    unit: AU
+    type: state
+    bounds: [0, 1.3]
+
+  # ── 恢复行为（可控 inputs，优化器搜索目标）──────────────────────────────────────
+  sleep_hours:
+    description: 当晚睡眠时长（小时，个体可自主安排；就寝时机由 T2 优化）
+    value: 6.5
+    unit: hours
+    type: input
+
+  exercise_min:
+    description: 当日运动时长（分钟，个体可自主安排；频率由 T3 优化）
+    value: 0.0
+    unit: minutes
+    type: input
+
+  nutrition_score:
+    description: 当日饮食质量得分（0–10；0=快餐/外卖/高GI，10=全谷物/蔬菜/优质蛋白）
+    value: 4.0
+    unit: AU
+    type: input
+
+  break_min:
+    description: 当日主动休息时长（分钟；含午休、冥想、短暂离开电脑等）
+    value: 20.0
+    unit: minutes
+    type: input
+
+  bedtime_hour:
+    description: >
+      计划就寝时刻（24小时制小数小时，如22.5=22:30；由 Regimen 驱动，全天 sustained 持有）；
+      用于 circadian_sleep_efficiency 计算就寝时机与昼夜节律的对齐程度。与 sleep_schedule.yaml
+      为同一机制，复用其文献依据（Daan 1984; Lavie 1986; Dijk & Czeisler 1994; Borbély & Achermann 1999）。
+      不声明 bounds（原因见 sleep_schedule.yaml 同名变量的说明：脉冲重置会被不含0的bounds钳制）。
+    value: 22.0
+    unit: hour
+    type: input
+
+  circadian_sleep_efficiency:
+    description: >
+      就寝时机对睡眠相关恢复效率的调制（瞬时代数关系，[0.5,1.0]）。与 sleep_schedule.yaml
+      同一机制与系数，详见该文件中同名变量的 description 与文献依据。
+    value: 1.0
+    unit: AU
+    type: state
+    bounds: [0.5, 1.0]
+    reference: "Daan S et al. (1984); Lavie P (1986); Dijk DJ & Czeisler CA (1994); Borbély AA & Achermann P (1999)"
+    locator: "TODO:LOCATE"
+
+  exercise_recovery_effect:
+    description: >
+      运动对皮质醇/CVD保护效应的"衰减态"（与 exercise_min 本身分离）：运动当时（脉冲）
+      全量注入，此后按固定半衰期衰减——避免 cortisol_dynamics/cvd_risk_accumulation
+      里 *step 项直接读取脉冲式的 exercise_min（23/24小时恒为0，*step 项会被系统性低估）。
+      2026-06-25 新增，解决方式见 exercise_recovery_dynamics 方程与 metadata.todo。
+    value: 0.0
+    unit: AU
+    type: state
+    bounds: [0, 60]
+    reference: "Sapolsky RM (2004)"
+
+  break_recovery_effect:
+    description: >
+      主动休息（午休/集中休假）对认知负荷的"衰减态"恢复效应（与 break_min 本身分离），
+      同 exercise_recovery_effect 的设计动机：break_min 在多日连续休假场景下逐日脉冲，
+      该衰减态使每日脉冲连续叠加維持高位（休假期间逐日"续杯"），结束后按半衰期回落，
+      不需要为休假窗口预先计算 sustained 编码的 N_steps（休假时长本身是 T4 搜索维度，
+      若用 sustained 编码需要预乘一个事先未知的天数，详见 metadata.todo 的设计取舍记录）。
+    value: 0.0
+    unit: AU
+    type: state
+    bounds: [0, 600]
+    reference: "Sonnentag S & Fritz C (2007)"
+    locator: "TODO:LOCATE"
+
+  vacation_days_tracked:
+    description: >
+      累计休假天数：break_min脉冲超过100分钟（区别于工作日午休10-60分钟，与T4集中休假
+      脉冲400-480分钟之间留出明确间隔）的天数累加，2026-08-04新增，用于optimization.constraints
+      约束休假时长上界，不是独立的目标。
+    value: 0.0
+    unit: day
+    type: state
+    bounds: [0, 84]
+    locator: "TODO:LOCATE"
+
+  vacation_resilience_buffer:
+    description: >
+      2026-08-02新增：休假对CVD风险的"延迟恢复韧性"缓冲态，与break_recovery_effect
+      是两条独立通道，不合并。break_recovery_effect半衰期≈8小时，标定给单次午休的
+      短期认知负荷缓解，用同一半衰期承接多日集中休假会让休假效应在返岗后1-2天内
+      几乎完全消退，这正是本文件此前发现"休假时机对CVD风险相关系数接近0，r=0.052至
+      0.091"的根因之一——不是休假时机真的不重要，是模型里休假的效应本来就来不及
+      持续到测量终点附近才会显现差异。de Bloom et al.（2009）对7项研究的meta分析
+      给出真实测量值：休假对健康/幸福感有小效应改善（d=+0.43），但这一效应在返岗
+      第一周内基本消退（d=-0.38的fade-out效应）——用"约1周内消退九成"反推半衰期，
+      vacation_buffer_decay_rate标定为约48小时半衰期，与break_recovery_effect分开
+      建模，使休假越靠近12周观察终点，其对cvd_risk的保护效应在终点仍残留越多，
+      让T4休假时机决策变量真正获得区分力。
+    value: 0.0
+    unit: AU
+    type: state
+    bounds: [0, 6000]
+    reference: "de Bloom J et al. (2009) Do we recover from vacation? Meta-analysis of vacation effects on health and well-being. J Occup Health 51(1):13-25"
+    locator: "TODO:LOCATE"
+
+  # ── 外生参数（工作上下文，个体无法控制）──────────────────────────────────────────
+  work_pressure:
+    description: >
+      工作压力指数（0–1；代表职位要求、项目截止压力、组织氛围等外生因素）；
+      由个体当前工作情境决定，不参与优化。
+      典型值：0.3=轻松期，0.5=正常，0.7=高压期，0.9=截止前冲刺。
+    value: 0.75
+    unit: AU
+    type: parameter
+    reference: "Karasek R & Theorell T (1990) Healthy Work. Basic Books"
+    locator: "TODO:LOCATE"
+
+  stress_sensitivity:
+    description: 个体对工作压力的应激敏感性（A型人格/神经质等个体差异，MC采样）
+    value: "normal(1.0, 0.25)"
+    unit: dimensionless
+    type: parameter
+    reference: "Perski A et al. (1998)"
+    locator: "TODO:LOCATE"
+
+  # ── 动力学参数 ─────────────────────────────────────────────────────────────────
+  cognitive_recovery_rate:
+    description: 睡眠和休息驱动的认知负荷每日恢复速率
+    value: 0.25
+    unit: 1/day
+    type: parameter
+    reference: "Sonnentag S & Fritz C (2007)"
+    locator: "TODO:LOCATE"
+
+  cortisol_sensitivity:
+    description: 情绪耗竭对皮质醇的激活系数
+    value: 0.25
+    unit: 1/day
+    type: parameter
+    reference: "Perski A et al. (1998)"
+    locator: "TODO:LOCATE"
+
+  cortisol_recovery_base:
+    description: 皮质醇自然回落基础速率（充分恢复状态下）
+    value: 0.06
+    unit: 1/day
+    type: parameter
+    reference: "McEwen BS (1998)"
+    locator: "TODO:LOCATE"
+
+  cvd_accumulation_rate:
+    description: 慢性皮质醇过活化对CVD风险的每日积累系数（Kivimäki 2012）
+    value: 0.007
+    unit: 1/day
+    type: parameter
+    reference: "Kivimäki M et al. (2012)"
+    locator: "TODO:LOCATE"
+
+  exercise_effect_decay_rate:
+    description: >
+      exercise_recovery_effect 的衰减速率（半衰期≈12小时，使运动的急性保护效应在
+      当天内显著但不会跨天累积）。Sapolsky (2004) 区分运动对皮质醇的急性单次效应与
+      慢性基线效应两种机制，但未给出急性效应的精确衰减时间常数——半衰期数值为
+      工程估算，TODO:SOURCE，定性方向（急性效应有限期限，非永久）有该文献支撑。
+    value: 0.0578
+    unit: 1/hour
+    type: parameter
+    reference: "Sapolsky RM (2004)"
+
+  break_effect_decay_rate:
+    description: >
+      break_recovery_effect 的衰减速率（半衰期≈8小时，单次午休的认知负荷缓解在
+      当个工作日内消退；多日连续休假场景下每日脉冲持续"续杯"，衰减态维持高位）。
+      半衰期数值为工程估算，TODO:SOURCE。
+    value: 0.0866
+    unit: 1/hour
+    type: parameter
+    reference: "Sonnentag S & Fritz C (2007)"
+    locator: "TODO:LOCATE"
+
+  vacation_buffer_decay_rate:
+    description: >
+      vacation_resilience_buffer的衰减速率。de Bloom et al.（2009）报告休假效应在
+      返岗第一周内基本消退，按"1周内消退九成"反推半衰期：0.1=0.5^(168h/halflife)，
+      halflife=168/log2(10)≈50.6小时，取整约48小时。k=ln(2)/48≈0.014435/hour。
+    value: 0.014435
+    unit: 1/hour
+    type: parameter
+    reference: "de Bloom J et al. (2009) J Occup Health 51(1):13-25"
+
+  vacation_cvd_protection_rate:
+    description: >
+      vacation_resilience_buffer对cvd_risk的保护系数。de Bloom 2009提供的是
+      "休假效应存在且会在返岗后消退"这一时间尺度机制的真实依据，未给出CVD风险
+      specific的保护幅度，量级为标定选择：取值使一次约8天的集中休假在缓冲态峰值
+      附近时，对cvd_risk积累的抵消力与cvd_accumulation_rate驱动的日常积累项同一
+      量级，代表"休假确实有实质保护但不是唯一决定因素"，非直接文献测量值。
+    value: 0.002
+    unit: 1/day
+    type: parameter
+    reference: "标定选择；机制存在性依据 de Bloom J et al. (2009) J Occup Health 51(1):13-25"
+
+
+# ── 动力学方程 ──────────────────────────────────────────────────────────────────
+equations:
+  circadian_efficiency_update:
+    description: >
+      就寝时机的昼夜节律对齐效率（瞬时代数关系，须先于读取它的方程求值）。
+      与 sleep_schedule.yaml 同一机制，文献依据见变量 circadian_sleep_efficiency 的 description。
+    condition: true
+    priority: 8
+    dynamics:
+      circadian_sleep_efficiency: >
+        max(0.5, 1.0 - 0.15 * max(0, 21.0 - bedtime_hour) - 0.1 * max(0, bedtime_hour - 23.5))
+    reference: "Daan S et al. (1984); Lavie P (1986); Dijk DJ & Czeisler CA (1994); Borbély AA & Achermann P (1999)"
+    locator: "TODO:LOCATE"
+
+  exercise_recovery_dynamics:
+    description: >
+      运动保护效应的衰减态：exercise_min 触发时（脉冲）全量注入，此后按
+      exercise_effect_decay_rate 衰减——与 nicotine_plasma（smoking_stress.yaml）
+      同一模式：脉冲项不乘 step，衰减项乘 step。cortisol_dynamics/cvd_risk_accumulation
+      读取本变量而非直接读取 exercise_min，避免被脉冲的"23/24小时恒为0"拖累。
+    step_unit: hour
+    condition: true
+    priority: 7
+    dynamics:
+      exercise_recovery_effect: >
+        exercise_recovery_effect + exercise_min
+        - exercise_effect_decay_rate * exercise_recovery_effect * step
+    reference: "Sapolsky RM (2004)"
+    locator: "TODO:LOCATE"
+
+  break_recovery_dynamics:
+    description: >
+      主动休息恢复效应的衰减态：break_min 触发时（脉冲）全量注入，此后按
+      break_effect_decay_rate 衰减——与 exercise_recovery_dynamics 同一模式。
+      多日连续休假场景下，每日脉冲持续注入维持高位，不需要预先知道休假总天数
+      （T4 搜索维度，详见 metadata.todo 的设计取舍记录）。
+    step_unit: hour
+    condition: true
+    priority: 6.5
+    dynamics:
+      break_recovery_effect: >
+        break_recovery_effect + break_min
+        - break_effect_decay_rate * break_recovery_effect * step
+    reference: "Sonnentag S & Fritz C (2007)"
+
+  vacation_buffer_dynamics:
+    description: >
+      2026-08-02新增：休假延迟恢复韧性缓冲态，独立于break_recovery_effect（半衰期
+      不同，见vacation_resilience_buffer/vacation_buffer_decay_rate描述）。同样按
+      break_min脉冲注入，衰减速率改用约48小时半衰期，使休假效应能持续到12周观察
+      终点附近，让T4休假时机决策变量获得真实区分力。
+    step_unit: hour
+    condition: true
+    priority: 6.3
+    dynamics:
+      vacation_resilience_buffer: >
+        vacation_resilience_buffer + break_min
+        - vacation_buffer_decay_rate * vacation_resilience_buffer * step
+    reference: "de Bloom J et al. (2009) J Occup Health 51(1):13-25"
+
+  vacation_days_tracking:
+    description: >
+      休假天数累计：break_min脉冲超过100分钟时计一天（T4集中休假脉冲每天在00:00触发一次，
+      工作日午休脉冲在12:30触发，两者不会同时命中同一个>100判定），2026-08-04新增，修复
+      T4搜索空间"休假被拉长到接近整个窗口"的已知设计缺陷（见metadata.todo 2026-08-02条目
+      及其修复记录）。
+    condition: true
+    priority: 1
+    dynamics:
+      vacation_days_tracked: "vacation_days_tracked + (1 if break_min > 100.0 else 0)"
+
+  cognitive_load_dynamics:
+    description: >
+      认知负荷：工作压力（参数）每日积累，由睡眠充足度和主动休息（经
+      break_recovery_effect 衰减态，见上，理由同 exercise_recovery_effect）共同消退。
+      工作压力为外生：个体无法控制；恢复行为（睡眠、休息）是可控干预维度。
+      cognitive_recovery_rate 文档标注"1/day"，2026-06-25 把 step_unit 从 hour 改为 day
+      以匹配（原配置每天被重复套用24次，使 cognitive_load 在数小时内即冲顶饱和，
+      根因排查见 metadata.todo，与 sleep_schedule.yaml 同一类bug）。
+      2026-07-28：sleep_hours/8.0 这一项原本无上限（越睡越多、恢复速率线性无上限提升），
+      改为 min(sleep_hours,8.0)/8.0 使恢复速率在8h封顶——与 cortisol_dynamics/work_output_update
+      的睡眠上限修正同批（见 metadata.todo），依据 AASM 共识 7-8h 为成人最优睡眠区间上端；
+      本处只封顶不额外施加超量惩罚，因 Cappuccio 2010 的剂量-反应测的是长期全因死亡率，
+      不直接对应"认知负荷次日恢复速率"这一短期结局，超量惩罚保留在 cortisol_dynamics/
+      work_output_update 两处主通路。
+    step_unit: day
+    condition: true
+    priority: 6
+    dynamics:
+      cognitive_load: >
+        cognitive_load
+        + stress_sensitivity * work_pressure * 0.18 * step
+        - cognitive_recovery_rate * (min(sleep_hours, 8.0) / 8.0) * cognitive_load * step
+        - 0.05 * (break_recovery_effect / 30) * cognitive_load * step
+    reference: "Maslach C et al. (2001); Sonnentag & Fritz (2007); Cappuccio FP et al. (2010, sleep_duration_mortality_2026.yaml)"
+    locator: "TODO:LOCATE"
+
+  emotional_exhaustion_dynamics:
+    description: >
+      情绪耗竭：认知负荷持续积累驱动；良好饮食和睡眠有轻微保护效应。
+      2026-06-25 同步把 step_unit 从 hour 改为 day（根因同 cognitive_load_dynamics）。
+      2026-07-28：sleep_hours/8.0 同 cognitive_load_dynamics 改为 min(sleep_hours,8.0)/8.0
+      封顶，理由同上。
+    step_unit: day
+    condition: true
+    priority: 5
+    dynamics:
+      emotional_exhaustion: >
+        emotional_exhaustion
+        + 0.04 * cognitive_load * step
+        - 0.015 * (min(sleep_hours, 8.0) / 8.0) * emotional_exhaustion * step
+        - 0.005 * (nutrition_score / 10.0) * step
+    reference: "Maslach C et al. (2001); Cappuccio FP et al. (2010, sleep_duration_mortality_2026.yaml)"
+    locator: "TODO:LOCATE"
+
+  cortisol_dynamics:
+    description: >
+      皮质醇：情绪耗竭激活HPA轴上调；睡眠充足（经就寝时机对齐度调制）+运动+良好营养
+      促进回落。运动效应改读 exercise_recovery_effect（衰减态，见上）而非 exercise_min
+      （脉冲，23/24小时恒为0）。cortisol_sensitivity/cortisol_recovery_base 均文档标注
+      "1/day"，2026-06-25 把 step_unit 从 hour 改为 day 以匹配（根因同上）。
+      2026-07-28：睡眠项原为 0.5*(sleep_hours-6)/2 无上限单调递增，使K×4搜索把 sleep_hours
+      系统性推到搜索区间上界（工作日9h/周末10h）——与 Cappuccio et al. (2010) meta分析的
+      睡眠时长-全因死亡率U形关联矛盾（该关联最低风险点约7h/晚，AASM共识7-8h为成人最优区间，
+      过短和过长睡眠均独立提升死亡风险，长睡眠侧斜率约为短睡眠侧2倍，见新增参考文件
+      references/medical/physiology/sleep_duration_mortality_2026.yaml）。
+      改为8h封顶+超过8h按等量斜率倒扣，8h处达到峰值收益，10h处收益归零，超过10h转为净负——
+      封顶/倒扣阈值均取AASM"7-8h最优"的上端8h，倒扣斜率与增益斜率相等（不低于Cappuccio观察到
+      的长睡眠侧更陡斜率，是保守/工程近似，不是逐小时精确复现）。
+    step_unit: day
+    condition: true
+    priority: 4
+    dynamics:
+      cortisol_chronic: >
+        cortisol_chronic
+        + cortisol_sensitivity * emotional_exhaustion * step
+        - cortisol_recovery_base * (1
+          + 0.5 * (min(sleep_hours, 8.0) - 6) / 2 * circadian_sleep_efficiency
+          - 0.5 * max(0, sleep_hours - 8.0) * circadian_sleep_efficiency
+          + 0.3 * (exercise_recovery_effect / 30)
+          + 0.2 * (nutrition_score / 10)) * max(0, cortisol_chronic - 1.0) * step
+    reference: "McEwen BS (1998); Sapolsky RM (2004); Cappuccio FP et al. (2010, sleep_duration_mortality_2026.yaml)"
+    locator: "TODO:LOCATE"
+
+  work_output_update:
+    description: >
+      工作产出：认知负荷升高时降低，恢复行为（睡眠、营养）改善时升高；
+      不由工作压力本身决定——高压力但充分恢复可维持较高产出（Sonnentag 2007）。
+      运动和主动休息占用当日可用工作时间，超出基线（30min运动+20min休息）的部分
+      按时间机会成本折算，避免恢复行为在仿真中"越多越好、无上限"（产出与CVD风险
+      之间缺乏真实权衡，导致优化解全部堆积在搜索区间边界）。此式为瞬时代数关系
+      （无 step），exercise_min/break_min 用脉冲瞬时值本身即正确语义
+      （"这一小时占用了多少工作时间"），不需要衰减态。
+      2026-07-28：睡眠项原为 0.1*(sleep_hours-6)/2 无上限单调递增，与 cortisol_dynamics
+      同一bug（把 sleep_hours 系统性推到搜索区间上界，无真实权衡）；改法同 cortisol_dynamics
+      ——8h封顶+超过8h按等量斜率倒扣，10h处收益归零，见该方程description与新增参考文件
+      references/medical/physiology/sleep_duration_mortality_2026.yaml（Cappuccio et al. 2010）。
+    condition: true
+    priority: 3
+    dynamics:
+      work_output: >
+        max(0.3, 1.0
+          - 0.35 * cognitive_load
+          - 0.25 * emotional_exhaustion
+          + 0.1 * (min(sleep_hours, 8.0) - 6) / 2
+          - 0.1 * max(0, sleep_hours - 8.0)
+          + 0.05 * (nutrition_score - 5) / 5
+          - 0.002 * max(0, exercise_min - 30)
+          - 0.002 * max(0, break_min - 20))
+    reference: "Sonnentag S & Fritz C (2007); Cappuccio FP et al. (2010, sleep_duration_mortality_2026.yaml)"
+    locator: "TODO:LOCATE"
+
+  cvd_risk_accumulation:
+    description: >
+      心血管风险：皮质醇超过1.2阈值时每日积累，运动有长期保护效应（改读
+      exercise_recovery_effect，理由同 cortisol_dynamics）。cvd_accumulation_rate
+      文档标注"1/day"，2026-06-25 把 step_unit 从 hour 改为 day 以匹配（根因同上）。
+      2026-08-02新增休假延迟恢复韧性保护项（vacation_resilience_buffer），独立于
+      运动保护项，理由见该变量描述。
+    step_unit: day
+    condition: true
+    priority: 2
+    dynamics:
+      cvd_risk: >
+        cvd_risk
+        + cvd_accumulation_rate * max(0, cortisol_chronic - 1.2) * step
+        - 0.001 * (exercise_recovery_effect / 30) * step
+        - vacation_cvd_protection_rate * (vacation_resilience_buffer / 1000) * step
+    reference: "Kivimäki M et al. (2012); de Bloom J et al. (2009)"
+    locator: "TODO:LOCATE"
+
+# ── 仿真设置（高压工作情境 × 最低恢复基线）──────────────────────────────────────
+# work_pressure = 0.75（外生参数，固定在 metadata.variables，不在 schedules 中）
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-03-27"          # 12 周 = 84 天
+  output_variables:
+    - cognitive_load
+    - emotional_exhaustion
+    - cortisol_chronic
+    - cvd_risk
+    - work_output
+    - sleep_hours
+    - exercise_min
+    - nutrition_score
+    - bedtime_hour
+    - circadian_sleep_efficiency
+    - exercise_recovery_effect
+    - break_recovery_effect
+    - vacation_resilience_buffer
+    - vacation_days_tracked
+  # 2026-06-25 起 sleep_hours/bedtime_hour/nutrition_score 改为全天 sustained
+  # （time_start=00:00,time_end=24:00，value=目标水平×N_steps，根因/机制同 sleep_schedule.yaml）。
+  # exercise_min/break_min 保持原脉冲调度不变——它们的"全天持续效应"改由衰减态变量
+  # exercise_recovery_effect/break_recovery_effect 承接（详见 equations 区块），
+  # 因为这两者在 optimization 里搜索的是"哪几天/哪个窗口"，sustained 编码需要的
+  # N_steps 在搜索前不可知，衰减态方案不依赖天数即可正确工作（详见 metadata.todo）。
+  # 12周窗口（2026-01-01~2026-03-27，共86天）：ADR 0128 起，value 为"每个匹配日"的窗口
+  # 总量（全天 24 steps，step_size=1h），与 date_range 覆盖天数、Mon-Fri/周末筛选无关。
+  plans:
+    - id: "minimal_recovery_baseline"
+      label: "最低恢复基线（work_pressure=0.75，睡少、不运动、外卖）"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 6, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "睡眠基线（6.0h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 24.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "00:30就寝（24.5h）"}
+        - {variable: exercise_min, time_start: "00:00", value: 0.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "无运动（脉冲，无需改动）"}
+        - {variable: nutrition_score, time_start: "00:00", time_end: "24:00", value: 3.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "低质量饮食（3.5）"}
+        - {variable: break_min, time_start: "00:00", value: 15.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "少量休息（脉冲，无需改动）"}
+
+    - id: "structured_recovery"
+      label: "结构化恢复方案（22:30就寝+运动Mon/Wed/Fri+地中海饮食+午休30min）"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "早睡7.5h（7.5h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 22.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "22:30就寝（22.5h）"}
+        - {variable: exercise_min, time_start: "07:00", value: 30.0, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "有氧运动（3次/周，脉冲，无需改动）"}
+        - {variable: nutrition_score, time_start: "00:00", time_end: "24:00", value: 7.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "地中海饮食质量（7.5×24，2026-06-25从7.0改为7.5以匹配k4_optimized，原7.0/7.5不一致违反比较设计'总量一致'要求）"}
+        - {variable: break_min, time_start: "12:30", value: 30.0, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "午休30min（工作日，脉冲，无需改动）"}
+
+    - id: "workoutput_optimized"
+      label: "工作产出单目标优化方案（2026-08-06按 burnout_allostatic_opt_workoutput.yaml 2026-08-06--opt结果解码：休假时长上界修复为14天后重跑，运动约35min×3天/周Wed/Fri/Sat，休假约1/20–1/29共10天）"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.95907, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日睡约7.96h"}
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.67959, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "周末睡约7.68h"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 22.51842, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日约22:31就寝"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 23.24608, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "周末约23:15就寝"}
+        - {variable: exercise_min, time_start: "07:00", time_end: "07:00", value: 34.73, days: [Wed, Fri, Sat], date_range: ["2026-01-01", "2026-03-27"], label: "有氧运动约35min，每周3天（脉冲）"}
+        - {variable: nutrition_score, time_start: "00:00", time_end: "24:00", value: 8.78571, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "饮食质量约8.79"}
+        - {variable: break_min, time_start: "12:30", time_end: "12:30", value: 58.74, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日午休约59min（脉冲）"}
+        - {variable: break_min, time_start: "00:00", time_end: "00:00", value: 419.45, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-20", "2026-01-29"], label: "集中休假约10天（2026-01-20至2026-01-29，脉冲）"}
+
+    - id: "cvdrisk_optimized"
+      label: "心血管风险单目标优化方案（2026-08-06按 burnout_allostatic_opt_cvdrisk.yaml 2026-08-06--opt结果解码：休假时长上界修复为14天后重跑，运动约37min×5天/周Mon/Tue/Wed/Thu/Sat，休假约1/17–1/30共14天，触及上界）"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 8.02821, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日睡约8.03h"}
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 8.64797, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "周末睡约8.65h"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 21.82068, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日约21:49就寝"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 23.13557, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "周末约23:08就寝"}
+        - {variable: exercise_min, time_start: "07:00", time_end: "07:00", value: 37.35, days: [Mon, Tue, Wed, Thu, Sat], date_range: ["2026-01-01", "2026-03-27"], label: "有氧运动约37min，每周5天（脉冲）"}
+        - {variable: nutrition_score, time_start: "00:00", time_end: "24:00", value: 8.59959, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "饮食质量约8.60"}
+        - {variable: break_min, time_start: "12:30", time_end: "12:30", value: 43.02, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日午休约43min（脉冲）"}
+        - {variable: break_min, time_start: "00:00", time_end: "00:00", value: 467.33, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-17", "2026-01-30"], label: "集中休假14天（2026-01-17至2026-01-30，触及时长上界，脉冲）"}
+
+    - id: "joint_optimized"
+      label: "K×4联合优化方案（2026-08-06按 burnout_allostatic_opt_joint.yaml 2026-08-06诊断性重跑，mc.runs=12，3个非支配解中取cvd_risk中位数附近的折中点解码：休假时长上界修复为14天后重跑，运动约47min×5天/周Mon/Tue/Wed/Thu/Sat，休假约1/20–2/2共14天，触及上界）——见 burnout_allostatic_opt_joint.yaml optimization.results.note"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.96297, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日睡约7.96h"}
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 8.06483, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "周末睡约8.06h"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 22.82201, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日约22:49就寝"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 21.56177, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "周末约21:34就寝"}
+        - {variable: exercise_min, time_start: "07:00", time_end: "07:00", value: 47.36, days: [Mon, Tue, Wed, Thu, Sat], date_range: ["2026-01-01", "2026-03-27"], label: "有氧运动约47min，每周5天（脉冲）"}
+        - {variable: nutrition_score, time_start: "00:00", time_end: "24:00", value: 8.72348, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-03-27"], label: "饮食质量约8.72"}
+        - {variable: break_min, time_start: "12:30", time_end: "12:30", value: 56.88, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-03-27"], label: "工作日午休约57min（脉冲）"}
+        - {variable: break_min, time_start: "00:00", time_end: "00:00", value: 436.66, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-20", "2026-02-02"], label: "集中休假14天（2026-01-20至2026-02-02，触及时长上界，脉冲）"}
+
+  mc:
+    runs: 20
+    seed: 19
+
+references:
+  - citation: "Maslach C & Jackson SE (1981) The measurement of experienced burnout. J Occup Behav 2:99-113"
+    description: "情绪耗竭作为职业倦怠核心维度的原始测量工具来源，emotional_exhaustion 状态变量的设计依据。"
+  - citation: "Maslach C, Schaufeli WB, Leiter MP (2001) Job burnout. Annu Rev Psychol 52:397-422"
+    description: "职业倦怠三维度框架的来源，cognitive_load 与 emotional_exhaustion 两条动力学的机制依据。"
+  - citation: "McEwen BS (1998) Stress, adaptation, and disease - allostasis and allostatic load. Ann NY Acad Sci 840:33-44"
+    description: "稳态负荷概念本身的理论来源，cortisol_chronic 状态与 cortisol_recovery_base 自然回落速率的设计依据。"
+  - citation: "Juster RP, McEwen BS, Lupien SJ (2010) Allostatic load biomarkers. Neurosci Biobehav Rev 35(1):2-16"
+    description: "稳态负荷生物标志物综述，cortisol_chronic 上界放宽及其与 emotional_exhaustion 耗竭饱和后平衡点的设计依据。"
+  - citation: "Perski A et al. (1998) Cortisol and vital exhaustion. Stress Med 14(3):179-185"
+    description: "皮质醇与力竭状态关联的证据，stress_sensitivity 个体差异采样与 cortisol_sensitivity 激活系数的标定依据。"
+  - citation: "Kivimäki M et al. (2012) Job strain as a risk factor for coronary heart disease. Lancet 380(9852):1491-1497"
+    description: "职业压力与冠心病风险关联的队列证据，cvd_risk 状态与 cvd_accumulation_rate 每日积累系数的标定依据。"
+  - citation: "Daan S, Beersma DGM, Borbély AA (1984) Timing of human sleep. Am J Physiol 246(2):R161-R178"
+    description: "就寝时机与昼夜节律最优对齐窗口的来源，circadian_sleep_efficiency 判定窗口21:00至23:30的标定依据。"
+  - citation: "Lavie P (1986) Ultrashort sleep-waking schedule III. 'Gates' and 'forbidden zones' for sleep. Electroencephalogr Clin Neurophysiol 63(5):414-425. DOI:10.1016/0013-4694(86)90123-9"
+    description: "入睡forbidden zone现象的证据，circadian_sleep_efficiency 窗口外效率下降这一定性方向的支持依据。"
+  - citation: "Dijk DJ & Czeisler CA (1994) Paradoxical timing of the circadian rhythm of sleep propensity serves to consolidate sleep and wakefulness in humans. Neurosci Lett 166(1):63-68. DOI:10.1016/0304-3940(94)90841-9"
+    description: "睡眠倾向性随昼夜节律相位非单调变化的证据，circadian_sleep_efficiency 相位依赖效率差异的定性依据。"
+  - citation: "Borbély AA & Achermann P (1999) Sleep homeostasis and models of sleep regulation. J Biol Rhythms 14(6):557-568. DOI:10.1177/074873099129000894"
+    description: "过程S与过程C交互决定睡眠效率的理论依据，circadian_sleep_efficiency 相位依赖效率不能被总时长完全补偿这一设计的依据。"
+  - citation: "Cappuccio FP, D'Elia L, Strazzullo P, Miller MA (2010) Sleep duration and all-cause mortality: a systematic review and meta-analysis of prospective studies. Sleep 33(5):585-592"
+    description: "睡眠时长与全因死亡率U形关联的meta分析证据，cognitive_load_dynamics、cortisol_dynamics、work_output_update 三条主通路睡眠项8小时封顶及超量倒扣设计的依据。"
+  - citation: "American Academy of Sleep Medicine (AASM) consensus: 7-8 hours/night appropriate for optimal adult health"
+    description: "成人最优睡眠时长共识，三条主通路睡眠项封顶阈值取该共识上端8小时。"
+  - citation: "Sapolsky RM (2004) Why Zebras Don't Get Ulcers. 3rd ed. Holt Paperbacks"
+    description: "应激生理学综述，运动对皮质醇的急性保护效应及 exercise_recovery_effect 衰减态设计的定性依据，具体衰减速率为工程估算，见 limitations。"
+  - citation: "Sonnentag S & Fritz C (2007) Recovery experience questionnaire. J Occup Health Psychol 12(3):204-221"
+    description: "恢复体验研究工具，break_recovery_effect 主动休息恢复效应与 cognitive_recovery_rate 认知负荷恢复速率的设计依据。"
+  - citation: "de Bloom J et al. (2009) Do we recover from vacation? Meta-analysis of vacation effects on health and well-being. J Occup Health 51(1):13-25"
+    description: "休假对健康幸福感的效应及返岗后消退速度的meta分析，vacation_resilience_buffer 状态与 vacation_buffer_decay_rate 约48小时半衰期的标定依据。"
+  - citation: "Karasek R & Theorell T (1990) Healthy Work. Basic Books"
+    description: "工作要求-控制模型，work_pressure 参数概念化的理论依据。"

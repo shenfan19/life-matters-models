@@ -1,0 +1,20 @@
+metadata:
+  name: arthritis_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Advanced arthritis: pain builds faster and flares more.'
+imports:
+- games/care/care_body
+variables:
+  has_arthritis:
+    type: parameter
+    value: 1
+    unit: dimensionless
+  ar_k:
+    type: parameter
+    value: 0.07
+    unit: 1/hour
+  ar_flare_gain:
+    type: parameter
+    value: 1.6
+    unit: dimensionless

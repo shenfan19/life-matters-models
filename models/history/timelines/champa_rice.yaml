@@ -1,0 +1,66 @@
+metadata:
+  name: champa_rice
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of early-ripening rice from Champa: dated arrivals by region, years 100 to 1900.'
+    origin: Champa, before 1011
+    stages:
+      1: introduced
+      2: common_on_farms
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    origin_reference: champa_rice_1
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - crops
+variables:
+  champa_rice_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 2
+    description: 'How far early-ripening rice from Champa has reached the place: 0 not yet, 1 introduced, 2 common on farms'
+equations:
+  champa_rice_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      champa_rice_stage: '0'
+  champa_rice_china_fujian_introduced:
+    description: 'China, Fujian: introduced, years 900 to 1011, taken from 900. The court sent to Fujian for 30,000 hu of Champa rice seed, so it was already grown there. Evidence estimate.'
+    condition: (in_box(lonlat, [[115.8, 120.7], [23.5, 28.3]])) and year >= 900
+    priority: 10
+    reference: champa_rice_1
+    dynamics:
+      champa_rice_stage: max(champa_rice_stage, 1)
+  champa_rice_china_jiangnan_huainan_and_liangzhe_introduced:
+    description: 'China, Jiangnan, Huainan and Liangzhe: introduced, years 1011 to 1012, taken from 1011. Emperor Zhenzong had 30,000 hu of seed taken from Fujian and given out in the three circuits Jiang, Huai and Liangzhe, to be sown on higher fields, with planting instructions posted by the fiscal commissioners. Evidence historical. Other years: 1011, Song shi, juan 173, which tells it in the paragraph of Dazhong Xiangfu 4; 1012, Ho Ping-ti 1956, Early-ripening rice in Chinese history, Economic History Review 9(2), 200-218, to_check.'
+    condition: (in_box(lonlat, [[114, 122], [27, 33]])) and year >= 1011
+    priority: 10
+    reference: champa_rice_1
+    dynamics:
+      champa_rice_stage: max(champa_rice_stage, 1)
+  champa_rice_china_lower_yangtze_common_on_farms:
+    description: 'China, lower Yangtze: common on farms, years 1127 to 1279, taken from 1127. Evidence estimate.'
+    condition: (in_box(lonlat, [[116, 122], [29, 33]])) and year >= 1127
+    priority: 10
+    reference: champa_rice_2
+    dynamics:
+      champa_rice_stage: max(champa_rice_stage, 2)
+references:
+- id: champa_rice_1
+  citation: Song shi, juan 173, Shihuo zhi 1, read at zh.wikisource.org
+- id: champa_rice_2
+  citation: Ho Ping-ti 1956, Early-ripening rice in Chinese history, Economic History Review 9(2), 200-218, to_check

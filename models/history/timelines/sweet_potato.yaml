@@ -1,0 +1,109 @@
+metadata:
+  name: sweet_potato
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of sweet potato: dated arrivals by region, years 100 to 1900.'
+    origin: Americas, tropical, left the Americas in the 16th century
+    stages:
+      1: introduced
+      2: common_on_farms
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    origin_reference: sweet_potato_6
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - crops
+variables:
+  sweet_potato_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 2
+    description: 'How far sweet potato has reached the place: 0 not yet, 1 introduced, 2 common on farms'
+equations:
+  sweet_potato_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      sweet_potato_stage: '0'
+  sweet_potato_philippines_introduced:
+    description: 'Philippines: introduced, years 1565 to 1590, taken from 1565. Carried by the Spanish across the Pacific to Luzon, the source named for the Fujian introduction. Evidence estimate.'
+    condition: (in_box(lonlat, [[116.9, 126.6], [4.6, 21.1]])) and year >= 1565
+    priority: 10
+    reference: sweet_potato_1
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 1)
+  sweet_potato_china_fujian_introduced:
+    description: 'China, Fujian: introduced, years 1593 to 1594, taken from 1593. Chen Zhenlong is said to have brought vines from Luzon in 1593; the Fujian governor Jin Xueceng had them planted during the famine of 1594. Evidence historical. Other years: 1594, Fujian, Chen Zhenlong and Jin Xueceng, as told in Jinshu chuanxi lu, 1768, to_check; before 1594, Ho Ping-ti 1955 holds that the crop reached China earlier, probably first in Yunnan, to_check.'
+    condition: (in_box(lonlat, [[115.8, 120.7], [23.5, 28.3]])) and year >= 1593
+    priority: 10
+    reference: sweet_potato_1
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 1)
+  sweet_potato_china_south_and_east_common_on_farms:
+    description: 'China, south and east: common on farms, years 1700 to 1800, taken from 1700. Evidence estimate.'
+    condition: (in_box(lonlat, [[108, 123], [20, 32]])) and year >= 1700
+    priority: 10
+    reference: sweet_potato_2
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 2)
+  sweet_potato_ryukyu_introduced:
+    description: 'Ryukyu: introduced, years 1605, taken from 1605. Noguni Sokan brought tubers back from Fujian; Gima Shinjo spread them over Okinawa. Evidence historical. Other years: 1597, Miyako island, Sunagawa Shioya, local record of Miyakojima city, to_check; 1605, Okinawa, Noguni Sokan, to_check.'
+    condition: (in_box(lonlat, [[122.9, 131.3], [24, 28.5]])) and year >= 1605
+    priority: 10
+    reference: sweet_potato_3
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 1)
+  sweet_potato_japan_satsuma_introduced:
+    description: 'Japan, Satsuma: introduced, years 1698 to 1705, taken from 1698. Evidence historical. Other years: 1698, Tanegashima, sent by the Ryukyu king to the lord of the island, to_check; 1705, Maeda Riemon brought it back to the south of the Satsuma peninsula, to_check.'
+    condition: (in_box(lonlat, [[129.9, 131.2], [30.9, 32.1]])) and year >= 1698
+    priority: 10
+    reference: sweet_potato_3
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 1)
+  sweet_potato_japan_kanto_introduced:
+    description: 'Japan, Kanto: introduced, years 1734 to 1741, taken from 1734. By order of the shogun Yoshimune, after the Kyoho famine, Aoki Konyo grew sweet potatoes on trial at Makuhari; after some years the trial succeeded and the crop spread. Evidence historical. Other years: 1736-1741, Genbun era, Chiba Prefecture, satsumaimo page, read; 1734 or 1735, other accounts of Aoki Konyo''s proposal, to_check.'
+    condition: (in_box(lonlat, [[138.4, 140.9], [34.9, 37.2]])) and year >= 1734
+    priority: 10
+    reference: sweet_potato_4
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 1)
+  sweet_potato_korea_introduced:
+    description: 'Korea: introduced, years 1763, taken from 1763. Known from the mid-17th century through castaways and envoys to Japan; Cho Eom, envoy to Japan, got seed on Tsushima and had it tried at Dongnae and on Jeju. Kang Pil-ri later succeeded at Dongnae and wrote the first Korean treatise on it. Evidence historical.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1763
+    priority: 10
+    reference: sweet_potato_5
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 1)
+  sweet_potato_korea_common_on_farms:
+    description: 'Korea: common on farms, years 1900 to 1930, taken from 1900. Grown only in the south until trials carried it to the Seoul region; grown across the country only after 1900. Evidence estimate.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1900
+    priority: 10
+    reference: sweet_potato_5
+    dynamics:
+      sweet_potato_stage: max(sweet_potato_stage, 2)
+references:
+- id: sweet_potato_1
+  citation: Ho Ping-ti 1955, The introduction of American food plants into China, American Anthropologist 57(2), 191-201, to_check
+- id: sweet_potato_2
+  citation: Ho Ping-ti 1959, Studies on the Population of China, 1368-1953, Harvard University Press, to_check
+- id: sweet_potato_3
+  citation: Agriculture and Livestock Industries Corporation, sweet potato history in Denpun joho, alic.go.jp/content/000073292.pdf, to_check
+- id: sweet_potato_4
+  citation: Chiba Prefecture, Ryuhan zukan, satsumaimo, pref.chiba.lg.jp/ryuhan/pbmgm/zukan/yasai/satsumaimo.html, read
+- id: sweet_potato_5
+  citation: Lee Seong-u, Goguma, Encyclopedia of Korean Culture, encykorea.aks.ac.kr/Article/E0003335, read
+- id: sweet_potato_6
+  citation: Nunn N. and Qian N. 2010, The Columbian Exchange, Journal of Economic Perspectives 24(2), 163-188, read

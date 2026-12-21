@@ -1,0 +1,657 @@
+metadata:
+  name: london_1665
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: 'London within the Bills of Mortality, 1660 to 1670: the Great Plague of 1665, its tail in 1666, and the Great Fire of 2 to 6 September 1666. The weekly Bills of Mortality and the parish registers count burials by parish and by cause, so the outcomes of the plague year are kept as anchors for checking. The plague is an epidemic input; the fire is a loss of homes and trade in the year it burned, not an epidemic. Households that could leave the city in the plague summer did, so the exposure of the propertied stratum is low. Inputs are deltas from an ordinary year in units of a person''s yearly need, scaled by the exposure of each stratum. Shares are of people, not of households, because servants and apprentices lived in the households of their masters.'
+    result: 'A point of the surroundings: what the people of each stratum in the city had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The Bills counted burials reported by parish clerks and undercounted plague deaths; the population of the city is known only within a wide range. One exposure per stratum is applied to every shock, while the fire burned mostly within the walls and the plague struck hardest outside them. The numbers are marked as sources, estimates or assumptions; they do not represent the position of any state, people or faith, and corrections are welcome.
+    place: London, the City, its liberties and the out-parishes within the Bills of Mortality
+    strata:
+    - propertied
+    - craft
+    - servant
+    - labourer
+    strata_source:
+      evidence_level: estimate
+      reference: 'Population within the Bills of Mortality: 384,000 in 1662 (Graunt 1662, Natural and Political Observations upon the Bills of Mortality, to_check); 340,000 in 1665 (Creighton, as tabulated in Earn et al. 2020, PNAS 117, SI Table S1); Finlay gives 320,000 for 1650 and 460,000 for 1700 (same table). Wealthy households concentrated in the central parishes within the walls by 1665 (Cummins, Kelly and O Grada 2016, Economic History Review 69, 3-34). Poorer and crowded housing, lodgers and one-hearth households in the suburbs (Champion 1993, Epidemics and the built environment in 1665, CMH Working Papers 1, 35-52). Servants about one in five of the people listed within the walls and about one in twelve outside them in the 1695 marriage duty returns (Glass 1966, London Inhabitants Within the Walls 1695; Merry and Baker, on the 1695 household returns; to_check). The shares of the four strata are estimates built from these figures.'
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - england
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 1660
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1670
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1665
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1666
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.6
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: estimate
+    reference: A crowded city where burials exceeded baptisms in ordinary years; roughly half of those born in 1605 to 1624 survived childhood (Cummins, Kelly and O Grada 2016). The value is an estimate.
+  marriage_age_female:
+    type: parameter
+    value: 24
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: estimate
+    reference: Women who came to London from the country married in their middle twenties, women born in London earlier (Elliott 1981, Single women in the London marriage market, in Outhwaite ed., Marriage and Society). to_check
+  marriage_age_male:
+    type: parameter
+    value: 27
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: estimate
+    reference: Apprenticeship of seven years or more, usually ending in the middle twenties, came before marriage for most men in the trades (Wallis 2008, Apprenticeship and training in premodern England, Journal of Economic History 68). The value is an estimate. to_check
+  share_propertied:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of the population in this stratum, counted by persons: merchants, wholesale traders, professionals and gentry with their families'
+    evidence_level: estimate
+    reference: See metadata.surroundings.society.
+  food_propertied:
+    type: parameter
+    value: 1.4
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: merchants, wholesale traders, professionals and gentry with their families'
+    evidence_level: estimate
+    reference: Bought at market from income and rents; the value is an estimate.
+  wealth_propertied:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: merchants, wholesale traders, professionals and gentry with their families'
+    evidence_level: estimate
+    reference: Substantial householders paid rents of 20 pounds a year or more and lived mostly in the central parishes (Cummins, Kelly and O Grada 2016, on the 1638 tithe survey). The value is an estimate.
+  activity_propertied:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full heavy work: merchants, wholesale traders, professionals and gentry with their families'
+    evidence_level: estimate
+    reference: Trade and office work, with servants for the heavy work of the house; the value is an estimate.
+  exposure_propertied:
+    type: parameter
+    value: 0.25
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: merchants, wholesale traders, professionals and gentry with their families'
+    evidence_level: estimate
+    reference: 'The rich left the city in the plague summer: L''Estrange, The Intelligencer, 21 July 1665, on outlying parishes "whence the rich have withdrawn themselves" (quoted in Champion 1993). Baptisms in the affluent central parishes fell in 1665 as much as in 1625 although mortality there was lower, indicating flight (Cummins, Kelly and O Grada 2016). The value is an estimate.'
+  share_craft:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of the population in this stratum, counted by persons: masters, journeymen, apprentices and shopkeepers of the trades with their families'
+    evidence_level: estimate
+    reference: Estimates of apprentices range from 10 to 40 per cent of adult men in the city (Wallis 2008). The share of the stratum is an estimate. to_check
+  food_craft:
+    type: parameter
+    value: 1.15
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: masters, journeymen, apprentices and shopkeepers of the trades with their families'
+    evidence_level: estimate
+    reference: Bought from wages and the earnings of the shop; apprentices were fed by the master. The value is an estimate.
+  wealth_craft:
+    type: parameter
+    value: 0.35
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: masters, journeymen, apprentices and shopkeepers of the trades with their families'
+    evidence_level: estimate
+    reference: The value is an estimate.
+  activity_craft:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full heavy work: masters, journeymen, apprentices and shopkeepers of the trades with their families'
+    evidence_level: estimate
+    reference: The value is an estimate.
+  exposure_craft:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: masters, journeymen, apprentices and shopkeepers of the trades with their families'
+    evidence_level: estimate
+    reference: Most stayed in the city through the plague and lived both within and outside the walls; the value is an estimate.
+  share_servant:
+    type: parameter
+    value: 0.13
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of the population in this stratum, counted by persons: domestic servants living in the households of their masters'
+    evidence_level: estimate
+    reference: About one in five of the people listed within the walls and about one in twelve outside them were servants in the 1695 marriage duty returns (Glass 1966; Merry and Baker). Weighted by the larger population outside the walls. to_check
+  food_servant:
+    type: parameter
+    value: 1.1
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: domestic servants living in the households of their masters'
+    evidence_level: estimate
+    reference: Board in the master's house as part of the wage; the value is an estimate.
+  wealth_servant:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: domestic servants living in the households of their masters'
+    evidence_level: estimate
+    reference: The value is an estimate.
+  activity_servant:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full heavy work: domestic servants living in the households of their masters'
+    evidence_level: estimate
+    reference: The value is an estimate.
+  exposure_servant:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: domestic servants living in the households of their masters'
+    evidence_level: estimate
+    reference: Where the larger houses of St Dunstan in the West were struck in 1665, it was the servants rather than the householder that died (Champion 1993). The value is an estimate.
+  share_labourer:
+    type: parameter
+    value: 0.37
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of the population in this stratum, counted by persons: labourers, porters, watermen, seamen''s families, lodgers and the poor of the suburbs'
+    evidence_level: estimate
+    reference: The rest of the population after the three strata above; lodgers, inmates and one-hearth households were concentrated in the suburbs (Champion 1993). The value is an estimate.
+  food_labourer:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: labourers, porters, watermen, seamen''s families, lodgers and the poor of the suburbs'
+    evidence_level: estimate
+    reference: Bought day by day from casual wages; the value is an estimate.
+  wealth_labourer:
+    type: parameter
+    value: 0.08
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: labourers, porters, watermen, seamen''s families, lodgers and the poor of the suburbs'
+    evidence_level: estimate
+    reference: The value is an estimate.
+  activity_labourer:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full heavy work: labourers, porters, watermen, seamen''s families, lodgers and the poor of the suburbs'
+    evidence_level: estimate
+    reference: The value is an estimate.
+  exposure_labourer:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: labourers, porters, watermen, seamen''s families, lodgers and the poor of the suburbs'
+    evidence_level: estimate
+    reference: Plague mortality was highest in the poor outer parishes (Cummins, Kelly and O Grada 2016) and in small crowded houses and alleys (Champion 1993); by the height of the epidemic most families could not pay for burials and the parishes bore the cost (Harding 1993). The value is an estimate.
+  usable_food_propertied:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: merchants, wholesale traders, professionals and gentry with their families'
+  usable_food_craft:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: masters, journeymen, apprentices and shopkeepers of the trades with their families'
+  usable_food_servant:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: domestic servants living in the households of their masters'
+  usable_food_labourer:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: labourers, porters, watermen, seamen''s families, lodgers and the poor of the suburbs'
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1665
+        food_delta: -0.2
+        evidence_level: assumption
+        reference: 'Plague year: by the height of the epidemic most families could not pay for burials and the parishes bore the cost (Harding 1993); the rich withdrew from the city (L''Estrange 1665, quoted in Champion 1993). The loss of work and trade is recorded; its size is an assumption.'
+      - year: 1666
+        food_delta: -0.15
+        evidence_level: assumption
+        reference: The Great Fire, 2 to 6 September 1666, destroyed 13,200 houses over about four fifths of the City; around 100,000 people lost their homes; the king ordered bread for the homeless and asked nearby towns to take them in (Museum of London, The Great Fire of London). Other accounts give 70,000 to 80,000 homeless. The loss of work, goods and stores is recorded; its size is an assumption.
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1665
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: No change of water recorded.
+      - year: 1666
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: No change of water recorded.
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1665
+        cold_level: 0.0
+        evidence_level: assumption
+        reference: No extra cold recorded.
+      - year: 1666
+        cold_level: 0.1
+        evidence_level: assumption
+        reference: Homeless people of the fire went to the fields beyond the walls in September 1666 (Museum of London, The Great Fire of London). Loss of shelter is written as extra cold; its size is an assumption.
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1665
+        epidemic_level: 1.0
+        evidence_level: estimate
+        reference: 'Bills of Mortality: 68,596 burials of plague in 1665, burials about 5.7 times the mean of 1660 to 1664 (Harding 1993; Boulton web table). Plague established in the northern and western suburbs in May, the peak in August and September (Harding 1993). The level is the top of the scale for the worst epidemic of the window.'
+      - year: 1666
+        epidemic_level: 0.1
+        evidence_level: estimate
+        reference: Plague burials fell to about 1,800 to 2,000 in 1666 (Britannica, Great Plague of London; to_check); 12,697 burials of all causes (Boulton web table). The level is an estimate.
+  usable_food_propertied:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the propertied stratum
+    dynamics:
+      usable_food_propertied: max(0, food_propertied + food_delta * exposure_propertied)
+  usable_food_craft:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the craft stratum
+    dynamics:
+      usable_food_craft: max(0, food_craft + food_delta * exposure_craft)
+  usable_food_servant:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of servants
+    dynamics:
+      usable_food_servant: max(0, food_servant + food_delta * exposure_servant)
+  usable_food_labourer:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of labourers and the poor of the suburbs
+    dynamics:
+      usable_food_labourer: max(0, food_labourer + food_delta * exposure_labourer)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1660-01-01'
+  end_date: '1670-12-31'
+  output_variables:
+  - usable_food_propertied
+  - usable_food_craft
+  - usable_food_servant
+  - usable_food_labourer
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: 'Cummins, N., Kelly, M. and Ó Gráda, C. 2016. Living standards and plague in London, 1560-1665. Economic History Review 69(1): 3-34'
+  contributes: Plague mortality by parish and wealth; the rise of 1665 against normal mortality; central and outer parishes
+  side: modern_study
+  read: full
+- citation: 'Harding, V. 1993. Burial of the plague dead in early modern London. In Champion, J. A. I. (ed.), Epidemic Disease in London, Centre for Metropolitan History Working Papers 1: 53-64'
+  contributes: Plague burials of 1665, St Bride, burial costs and rules
+  side: modern_study
+  read: full
+- citation: 'Champion, J. 1993. Epidemics and the built environment in 1665. In Champion, J. A. I. (ed.), Epidemic Disease in London, Centre for Metropolitan History Working Papers 1: 35-52'
+  contributes: Housing, households shut up, deaths of servants, women and men in St Dunstan in the West
+  side: modern_study
+  read: full
+- citation: Boulton, J. London Bills of Mortality 1660-1700. Newcastle University, web table
+  contributes: Burials by year
+  side: modern_study
+  read: full
+- citation: Earn, D. J. D. et al. 2020. Acceleration of plague outbreaks in the second pandemic. PNAS 117, SI Table S1
+  contributes: Population of London by year after Creighton and Finlay
+  side: modern_study
+  read: full
+- citation: Museum of London. The Great Fire of London. Web page
+  contributes: The fire of 1666, the homeless, relief and rebuilding
+  side: modern_study
+  read: full
+- citation: L'Estrange, R. The Intelligencer, 21 July 1665
+  contributes: The rich leaving the city, through Champion 1993
+  side: contemporary
+  read: summary
+- citation: Graunt, J. 1662. Natural and Political Observations upon the Bills of Mortality
+  contributes: Population estimate of 384,000
+  side: contemporary
+  read: summary
+- citation: General bill of mortality for 1665, as reproduced in London's Dreadful Visitation, 1665
+  contributes: Burials of all causes in 1665
+  side: contemporary
+  read: summary
+- citation: Glass, D. V. 1966. London Inhabitants Within the Walls 1695; Merry and Baker, on the 1695 household returns
+  contributes: Share of servants within and outside the walls
+  side: modern_study
+  read: summary
+- citation: Wallis, P. 2008. Apprenticeship and training in premodern England. Journal of Economic History 68
+  contributes: Length of apprenticeship and share of apprentices
+  side: modern_study
+  read: summary
+- citation: Elliott, V. B. 1981. Single women in the London marriage market. In Outhwaite, R. B. (ed.), Marriage and Society
+  contributes: Ages at marriage
+  side: modern_study
+  read: summary
+- citation: Britannica. Great Plague of London
+  contributes: Plague burials of 1666
+  side: modern_study
+  read: summary
+- citation: Royal Museums Greenwich. Research guide on impressment
+  contributes: Who could be pressed into the navy
+  side: modern_study
+  read: summary
+- strand: economy
+  years:
+  - 1665
+  - 1665
+  fact: Those who could, the rich first, left the city in the plague summer; work and trade stopped, and at the height of the epidemic most families could not pay for burials, so the parishes bore the cost.
+  evidence_level: historical
+  reference: 'L''Estrange, The Intelligencer, 21 July 1665, quoted in Champion 1993, Epidemics and the built environment in 1665, CMH Working Papers 1: 35-52; Harding 1993, Burial of the plague dead in early modern London, CMH Working Papers 1: 53-64.'
+- strand: economy
+  years:
+  - 1666
+  - 1666
+  fact: The Great Fire burned from 2 to 6 September and destroyed 13,200 houses over about four fifths of the City; around 100,000 people lost their homes, 70,000 to 80,000 in other accounts. The king ordered bread for the homeless and asked nearby towns to take them in.
+  value: 13200
+  unit: houses
+  evidence_level: historical
+  reference: Museum of London, The Great Fire of London, web page.
+- strand: economy
+  years:
+  - 1667
+  - 1676
+  fact: The burnt area was rebuilt; by about 1676 almost all of it stood again, some streets were widened, and houses of timber were mostly replaced by brick and stone.
+  evidence_level: historical
+  reference: Museum of London, The Great Fire of London, web page.
+- strand: polity
+  years:
+  - 1665
+  - 1665
+  fact: A house where plague was found was shut up by order with its household inside; in one alley of St Dunstan in the West, 11 of 12 infected households were shut.
+  evidence_level: historical
+  reference: 'Champion 1993, Epidemics and the built environment in 1665, CMH Working Papers 1: 35-52.'
+- strand: military
+  years:
+  - 1665
+  - 1667
+  fact: England was at war with the Dutch Republic at sea. There was no conscription into the army; the navy pressed men who lived by the sea or the river, such as watermen, lightermen and fishermen, reportedly of 15 to 50. Service lasted a voyage or a season of war, with no fixed term; the share of men taken and the risks of service were not found.
+  evidence_level: historical
+  reference: Royal Museums Greenwich, research guide on impressment, summary only, no year given for the ages. to_check
+- strand: health
+  years:
+  - 1660
+  - 1664
+  fact: 'Burials in the yearly Bills of Mortality: 15,118, 19,771, 16,545, 15,356 and 18,297; mean 17,017.'
+  value: 17017
+  unit: burials per year
+  evidence_level: historical
+  reference: Boulton, London Bills of Mortality 1660-1700, Newcastle University web table.
+- strand: health
+  years:
+  - 1665
+  - 1665
+  fact: Burials of all causes 97,147 in the table, 97,306 in the general bill; 68,596 of plague. Plague took hold in the northern and western suburbs in May and peaked in August and September. The rise in deaths in the central parishes within the walls was about half that outside them. Contemporaries and modern writers hold that plague deaths were undercounted.
+  value: 97147
+  unit: burials
+  evidence_level: historical
+  reference: 'Boulton, London Bills of Mortality 1660-1700, Newcastle University web table; Harding 1993, Burial of the plague dead in early modern London, CMH Working Papers 1: 53-64, note 2; Cummins, Kelly and O Grada 2016, Living standards and plague in London, 1560-1665, Economic History Review 69: 3-34; the general bill as reproduced in London''s Dreadful Visitation, 1665. to_check'
+- strand: health
+  years:
+  - 1666
+  - 1666
+  fact: Burials of all causes 12,697; plague burials about 1,800 to 2,000.
+  value: 12697
+  unit: burials
+  evidence_level: historical
+  reference: Boulton, London Bills of Mortality 1660-1700, Newcastle University web table; Britannica, Great Plague of London, for the plague burials. to_check
+- strand: health
+  years:
+  - 1667
+  - 1670
+  fact: 'Burials in the yearly Bills: 15,841, 17,278, 19,446 and 20,198.'
+  evidence_level: historical
+  reference: Boulton, London Bills of Mortality 1660-1700, Newcastle University web table.
+- strand: daily
+  years:
+  - 1660
+  - 1670
+  fact: Servants and apprentices lived in the households of their masters. Apprenticeship lasted seven years or more and usually ended in the middle twenties, before marriage.
+  evidence_level: historical
+  reference: Wallis 2008, Apprenticeship and training in premodern England, Journal of Economic History 68. to_check
+- strand: daily
+  years:
+  - 1665
+  - 1665
+  fact: From 11 July plague dead could no longer be buried in the graves inside the parish building of St Bride, only in the open burial ground.
+  evidence_level: historical
+  reference: 'Harding 1993, Burial of the plague dead in early modern London, CMH Working Papers 1: 53-64.'
+- strand: daily
+  years:
+  - 1665
+  - 1665
+  fact: Masters who left often kept servants behind to mind the house; in the larger houses of St Dunstan in the West it was mostly servants, not householders, who died.
+  evidence_level: historical
+  reference: 'Champion 1993, Epidemics and the built environment in 1665, CMH Working Papers 1: 35-52.'
+- strand: local
+  year: 1665
+  fact: In the plague summer the household leaves the city with its master, or stays.
+  evidence_level: historical
+  reference: 'L''Estrange, The Intelligencer, 21 July 1665, quoted in Champion 1993, Epidemics and the built environment in 1665, CMH Working Papers 1: 35-52.'
+- strand: local
+  year: 1665
+  fact: Plague is found in the house, and the door is shut by order with the household inside.
+  evidence_level: historical
+  reference: 'Champion 1993, Epidemics and the built environment in 1665, CMH Working Papers 1: 35-52.'
+- strand: local
+  year: 1665
+  fact: A servant is left to mind the empty house of a master who has gone to the country.
+  evidence_level: historical
+  reference: 'Champion 1993, Epidemics and the built environment in 1665, CMH Working Papers 1: 35-52.'
+- strand: local
+  year: 1665
+  fact: A member of the household dies of plague and may only be buried in the open burial ground.
+  evidence_level: historical
+  reference: 'Harding 1993, Burial of the plague dead in early modern London, CMH Working Papers 1: 53-64.'
+- strand: local
+  year: 1666
+  fact: The Great Fire. The household flees to the river or the fields outside the walls, and the house and its goods burn; the king orders bread for the homeless.
+  evidence_level: historical
+  reference: Museum of London, The Great Fire of London, web page.
+- strand: local
+  year: 1667
+  fact: The burnt City is rebuilt in brick and stone over the following years.
+  evidence_level: historical
+  reference: Museum of London, The Great Fire of London, web page.
+- strand: local
+  year: 1665
+  fact: A man who works on the river or the sea is pressed into the navy for the war with the Dutch.
+  evidence_level: historical
+  reference: Royal Museums Greenwich, research guide on impressment, summary only. to_check

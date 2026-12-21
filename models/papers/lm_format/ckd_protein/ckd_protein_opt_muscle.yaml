@@ -32,11 +32,9 @@ optimization:
   constraints:
     - variable: BUN
       condition: "<= 20"
-      type: hard
       description: "Blood urea nitrogen constraint: BUN ≤ 20 mg/dL"
     - variable: GFR
       condition: ">= 30"
-      type: hard
       description: "GFR lower bound: must not enter CKD stage 4 (even a single-discipline muscle-only view keeps this safety floor, otherwise it would not be a clinically discussable plan)"
     # Removed on 2026-06-20: the dietary_protein>=0.10 constraint was checked by default at every time step
     # across the whole run (no metric field), but dietary_protein is a pulse input that is zero except at

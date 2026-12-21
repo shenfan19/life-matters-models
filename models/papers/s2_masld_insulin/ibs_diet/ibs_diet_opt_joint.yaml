@@ -1,0 +1,142 @@
+metadata:
+  name: ibs_diet_opt_joint
+  lm_format_version: "1.0"
+  updated: 2026-05-22
+  description:
+    problem: "联合多目标优化，决策变量覆盖限制期FODMAP目标量、纤维摄入量、重新引入期每周节奏与切换时机，同时最小化症状评分、最大化菌群稳定性、最大化lm_score。完整物理机制与对比仿真见 imports 的 ibs_diet_sim。本文件需要与仅优化单一目标的 ibs_diet_opt_symptom.yaml、ibs_diet_opt_microbiome.yaml 并列对比，才能体现联合优化揭示的权衡区间。"
+    method: "机制与 ibs_diet_sim.yaml 相同，完整机制列表见该文件 description.method；本文件将三个单学科目标 symptom_score、microbiome_stability、lm_score 联合优化，用同一组决策变量求非退化前沿。"
+
+imports:
+  - ./ibs_diet_sim
+
+references:
+  - "见 ./ibs_diet_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-06-30"
+  step_size:
+    value: 1
+    unit: day
+
+  objectives:
+    - variable: symptom_score
+      metric: final
+      direction: minimize
+      description: "最小化24周末IBS症状评分"
+    - variable: microbiome_stability
+      metric: final
+      direction: maximize
+      description: "最大化24周末菌群稳定性（防长期饮食限制损伤）"
+    - variable: lm_score
+      metric: final
+      direction: maximize
+      description: "最大化消化道健康时长（symptom_score≤175 且 microbiome_stability≥1.0 的累计天数）"
+
+  constraints:
+    - variable: symptom_score
+      condition: "<= 350"
+      description: "症状控制在中度以下（IBS-SSS < 350）；工作压力持续存在时 175 不可行，350 对应临床有意义改善"
+    - variable: fiber_soluble
+      condition: ">= 5.0"
+      description: "可溶性纤维摄入下限（肠道健康保障）"
+
+  startpoint:
+    regimens:
+      # T1: 限制期 FODMAP 目标量（最低耐受量）
+      # 2026-07-10 修复：原条目缺 date_range，导致引擎"逐条累加"语义下限制期目标量
+      # 全程180天持续叠加到重新引入期/维持期之上。
+      # 补上的终止日 2026-01-21
+      # 直接取自本文件 T4 条目已有的 optimize.date_range 搜索窗起点 2026-01-22（见下方
+      # "限制期→重新引入期切换时机（T4）"），即限制期在T4搜索窗口最早可能的切换日前一天
+      # 结束，与论文 §2.4 "T4窗口第4–8周"（week4起点=day22=2026-01-22）一致，
+      # 不是新引入的日期判断，只是把该条目补齐到与文件内其余条目一致的互斥状态。
+      - variable: fodmap_intake
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        date_range: ["2026-01-01", "2026-01-21"]
+        label: "限制期每日FODMAP目标量"
+        optimize:
+          value: [4.0, 12.0]
+
+      # T1: 可溶性纤维摄入（益生元保护）
+      - variable: fiber_soluble
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "每日可溶性纤维补充量"
+        optimize:
+          value: [5.0, 15.0]
+
+      # T3: 重新引入期的测试频率（每周1种食物 vs 每3天1种）
+      # 科学意义：过快重引入难以识别触发食物，过慢则延长饮食限制期不必要
+      # date_range 从第5周开始（NICE指南最短4周限制期之后），避免与T1限制期重叠取消限制效果
+      - variable: fodmap_intake
+        time_start: "00:00"
+        time_end: "00:00"
+        label: "重新引入期的每周节奏（T3，temp_advisor：date_range 起点由 2026-01-29 改 2026-01-22
+          与T1结束日无缝衔接，消除7天空档；终点由 2026-06-30 收紧到 2026-03-04，理由同
+          ibs_diet_opt_symptom.yaml 同位置注释）"
+        date_range: ["2026-01-22", "2026-03-04"]
+        optimize:
+          value: [10.0, 22.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [3, 7]
+
+      # T4: 限制期持续时长（4周 vs 6周 vs 8周，优化切换时机）
+      - variable: fodmap_intake
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "限制期→重新引入期切换时机（T4）"
+        optimize:
+          value: [14.0, 22.0]
+          date_range: [["2026-01-22", "2026-03-05"], ["2026-06-30", "2026-06-30"]]
+
+  mc:
+    runs: 5
+    seed: 19
+
+  algorithm:
+    population_size: 80
+    n_generations: 150
+    seed: 19
+
+  results:
+    status: "2026-09-07 修复T3/T4 regimen叠加bug、T1/T3空档、gut_permeability孤立/无恢复力
+      问题后重新 pop=80/gen=150/mc=5 跑满，100% feasible，前沿从18解收窄为7个非支配解。
+      raw报告的symptom_score跨度从修复前240.25-240.63（0.38宽）大幅扩展为117.57-160.85
+      （43宽），microbiome_stability全部7解收敛到bounds上界1.5，不再是修复前0.96-1.50的
+      跨度。独立--sim复核前沿最优、最差、中位三点（opt内部报告117.57/160.85/136.82）后发现
+      三者收敛到统计不可区分的独立均值（196.72/200.91/193.12），判定raw前沿这次\"变宽\"本身
+      也是optimization.mc.runs=5这一已知noisy-fitness selection bias的产物，不是真实权衡
+      被regimen bug掩盖后重新显现，真实可达到的symptom_score无论选前沿哪个点都紧密聚集在
+      约193-201区间。跨方案的真实差异，即symptom_optimized 195.28、joint_optimized 193.12、
+      microbiome_optimized 212.29，来自各方案本身选用的regimen结构，是配对种子下的直接
+      机制性差异，不是噪声。此前2026-07-10/07-11/07-14三次记录（240.25-240.63、
+      164.28-179.43等）均建立在regimen叠加bug之上，与本结果不可比，历史排查过程见
+      history/2026-08-05_ibs_diet_opt_joint.yaml。"
+    generated_at: "2026-09-07"
+    method: nsga2
+    n_solutions: 7
+    algorithm_note: "raw pareto_front 未经独立--sim复核，前沿宽度本身已判定为MC噪声产物，见status"
+    pareto_front:
+      - {x: [10.385311001511427, 14.874794905290504, 10.354244049113644, 64.6013491820357, 14.375241578084358, 34.776589523465994], f: [117.57185844658348, 1.5, 113.6]}
+      - {x: [8.069470878863312, 14.416420007435132, 10.044766760441595, 81.13336089707677, 14.535618480982535, 39.33631085349819], f: [139.93582292236553, 1.5, 156.0]}
+      - {x: [8.727139395039071, 14.937465410842918, 10.794115444269812, 75.39282360611733, 14.022947868642696, 30.597129249723366], f: [136.8161499011932, 1.5, 135.4]}
+      - {x: [8.147956817451082, 14.340384802695077, 10.03873453724355, 82.99458045281688, 14.531939181954192, 32.93325391335905], f: [139.42902072784463, 1.5, 155.8]}
+      - {x: [9.398468791042923, 14.43693153511522, 10.664546840895097, 70.53003424744668, 14.250832172332245, 15.349590956703222], f: [129.96484624572443, 1.5, 129.0]}
+      - {x: [8.069470878863312, 14.416353128449767, 10.05259875766694, 81.23830434997005, 14.535618480982535, 32.89830093908041], f: [160.85074861225672, 1.5, 160.4]}
+      - {x: [9.397647024591715, 14.952561674966654, 10.591451822762593, 81.55783864946272, 14.1471752578421, 30.670061952608748], f: [122.05109018939069, 1.5, 125.2]}
+    recommended:
+      x: [8.73, 14.94, 10.79, 75.39, 14.02, 30.60]
+      f: [193.12, 1.5, 135.4]
+      note: "取前沿symptom_score中位解，opt内部报告136.82。取解码的切换时机2026-02-22，
+        重构无重叠regimen：限制期FODMAP目标8.73g/day（2026-01-01~01-21）；纤维14.94g/day
+        （全程）；重新引入期T3=10.79g/day（每周Mon/Tue/Wed/Sat/Sun，2026-01-22~02-21，
+        无缝衔接T1、终止于切换日前一天）；维持期T4=14.02g/day（切换时机2026-02-22~06-30）。
+        独立5-run--sim复核symptom_score=193.12、microbiome_stability=1.5，与opt内部报告
+        136.82不一致，以复核值为准，本次前沿的宽度本身不可信，见status。已写入
+        ibs_diet_sim.yaml 的 joint_optimized plan。"

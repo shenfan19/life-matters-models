@@ -1,0 +1,77 @@
+metadata:
+  name: past_life_reserves_and_fatigue
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: How repeated food and water shortfalls, reserve depletion and physical work shape the body's energy burden, nutrient burden and fatigue in the Past Life survival simulation.
+    method: |
+      - Monthly food and fluid are converted back to a share of yearly need, so the model uses the same scale as the game's annual environment cards.
+      - Body reserves buffer brief food shortfalls; repeated shortages raise the nutrition burden and the current energy deficit.
+      - Work raises fatigue, while energy shortage makes the same work more tiring.
+    limitations: |
+      - Reserves and deficits are game indices, not measured body composition or clinical scales.
+      - The rates are ported from Past Life's middle-state core and remain game assumptions.
+  ratings:
+    importance: 0.75 - food shortage and work affect the game's survival chain
+    variable: 0.25 - inputs follow the game's yearly need units
+    equation: 0.25 - bounded reserve and burden states
+    simulation: 0.5 - checked on ordinary and persistent-shortage plans
+    optimization: 0.0 - no decision target
+    confidence: 0.25 - transferable magnitude has not been independently calibrated
+variables:
+  need_activity_gain: {type: parameter, value: 0.15, unit: dimensionless}
+  reserve_start: {type: parameter, value: 0.5, unit: fraction}
+  need_adapt: {type: parameter, value: 0.3, unit: dimensionless}
+  reserve_rate: {type: parameter, value: 1.2, unit: 1/year}
+  reserve_buffer: {type: parameter, value: 0.8, unit: dimensionless}
+  reserve_low: {type: parameter, value: 0.25, unit: fraction}
+  reserve_low_weight: {type: parameter, value: 0.5, unit: dimensionless}
+  nutrient_rate: {type: parameter, value: 1.0, unit: 1/year}
+  fatigue_energy_gain: {type: parameter, value: 1.0, unit: dimensionless}
+  fatigue_rest: {type: parameter, value: 0.3, unit: fraction}
+  fatigue_rate: {type: parameter, value: 6.0, unit: 1/year}
+  body_reserves: {type: state, value: 0.5, unit: fraction, bounds: [0.0, 1.0], description: Slow energy reserve index.}
+  age_years: {type: state, value: 0.0, unit: year, bounds: [0.0, 100.0], description: Model age advanced at the body's monthly step; the game separately supplies its Siler age hazard.}
+  age_vulnerability: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 0.2], description: Small late-life vulnerability index used by the body dynamics.}
+  energy_deficit: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Current energy burden read by the game.}
+  nutrient_deficit: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Slow nutrition burden read by the game.}
+  hydration_deficit: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Current water burden read by the game.}
+  fatigue: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Accumulated fatigue burden read by the game.}
+auxiliary:
+  food_share: 12.0 * food_intake / ((1.0 + need_activity_gain * activity_load) * (1.0 - need_adapt * (reserve_start - body_reserves)))
+equations:
+  aging_clock:
+    description: The body age advances by one twelfth of a year at each monthly game step.
+    priority: 90
+    step_unit: year
+    dynamics:
+      age_years: age_years + step
+      age_vulnerability: min(0.2, max(0.0, (age_years - 60.0) / 200.0))
+  reserve_balance:
+    description: Body reserves change with food intake relative to need and adapt the need downward when reserves are low.
+    priority: 60
+    step_unit: year
+    dynamics:
+      body_reserves: body_reserves + step * reserve_rate * (food_share - 1.0)
+  current_energy_burden:
+    description: Energy burden reflects the current monthly shortfall and the additional burden of very low reserves.
+    priority: 59
+    dynamics:
+      energy_deficit: min(1.0, max(0.0, max(0.0, 1.0 - food_share) * (1.0 - reserve_buffer * body_reserves) + max(0.0, reserve_low - body_reserves) / reserve_low * reserve_low_weight))
+  nutrition_balance:
+    description: Nutrition burden moves toward the current food shortfall and low-reserve burden.
+    priority: 58
+    step_unit: year
+    dynamics:
+      nutrient_deficit: nutrient_deficit + min(1.0, nutrient_rate * step) * (min(1.0, max(0.0, max(0.0, 1.0 - food_share) + max(0.0, reserve_low - body_reserves))) - nutrient_deficit)
+  hydration_balance:
+    description: Hydration burden follows the monthly fluid shortfall, with an added cost during infection.
+    priority: 57
+    dynamics:
+      hydration_deficit: min(1.0, max(0.0, max(0.0, 1.0 - 12.0 * fluid_intake) + hydration_infection_gain * infection_burden))
+  fatigue_balance:
+    description: Fatigue follows physical work, worsened by energy shortage and reduced by the game's rest allowance.
+    priority: 40
+    step_unit: year
+    dynamics:
+      fatigue: fatigue + min(1.0, fatigue_rate * step) * (min(1.0, max(0.0, activity_load * (1.0 + fatigue_energy_gain * energy_deficit) - fatigue_rest)) - fatigue)

@@ -1,0 +1,360 @@
+metadata:
+  todo:
+    - type: bug
+      severity: resolved
+      issue: "[Error-1，已修复 2026-08-12] tau_bp 标注 unit: day，值 180，对应约 6 个月适应时间常数，但用在 step_unit: hour 的 bp_dynamics 里未换算成小时等效值"
+      evidence: "修复前 --sim 实测 modern_sedentary 方案：SBP 在约 21 到 28 天内即到达稳态 114.3mmHg，此后 1000 天以上不再变化，而 description.result 正文写的是 SBP 升至约 123mmHg，约第 13 个月超过 120。时间尺度和终值都对不上，说明论文正文这条具体结论当前不成立。"
+      fix: "tau_bp 从 180（unit:day）改为按 ADR 0121 类型B开根公式精确换算的 4308.49（unit:hour）。修复后重新 --sim 结果与论文正文数字核对见本文件 2026-08-12 log 记录，S4 论文 §案例一 VESO 标记同步更新。"
+    - type: bug
+      severity: resolved
+      issue: "[已修复 2026-08-12] sodium_balance_dynamics 把两个脉冲项和衰减项放进同一括号一起乘了 step"
+      evidence: "该方程description此前写'结构同构于本仓库banister模型fitness_dynamics的脉冲+一阶衰减模式'，但被参照的banister写法当时是错的（2026-08-11 才修复）。发现于 tau_bp 修复后排查 SBP 收敛速度异常慢于预期时。"
+      fix: "sodium_intake、sweat_rate_slope*active_met_hours*sweat_sodium_conc 两个脉冲项移出乘 step 的括号，只保留 k_na_clearance*net_sodium_balance 衰减项乘 step。"
+  log:
+    "2026-08-12_00-00-01":
+      change: "sodium_balance_dynamics 的两个脉冲项（sodium_intake、出汗排钠项）不再乘 step，只保留衰减项乘 step"
+      reason: "全库排查'脉冲输入被重复乘step'这一模式发现的实例之一，也是 tau_bp 修复后 SBP 收敛速度异常慢这一现象的候选根因之一，详见 docs/authoring/variables_and_equations.md'方程步长规则'一节"
+    "2026-06-22_00-00-00":
+      change: "新增net_sodium_balance衰减状态及k_na_clearance参数；bp_dynamics改读该状态而非瞬时sodium_intake/active_met_hours"
+      reason: "瞬时摄入-瞬时出汗的比较因两个输入分别在12:00/08:00触发、从不同时非零而从未生效，--sim验证发现历史描述（modern_sedentary应升至~123mmHg）不可复现（现仅~100.6）。结构复用本仓库banister/hypertension_gout已验证的脉冲+一阶衰减模式。"
+    "2026-06-22_00-00-01":
+      change: "lm_score_update 的 step_unit 从 hour 改为 day"
+      reason: "simulation.step_size 为 1 hour，step 恒为 1，按 hour 累加使 lm_score 被放大 24 倍。"
+    "2026-07-10_00-00-00":
+      change: "拆分后的 sbp/exercise 两个单目标场景补跑完成，三个opt场景（sbp/exercise/joint）recommended 解码回填 sbp_optimized/exercise_optimized/joint_optimized 三个 plan"
+      reason: "交叉验证联合 Pareto 前沿的连续单调结构成立，同时发现仅最小化运动负担的单目标解在个体盐敏感性分布下并不完全稳健，约1/5的MC抽样会超出SBP硬约束。"
+    "2026-08-06_11-00-00":
+      change: "按 ADR 0142/0143 迁移：problem 改为主题句加机制边界列表，result/limitations 改为列表结构，references 全部改为 {citation, description} 对象写法；核对全文 variables/equations 实际引用后补入此前缺失的 Weinberger MH (1996)；清理 result/limitations 中的非豁免括号与破折号"
+      reason: "落实 ADR 0143：编辑 papers/ 模型时顺带完成 description/references 迁移，不再以任务范围小为由跳过。"
+    "2026-08-05_00-00-00":
+      change: "移除已解决的 metadata.todo 条目；description 补充 method 字段"
+      reason: "落实 ADR 0141：主文件只保留当前有效结论，调试脉络迁移至 history/2026-08-05_sodium_lifestyle_bp_sim.yaml。"
+  name: sodium_lifestyle_bp
+  lm_format_version: "1.0"
+  version: "1.0.0"
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: |
+      血压升高是钠摄入本身驱动的，还是摄入减去运动出汗排泄后的净盈余驱动的，这一问题需要联合两条互不重叠的独立测量文献才能回答：
+      - INTERSALT跨人群钠排泄与血压关系的证据，只报告横断面人群间钠排泄量与血压水平的相关性，不涉及运动出汗对钠平衡的动态代偿。
+      - 运动生理学中汗液产生量与汗液电解质浓度的证据，只描述运动强度与出汗量、汗液钠浓度本身的关系，不涉及血压结局。
+      每篇来源文献具体贡献了什么机制或数据，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - 净钠盈余动力学：每日膳食钠摄入脉冲累加，运动出汗排钠脉冲扣减，按一阶衰减速率弛豫为持久状态（Armstrong et al. 2007；Shirreffs & Maughan 1997）
+      - 收缩压一阶弛豫动力学：SBP 向由净钠盈余驱动的目标值趋近，斜率系数来自 INTERSALT 跨人群钠排泄与血压关系（INTERSALT 1988；He & MacGregor 2002）
+      - 累计运动负担的时间积分，代理运动的时间与体能成本
+      每日钠摄入量和每日运动量这两个决策变量共同驱动净钠盈余进而驱动SBP轨迹：加大运动量通过出汗排钠降低SBP，但同时直接推高累计运动负担，形成血压达标与运动时间成本之间的真实权衡。
+    result: |
+      本文件携带完整物理机制，即 variables/equations，与对比仿真方案 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 两个单目标加一个联合优化场景见同目录：`sodium_lifestyle_bp_opt_sbp.yaml`，仅最小化SBP；`sodium_lifestyle_bp_opt_exercise.yaml`，仅最小化累计运动负担；`sodium_lifestyle_bp_opt_joint.yaml`，联合 sbp+exercise_burden。三者并列对比才能体现血压达标与运动时间成本两个目标之间真实存在的张力。
+      - 古代方案，即700 mg/天钠摄入加全天重体力劳动，与现代重体力劳动者方案，即4000 mg/天钠摄入加同等劳动，钠盈余均接近零，SBP 维持在约100 mmHg。
+      - 现代久坐方案，即4000 mg/天钠摄入加久坐生活，SBP 升至约121 mmHg，约第13个月超过120。
+      - 联合优化确定，维持 SBP 不超过120 mmHg的最低运动量约为每天4 MET-h。
+    limitations: |
+      - 不含肾脏钠调节机制细节，如 RAAS、ANP，以 INTERSALT 经验系数整体替代。
+      - 汗液钠浓度固定，未建模训练适应导致的浓度下降，约20%到30%。
+      - 不含年龄相关血管硬化等协变量。
+  ratings:
+    importance: 0.5 - 全球高血压负担最重，但本文件尚无论文归属，独立展示模型定位
+    variable: 0.75 - INTERSALT 52人群数据、Armstrong/Shirreffs&Maughan出汗生理学实测支撑，k_na_clearance为唯一TODO:SOURCE标定选择
+    equation: 0.75 - 钠盈余/SBP均为标准一阶弛豫结构，系数锚定INTERSALT斜率与He&MacGregor时间常数，非独立复现命名模型
+    simulation: 0.75 - 两处真实bug(单位换算/脉冲重复乘step)修复后，轨迹与模型自身文献锚定的预期量级(现代久坐13月内破120)吻合
+    optimization: 0.75 - SBP与运动负担单目标解方案差异显著，联合前沿给出具体权衡点(每日约4 MET-h达标)，机制证据需跨INTERSALT/Armstrong拼接
+    innovation: 1.0 - 汗液代偿机制显式建模+进化错配假说动力学化，reviewer难找直接先例
+    confidence: 0.25 - sim/opt已跑通(验证性预算)，输出与模型自身文献锚定预期吻合，但未与独立外部数据比对
+  tags: [sodium, hypertension, exercise, evolutionary_mismatch, INTERSALT, sweat]
+
+variables:
+  sbp:
+    type: state
+    value: 100.0
+    unit: mmHg
+    bounds: [80, 200]
+    description: "收缩压初始值 100 mmHg，对应 INTERSALT Yanomami 人群基线（钠摄入 ~20 mg/天，无年龄相关升高）"
+    reference: "INTERSALT (1988) BMJ 297:319-328 — Yanomami population"
+    locator: "TODO:LOCATE"
+
+  exercise_burden:
+    type: state
+    value: 0.0
+    unit: MET·hour
+    bounds: [0, 100000]
+    description: "累计运动负担（active_met_hours 的时间积分），代理运动时间与体能成本"
+    reference: "Life Matters Framework derived metric"
+
+  lm_score:
+    type: state
+    value: 0.0
+    unit: day
+    description: "健康时长：SBP ≤ 120 mmHg（AHA 2017 正常值上限）的累计天数"
+    reference: "Life Matters Framework core metric"
+
+  sodium_intake:
+    type: input
+    value: 0.0
+    unit: mg
+    bounds: [0, 10000]
+    description: "每日膳食钠摄入事件量（每天触发一次，代表全天饮食摄入总量）"
+    io_role: input
+
+  active_met_hours:
+    type: input
+    value: 0.0
+    unit: MET·h
+    bounds: [0, 40]
+    description: "每次运动事件量（静息以上 MET × 活动小时数；古代重劳动 ≈ (4-1)×8=24，久坐 ≈ 1）"
+    io_role: input
+
+  sweat_rate_slope:
+    type: parameter
+    value: 0.175
+    unit: "L per MET·hour"
+    description: "每 MET-hour（静息以上）的产汗量，来自运动生理学实验室标准值"
+    reference: "Armstrong LE et al. (2007) J Athl Train 42(3):333-340"
+    locator: "TODO:LOCATE"
+
+  sweat_sodium_conc:
+    type: parameter
+    value: 1150.0
+    unit: mg/L
+    description: "汗液钠浓度 50 mmol/L × 23 mg/mmol = 1150 mg/L，全身汗液采集实测值"
+    reference: "Shirreffs SM & Maughan RJ (1997) J Physiol 505(Pt 1):225-234"
+    locator: "TODO:LOCATE"
+
+  sbp_baseline:
+    type: parameter
+    value: 100.0
+    unit: mmHg
+    description: "零钠盈余条件下的 SBP 基线（Yanomami 人群，近乎零钠饮食 + 全天重劳动）"
+    reference: "INTERSALT (1988) BMJ 297:319-328"
+    locator: "TODO:LOCATE"
+
+  k_pressure:
+    type: parameter
+    value: normal(0.006, 0.002)
+    unit: "mmHg per mg"
+    description: >
+      钠日盈余对 SBP 长期影响系数。
+      推导：INTERSALT 52 人群，钠排泄范围 0–250 mmol/day（0–5750 mg/day），
+      对应 SBP 跨度约 30 mmHg；斜率 = 30/5000 = 0.006 mmHg/(mg/day)。
+      σ=0.002 反映个体盐敏感性差异（Weinberger 1996 报告约 50% 人群为盐敏感型）；
+      MC 模式每 run 采样一次。
+    reference: "INTERSALT (1988) BMJ 297:319-328; Weinberger MH (1996) Hypertension 27(3):481-490"
+    locator: "TODO:LOCATE"
+
+  tau_bp:
+    type: parameter
+    value: 4308.488877260226
+    unit: hour
+    description: >
+      SBP 对持续钠盈余变化的适应时间常数（约 6 个月），来自减盐干预纵向 BP 响应数据。
+      2026-08-12 修复：此前值180标注unit:day，但bp_dynamics的step_unit是hour，
+      "(target-sbp)/tau_bp*step"是自指数弛豫项（ADR 0121 类型B，系数=1/tau_bp乘以
+      状态与目标之差），换算须用开根公式而非线性乘24：k_day=1/180≈0.005556，
+      k_hour=1-(1-k_day)^(1/24)≈0.00023210，tau_hours=1/k_hour≈4308.49
+      （线性近似180×24=4320，与精确解相差约0.27%，本次采用精确解）。
+    reference: "He FJ & MacGregor GA (2002) J Hum Hypertens 16(11):761-770"
+    locator: "TODO:LOCATE"
+
+  net_sodium_balance:
+    type: state
+    value: 0.0
+    unit: mg
+    bounds: [-50000, 50000]
+    description: >
+      净钠盈余的平滑状态（一阶衰减）。2026-06-22新增：原bp_dynamics在同一时刻比较瞬时
+      sodium_intake（12:00脉冲）与依赖瞬时active_met_hours（08:00脉冲）的汗液排泄量，
+      二者从不在同一小时同时非零，出汗代偿机制实质上从未生效——--sim验证显示
+      modern_sedentary方案SBP全程稳定在~100mmHg，未如文献预期升至~123。改为钠摄入脉冲累加、
+      运动出汗脉冲扣减进同一持久状态，按衰减速率常数弛豫，使两个不同时刻触发的脉冲能在
+      持久状态层面正确抵消，平滑后的稳态时间平均值代表"当前每日净盈余速率"（mg/day量级），
+      与k_pressure原有标定（mmHg per mg/day）的语义保持一致——而非代表体内钠的真实累积总量。
+    reference: "k_na_clearance 标定说明见该参数"
+
+  k_na_clearance:
+    type: parameter
+    value: 0.04167
+    unit: 1/hour
+    description: >
+      net_sodium_balance的衰减速率常数。标定方式：钠摄入和运动出汗均为按日周期触发的脉冲
+      （周期T=24h），要让该状态的稳态时间平均值近似等于"当日净盈余"（而不是因衰减过慢逐日
+      累积放大，或因衰减过快被洗掉），需k×T≈1，即k=1/24h（半衰期≈16.6h）。这是一个标定
+      选择，使k_pressure原有"mmHg per (mg/day)"系数的标定语义在改用平滑状态后保持不变，
+      不是来自某篇具体肾脏排钠动力学文献的精确半衰期测量值（TODO:SOURCE 若有更直接的
+      日内钠平衡时间常数文献可替换此标定方式）。
+    reference: "TODO:SOURCE 标定选择，非直接文献测量值，见description"
+
+equations:
+  sodium_balance_dynamics:
+    description: >
+      净钠盈余累积：钠摄入脉冲累加，运动出汗脉冲扣减，按肾脏排钠速率衰减，修复原"瞬时摄入-瞬时
+      出汗"因两脉冲分别在12:00/08:00触发、从不同时非零而从未生效的代偿机制。2026-08-12 修复：
+      此前写法把sodium_intake、sweat_rate_slope*active_met_hours*sweat_sodium_conc这两个脉冲项
+      和k_na_clearance*net_sodium_balance衰减项放进同一括号一起乘了step——两个脉冲项均由
+      regimen单次投放，数值上已经是当步该给/该扣的量，不该再乘step，只有真正的连续衰减项
+      才该乘step。判断依据见docs/authoring/variables_and_equations.md"方程步长规则"一节。
+    step_unit: hour
+    priority: 6
+    dynamics:
+      net_sodium_balance: >
+        net_sodium_balance
+        + sodium_intake - sweat_rate_slope * active_met_hours * sweat_sodium_conc
+        - k_na_clearance * net_sodium_balance * step
+    reference: "Armstrong LE et al. (2007) J Athl Train 42(3):333-340; Shirreffs SM & Maughan RJ (1997) J Physiol 505(Pt 1):225-234"
+    locator: "TODO:LOCATE"
+
+  bp_dynamics:
+    description: >
+      SBP 以一阶时滞趋向目标值。目标 = 基线 + k × max(0, net_sodium_balance)。
+      2026-06-22：改读net_sodium_balance（衰减状态）而非瞬时sodium_intake/active_met_hours
+      （理由见net_sodium_balance变量描述）。
+    step_unit: hour
+    priority: 5
+    dynamics:
+      sbp: >
+        sbp + (sbp_baseline + k_pressure * max(0, net_sodium_balance) - sbp) / tau_bp * step
+    reference: "INTERSALT (1988); He & MacGregor (2002)"
+    locator: "TODO:LOCATE"
+
+  burden_accumulation:
+    description: "累计运动负担：每日 active_met_hours 的积分"
+    priority: 3
+    dynamics:
+      exercise_burden: "exercise_burden + active_met_hours"
+    reference: "Life Matters Framework derived metric"
+
+  lm_score_update:
+    description: "累加健康时长（可恢复）：SBP ≤ 120 mmHg（step_unit 2026-06-22从hour改为day，原写法把lm_score放大24倍，详见metadata.todo）"
+    step_unit: day
+    priority: 90
+    dynamics:
+      lm_score: "lm_score + step if sbp <= 120 else lm_score"
+    reference: "Life Matters Framework core metric; Whelton PK et al. (2018)"
+    locator: "TODO:LOCATE"
+
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2028-12-31"
+  output_variables:
+    - sbp
+    - lm_score
+    - exercise_burden
+    - sodium_intake
+    - active_met_hours
+    - net_sodium_balance
+  plans:
+    - id: "ancient"
+      label: "古代：低钠饮食（700 mg/天）× 全天重体力劳动（24 MET-h/天）"
+      regimens:
+        - variable: sodium_intake
+          time_start: "12:00"
+          value: 700
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "古代饮食钠摄入（天然食物，Eaton 1985）"
+        - variable: active_met_hours
+          time_start: "08:00"
+          value: 24
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "全天重体力劳动（(4-1) MET × 8h = 24 MET-h）"
+
+    - id: "modern_heavy"
+      label: "现代重体力：高钠饮食（4000 mg/天）× 工作日重劳动（24 MET-h）+ 周末轻活动"
+      regimens:
+        - variable: sodium_intake
+          time_start: "12:00"
+          value: 4000
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "现代饮食钠摄入（WHO 全球均值）"
+        - variable: active_met_hours
+          time_start: "08:00"
+          value: 24
+          days: [Mon, Tue, Wed, Thu, Fri]
+          label: "工作日重体力劳动（建筑、农业等）"
+        - variable: active_met_hours
+          time_start: "08:00"
+          value: 2
+          days: [Sat, Sun]
+          label: "周末轻度活动（约 1h 散步）"
+
+    - id: "modern_sedentary"
+      label: "现代久坐：高钠饮食（4000 mg/天）× 久坐生活（1 MET-h/天）"
+      regimens:
+        - variable: sodium_intake
+          time_start: "12:00"
+          value: 4000
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "现代饮食钠摄入"
+        - variable: active_met_hours
+          time_start: "08:00"
+          value: 1
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "久坐生活（约 30min 慢走，(3-1)MET×0.5h = 1 MET-h）"
+
+    - id: "sbp_optimized"
+      label: "SBP单目标优化方案（仅最小化SBP，2026-07-10回填 sodium_lifestyle_bp_opt_sbp.yaml 真实搜索结果）"
+      regimens:
+        - variable: sodium_intake
+          time_start: "12:00"
+          value: 4000
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "现代饮食钠摄入"
+        - variable: active_met_hours
+          time_start: "08:00"
+          value: 23.824897
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "SBP单目标最优：每日23.82 MET-h（推向最大运动量，全周7天）"
+
+    - id: "exercise_optimized"
+      label: "运动负担单目标优化方案（仅最小化exercise_burden，2026-07-10回填 sodium_lifestyle_bp_opt_exercise.yaml 真实搜索结果）"
+      regimens:
+        - variable: sodium_intake
+          time_start: "12:00"
+          value: 4000
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "现代饮食钠摄入"
+        - variable: active_met_hours
+          time_start: "08:00"
+          value: 4.997566
+          days: [Mon, Tue, Thu, Fri, Sun]
+          label: "运动负担单目标最优：每次约5.0 MET-h，每周5天（Mon/Tue/Thu/Fri/Sun）"
+
+    - id: "joint_optimized"
+      label: "K×4联合优化方案（高钠饮食4000mg/天 + 每次约4.21 MET-h运动 × 每周6天）——2026-07-07 opt_joint.yaml recommended解回填，替代此前建立在已修复瞬时脉冲bug之上的人工估算示例"
+      regimens:
+        - variable: sodium_intake
+          time_start: "12:00"
+          value: 4000
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          label: "现代饮食钠摄入"
+        - variable: active_met_hours
+          time_start: "08:00"
+          value: 4.207237
+          days: [Mon, Tue, Wed, Fri, Sat, Sun]
+          label: "联合优化最优：每次4.21 MET-h，每周6天（不含Thu）"
+  mc:
+    runs: 5
+    seed: 19
+
+references:
+  - citation: "INTERSALT Cooperative Research Group (1988) Intersalt: an international study of electrolyte excretion and blood pressure. BMJ 297:319-328"
+    description: "跨人群钠排泄与血压关系的核心数据来源，sbp初始值、sbp_baseline与k_pressure斜率系数的标定依据。"
+  - citation: "Eaton SB & Konner M (1985) Paleolithic nutrition. N Engl J Med 312(5):283-289"
+    description: "古人类低钠饮食摄入量的背景来源，simulation.plans古代方案700 mg/天钠摄入设定的依据。"
+  - citation: "Shirreffs SM & Maughan RJ (1997) Whole body sweat collection in humans. J Physiol 505(Pt 1):225-234"
+    description: "全身汗液采集实测的汗液钠浓度数据来源，sweat_sodium_conc的标定依据。"
+  - citation: "Armstrong LE et al. (2007) Sweat rate and fluid turnover during exercise. J Athl Train 42(3):333-340"
+    description: "运动生理学实验室标准产汗量数据来源，sweat_rate_slope的标定依据。"
+  - citation: "He FJ & MacGregor GA (2002) Effect of modest salt reduction on blood pressure. J Hum Hypertens 16(11):761-770"
+    description: "减盐干预纵向血压响应数据来源，tau_bp适应时间常数的标定依据。"
+  - citation: "Weinberger MH (1996) Hypertension 27(3):481-490"
+    description: "约50%人群为盐敏感型的报告来源，k_pressure标准差反映个体盐敏感性差异的标定依据。"
+  - citation: "WHO (2023) Guideline: sodium intake for adults and children. Geneva"
+    description: "现代饮食钠摄入全球均值的指南来源，simulation.plans现代方案4000 mg/天钠摄入设定的依据。"
+  - citation: "Whelton PK et al. (2018) 2017 ACC/AHA hypertension guideline. J Am Coll Cardiol 71(19):e127-e248"
+    description: "lm_score健康时长阈值SBP不超过120 mmHg的指南来源。"

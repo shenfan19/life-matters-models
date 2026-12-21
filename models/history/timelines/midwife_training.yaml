@@ -1,0 +1,94 @@
+metadata:
+  name: midwife_training
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of institution against childbirth: dated arrivals by region, years 100 to 1900.'
+    origin: France, 1759. Angelique du Coudray taught midwifery courses with a birthing mannequin; a royal brevet of 1767 sent her across France.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: institution
+    target: childbirth
+    origin_reference: midwife_training_4
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  midwife_training_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far institution against childbirth has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  midwife_training_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  midwife_training_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      midwife_training_stage: '0'
+      midwife_training_reach: '0'
+  midwife_training_france_within_common_reach:
+    description: 'France: within common reach, years 1759 to 1783, taken from 1759. Village midwives trained in her courses in many provinces. Evidence estimate.'
+    condition: (in_box(lonlat, [[-5, 8.2], [42.3, 51.1]])) and year >= 1759
+    priority: 10
+    reference: midwife_training_1
+    dynamics:
+      midwife_training_stage: max(midwife_training_stage, 3)
+  midwife_training_sweden_within_common_reach:
+    description: 'Sweden: within common reach, years 1750 to 1900, taken from 1750. Trained, licensed parish midwives spread through the countryside; antiseptic midwifery from the 1880s. Evidence estimate.'
+    condition: (in_box(lonlat, [[11, 24.2], [55.3, 69.1]])) and year >= 1750
+    priority: 10
+    reference: midwife_training_2
+    dynamics:
+      midwife_training_stage: max(midwife_training_stage, 3)
+  midwife_training_north_america_united_states_illinois_within_common_reach:
+    description: 'North America, United States, Illinois: within common reach, years 1877, taken from 1877. The Illinois Medical Practice Act regulated midwives; Minnesota 1891, New Jersey 1892, Connecticut 1893, Louisiana 1894, Ohio 1896, Indiana 1897 and Wyoming 1899 passed midwifery laws. Evidence historical.'
+    condition: (in_box(lonlat, [[-91.5, -87.5], [37, 42.5]])) and year >= 1877
+    priority: 10
+    reference: midwife_training_3
+    dynamics:
+      midwife_training_stage: max(midwife_training_stage, 3)
+  midwife_training_reach_france:
+    description: 'France, from 1760: village households served by a trained midwife.'
+    condition: (in_box(lonlat, [[-5, 8.2], [42.3, 51.1]])) and year >= 1760
+    priority: 10
+    dynamics:
+      midwife_training_reach: '1'
+  midwife_training_reach_sweden:
+    description: 'Sweden, from 1750: rural households with a parish midwife.'
+    condition: (in_box(lonlat, [[11, 24.2], [55.3, 69.1]])) and year >= 1750
+    priority: 10
+    dynamics:
+      midwife_training_reach: '1'
+references:
+- id: midwife_training_1
+  citation: Gelbart N.R. 1998, The King's Midwife, University of California Press, to_check
+- id: midwife_training_2
+  citation: 'Hogberg U. 2004, The decline in maternal mortality in Sweden: the role of community midwifery, American Journal of Public Health 94(8), 1312-1320, to_check'
+- id: midwife_training_3
+  citation: 'Noghanibehambari H. and Fletcher J. 2023, Long-term health benefits of occupational licensing: evidence from midwifery laws, Journal of Health Economics 92, 102807, read, citing Rude 1923 and Goebel 1994'
+- id: midwife_training_4
+  citation: 'Gelbart N.R. 1998, The King''s Midwife: A History and Mystery of Madame du Coudray, University of California Press, to_check'

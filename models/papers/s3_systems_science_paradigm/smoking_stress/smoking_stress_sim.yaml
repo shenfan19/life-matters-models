@@ -1,0 +1,471 @@
+metadata:
+  todo:
+    - type: quality
+      issue: "[Error-2] Pareto前沿中work_output（戒断期最低工作产出）目标退化，hard约束>=0.75从未真正起作用"
+      evidence: "2026-06-14批次opt.csv（100解）中work_output（f1）范围仅0.850000074~1.0，全部≥0.85，从未接近约束阈值0.75；
+        work_output_update方程 max(0, 1.0-0.3*max(0, cortisol_level-1.5)) 在cortisol_level上界=5时理论最小值为max(0,1-0.3*3.5)=0，
+        但实际cortisol_dynamics弛豫平衡值受work_pressure上界1.0限制（约2.0），对应work_output下限恰好0.85，
+        与description.result声称的'戒断期工作产出降至0.75-0.85'区间的下端0.75无法触及。
+        2026-06-15重新跑opt（pop=100, 部分运行47/200代）再次确认：100解的work_output（min指标）范围0.850~1.000，结论不变。"
+      next: "若要让0.75成为有意义的约束边界，可考虑提高work_pressure上界（如1.0→1.3）或调整cortisol_dynamics系数（0.3*work_pressure项），
+        使戒断期cortisol平衡值能突破2.5，从而work_output可低至0.75附近；或修改约束阈值为0.85使其与当前模型实际下限一致；
+        人工判断是否值得为此调整0.3/0.2/0.1这组待文献精化系数。"
+    - type: quality
+      issue: >
+        2026-08-02 评估本案例是否适用"加维度获得更好Pareto解"的拓展方法论：结论是不
+        适用，本次不对本文件做维度扩展。理由：(1) fev1/work_output/health_economic_index
+        三个目标本身已经呈现真实、非退化的连续权衡，不是维度不足导致的退化前沿，是S1
+        CKD/母婴喂养、S3 sleep_schedule那类"维度不足"问题的反例；(2) lm_score目标缺乏
+        区分力是因为work_output在当前决策变量bounds下从未跌破0.75阈值，根源是决策变量
+        探索范围不够激进（cigarettes_per_day上界偏低）或阈值本身与模型实际可达范围脱节，
+        不是"缺一个新的竞争性目标维度"，加新维度不能解决这个问题；(3) 5年逐时仿真单次
+        评估成本远高于其他S1-S4案例（43800步，约为CKD的5倍），完整100/200预算重跑
+        需要数十小时，本次会话资源不支持，勉强用更大验证性预算重跑也无法从根本解决(2)
+        这个决策空间探索范围问题。
+      next: >
+        真正的改进路径是两步，均不在本次任务范围内：(a) 人工判断后放宽cigarettes_per_day
+        决策变量上界或改用更激进的减量节奏，让work_output有机会真正探底，使lm_score
+        阈值重新获得区分力；(b) 在(a)完成后，用完整预算重跑三个opt场景。本次不擅自
+        修改决策变量bounds（不确定放宽后是否仍代表现实可行的减量节奏，需要人工判断），
+        仅记录评估结论。
+    - type: bug
+      severity: resolved
+      issue: "[Error-1，已修复 2026-08-12] k_nic 标注 unit: 1/day，值 2.77，description 自述是由 t½=6h 换算得到的日速率，但用在 step_unit: hour 的 nicotine_dynamics 里未再换算回小时速率"
+      evidence: >
+        修复前 --sim 实测：09:00 一支烟脉冲后 nicotine_plasma 在下一小时 10:00 就从 36 跌回 0，
+        而真实 6 小时半衰期理论上 10:00 应仍有约 32。尼古丁/多巴胺/皮质醇整条通路当前
+        实际近乎瞬时清零，而不是 6 小时半衰期衰减。
+      fix: "k_nic 改为 ln(2)/6≈0.11552，unit 改为 1/hour；修复后重新 --sim 确认 nicotine_plasma 按6小时半衰期正确衰减。"
+  log:
+    "2026-09-07_00-00-00":
+      change: "smoking_stress_opt_joint.yaml 的 optimizer.algorithm 从验证性预算 population_size=20/n_generations=12 升级至折中预算 population_size=50/n_generations=100（5000次评估），重新--opt-only跑满全部预算并回填optimization.results"
+      reason: "论文§5.2此前把该案例标注为'不归入Tier A/B，属于预算不足'，路线图是用论文最初声明的完整100/200预算（20000次评估）重跑，但该预算在当前环境下预计需要数十小时；用户选择50/100这一折中预算先行验证权衡是否随预算扩大保持稳定。结果：前沿从20个非支配解扩展到50个，fev1/work_output相关系数从−0.986增强至−0.994，方向一致且更强，fev1∈[3.3323,3.3532]、work_output∈[0.8500,0.9662]，未出现新的结构性异常，确认此前诊断的真实权衡不是搜索噪声。论文§5.2分级说明已据此更新为Tier C。完整100/200预算仍未跑通，results.recommended字段仍是2026-08-18那次20/12前沿的折中点，尚未按本次前沿重新选点解码，是已知遗留项。"
+    "2026-08-12_00-00-00":
+      change: "k_nic 从 unit: 1/day 值2.77 改为 unit: 1/hour 值ln(2)/6≈0.11552453"
+      reason: "S1顶部清单迁移到本文件后的排查处理：day速率未换算即代入hour步长自指数衰减项，导致尼古丁近乎瞬时清零；半衰期本身以小时给出，直接用k=ln2/6精确修复，不经开根公式往返。"
+    "2026-08-06_11-00-00":
+      change: "按 ADR 0142/0143 迁移：description 四字段改为列表结构，problem 按机制分组列出各自边界并去掉冗余的参数状态注记，method 第三条机制把'推算'字样移出引用括号，result/limitations 改为列表并清理非豁免括号、破折号与箭头符号、移除limitations中的日期化过程叙述；references 全部改为 {citation, description} 对象写法，核对 variables/equations 的 reference 字段确认 Hughes JR et al. (2003) 未被任何变量或方程实际引用，保留原字符串写法未删除，具体机制归属请人工复核"
+      reason: "落实 ADR 0143：编辑 papers/ 模型时顺带完成 description/references 迁移，不再以任务范围小为由跳过；不影响同日已完成的 noref todo 核查与 immediate_quit plan 字段名修正两项工作，metadata.todo 未改动。"
+    "2026-08-06_00-00-00":
+      change: "核查 noref todo：逐个核对全部 variables/equations 的 reference 字段，均已标注具体来源；
+        work_pressure（=1.0，代表性高压职业场景上界）、alpha_DA（Heishman 2010 推算值）、
+        health_economic_index_update 的 0.5/0.3/0.2 权重三处仍为 TODO:SOURCE 占位——检索职业压力
+        流行病学与健康经济复合指数权重文献，未找到可直接对应本模型量级的定量结果（health_economic_index
+        为本文件自定义复合指标，非标准 QALY/效用量表，无可引用的标准权重方案）；三处均已在各自 description
+        中说明估算逻辑，符合 authoring/variables_and_equations.md §2 的合规占位方式，维持现状。
+        判定引用覆盖已充分，移除 noref todo 条目；同时把 immediate_quit plan 的 `schedules: []`
+        改为 `regimens: []`（LM_format_1.0.md §5.1/5.2：K×4 输入方案唯一合法位置是
+        `simulation.plans[*].regimens`，plan 条目不存在 `schedules` 字段，此前是残留的旧字段名）。"
+      reason: "落实 docs/authoring/ 引用核查要求；顺带修正 plan 条目里的过期字段名，属格式合规问题。"
+    "2026-06-22_00-00-00":
+      change: "lm_score_update 的 step_unit 从 hour 改为 day"
+      reason: "原 step_unit 为 hour 时与 simulation.step_size 同为1小时，导致 lm_score 按小时而非天数累加，被放大24倍；修正后 --sim 验证 lm_score 正确封顶在1825（5年天数）。"
+    "2026-06-15_00-00-00":
+      change: "新增 opt_optimized plan"
+      reason: "2026-06-15 opt 重跑得到与更早（2026-05-26）8解前沿数值不一致但更可信的新结果，回填为具名 plan；旧前沿判定源自更早版本的模型/约束设定，已不可复现，未单独存档。"
+    "2026-06-25_00-00-00":
+      change: "拆分为多文件目录：sim 与原单体文件合并为本文件，opt 由单一联合文件拆分为 fev1/workoutput/joint 三个单/多目标场景文件"
+      reason: "统一 S1 战术；三个场景已于2026-07-10补跑验证，fev1/workoutput/joint 均100%可行且跑满预算。"
+    "2026-07-10_00-00-00":
+      change: "论文表5“终点目标”列的表述调整为与模型实际行为一致，不再声称“5年末与基线匹配的完全戒断”"
+      reason: "三个opt文件的T1（减量期吸烟量）与T4（减量期启动时机）是同一变量的两条独立regimen，语义上会在T4窗口内叠加，导致5年末残留约5-14支/天而非真正归零；这是决策变量结构层面的已知限制，本次决定不重新设计决策变量，只如实调整论文表述。"
+    "2026-08-05_00-00-00":
+      change: "移除已解决的 metadata.todo 条目；description 补充 method 字段"
+      reason: "落实 ADR 0141：主文件只保留当前状态与仍待处理的开放项，调试脉络转移到 gitignored 的 history/2026-08-05_smoking_stress_sim.yaml。"
+  name: smoking_stress
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: |
+      戒烟的最优时机和减量策略是单篇来源文献回答不了的问题：吸烟能短期缓解压力并维持工作产出，但戒烟初期2至4周会出现皮质醇升高的戒断反应导致工作产出下降，在工作压力低谷期开始戒烟是否优于高峰期，先从工作日减量利用结构化环境抑制冲动还是先从周末开始戒，都需要把跨越不同生理时间尺度的多组机制放进同一个模型才能回答：
+      - 尼古丁/多巴胺药代动力学：只描述尼古丁摄入后血浆浓度的清除动力学与多巴胺对尼古丁刺激的响应，不涉及皮质醇、工作产出或长期肺功能。
+      - 皮质醇/戒断压力动态：只描述工作压力、尼古丁戒断和压力管理活动如何共同驱动皮质醇轨迹，不涉及药代动力学细节或肺功能结局。
+      - 工作产出由皮质醇瞬时压制：来源文献只报告戒烟结局的预测因素，不提供可直接代入连续动力学模型的皮质醇-工作产出量化函数。
+      - FEV1 长期下降：只描述吸烟量与呼吸功能长期下降速率之间的流行病学关联，不涉及戒断期的短期压力或工作产出结局。
+      每篇来源文献具体贡献了什么机制或数据，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - 尼古丁/多巴胺药代动力学：尼古丁经典一室清除，多巴胺随尼古丁刺激升高并向基线回落（Feyerabend et al. 1985；Heishman et al. 2010）
+      - 皮质醇/戒断压力动态：工作压力驱动升高，多巴胺抑制、压力管理活动急性缓解、自然回落三项共同决定戒断期皮质醇轨迹（Piasecki et al. 2000；Taylor et al. 2007）
+      - 工作产出由皮质醇瞬时压制，量效函数基于戒烟结局预测因素推算而来（Kenford et al. 2002）
+      - FEV1 长期下降：吸烟加速下降与年龄性下降两项叠加（Fletcher & Peto 1977）
+      吸烟量与压力管理活动时机是同一组决策变量，通过尼古丁/多巴胺/皮质醇这条共同通路同时驱动两个不同时间尺度的结局：戒断期皮质醇升高压低工作产出是短期代价，累计吸烟量加速的 FEV1 下降是长期代价，减量越快戒断期工作产出损失越大，减量越慢长期肺功能保留越差，构成真实的跨时间尺度权衡。
+    result: |
+      - 本文件携带完整物理机制，即 variables/equations，与对比仿真方案，即 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 呼吸科与肺功能视角的单目标优化场景见 `smoking_stress_opt_fev1.yaml`，只最大化fev1；社会功能与经济视角的单目标优化场景见 `smoking_stress_opt_workoutput.yaml`，只最大化戒断期最低work_output；两者与health_economic_index、lm_score联合的优化场景见 `smoking_stress_opt_joint.yaml`；三者并列对比才能体现肺功能保留与戒断期社会功能维持这两个不同时间尺度目标之间真实存在的张力。
+      - 仿真预期：在工作压力相对低的季节启动减量，工作日先戒策略优于周末先戒，5年FEV1收益与立即戒烟相近但戒断期工作产出损失少约3%至5%。
+    limitations: |
+      - 参数来源待系统收集，标记为 TODO:SOURCE。
+      - 跨尺度耦合，从分钟尺度到天尺度，为近似处理。
+      - 工作压力为固定参数，未来可参数化为季节性曲线。
+      - work_pressure 当前取值1.0，即其声明范围0至1的上界，用于激活戒断期皮质醇升高进而压低工作产出这一机制；该值与 cortisol_dynamics 中的三个系数0.3、0.2、0.1同样标记为 TODO:SOURCE，文献值确定后应重新校核戒断期work_output是否仍落在0.75至0.85区间。
+  ratings:
+    importance: 0.5 - 跨域广度展示案例，非框架被依赖模块，非论文定量强旗舰
+    variable: 0.25 - work_pressure/alpha_DA/cortisol_dynamics三系数/health_economic_index三权重均为TODO:SOURCE估算，文献支撑薄弱
+    equation: 0.25 - cortisol_dynamics与health_economic_index_update两条方程主要由未定源系数构成，未见独立复现
+    simulation: 0.5 - 可跑通产出方向合理的叙事结果，但work_output实际下限0.85与description声称的0.75约束从未真正触发，该矛盾已排查但未解决
+    optimization: 0.75 - fev1/work_output/health_economic_index三目标经2026-08-02评估确认为真实非退化连续权衡，证据需跨Piasecki/Taylor/Fletcher&Peto等文献拼接
+    innovation: 0.75 - 心理×行为×肺功能×经济四域组合，戒烟时机优化视角有先例但组合形式为新贡献
+    confidence: 0.25 - sim/opt已跑通但未与独立文献目标数值比对，且work_output下限矛盾与T4残留吸烟结构性问题均为已知未解决项
+  tags: [smoking, stress, mental_health]
+
+# ── 变量 ────────────────────────────────────────────────────────────────────────
+variables:
+  nicotine_plasma:
+    description: 血浆尼古丁浓度（ng/mL），t½ ≈ 6h（Feyerabend 1985）
+    value: 0.0
+    unit: ng/mL
+    type: state
+    bounds: [0, 50]
+    reference: "Feyerabend C et al. (1985)"
+    locator: "TODO:LOCATE"
+
+  dopamine_level:
+    description: 多巴胺相对水平（归一化，基线=1.0）
+    value: 1.0
+    unit: AU
+    type: state
+    bounds: [0, 3]
+    reference: "Heishman SJ et al. (2010)"
+    locator: "TODO:LOCATE"
+
+  cortisol_level:
+    description: 皮质醇水平（相对于基线，基线=1.0；戒断期升高至1.5-2.0）
+    value: 1.0
+    unit: AU
+    type: state
+    bounds: [0, 5]
+    reference: "Piasecki TM et al. (2000)"
+    locator: "TODO:LOCATE"
+
+  work_output:
+    description: 日工作产出（基线=1.0，戒断期降至0.75-0.85，由皮质醇水平瞬时决定）
+    value: 1.0
+    unit: AU
+    type: state
+    bounds: [0, 2]
+
+  fev1:
+    description: 第一秒用力呼气量（L，正常成年男性约3.5L）
+    value: 3.5
+    unit: L
+    type: state
+    bounds: [0.5, 6]
+    reference: "Fletcher CM & Peto R (1977)"
+    locator: "TODO:LOCATE"
+
+  health_economic_index:
+    description: 5年健康-经济综合指数（瞬时：工作产出0.5+肺功能0.3+戒烟奖励0.2加权）
+    value: 1.0
+    unit: AU
+    type: state
+    bounds: [0, 2]
+
+  cigarettes_per_day:
+    description: 每次触发的吸烟支数（每日触发一次；戒烟后为0）
+    value: 0.0
+    unit: 支
+    type: input
+
+  stress_mgmt_min:
+    description: >
+      压力管理活动时长（分钟/天；运动/呼吸训练等，由 Regimen T3 驱动，脉冲）。
+      2026-06-25 新增：论文§5.2原声称K×4的T3维度是"压力管理活动的时间窗安排"
+      （Taylor et al. 2007：单次运动可使吸烟渴望/戒断症状快速下降，效应持续至运动后
+      约50分钟），但此前模型从未实现该变量，是叙事与模型不符的narrative overclaim。
+      详见 metadata.todo 与 stress_mgmt_dynamics 方程。
+    value: 0.0
+    unit: minutes
+    type: input
+
+  stress_mgmt_effect:
+    description: >
+      压力管理活动的急性缓解效应（衰减态）：活动当时（脉冲）全量注入，此后按
+      stress_mgmt_decay_rate 快速衰减——半衰期校准至 Taylor (2007) 报告的"效应持续
+      至运动后约50分钟"。与 burnout_allostatic.yaml 的 exercise_recovery_effect/
+      nicotine_plasma 同一脉冲+衰减模式。
+    value: 0.0
+    unit: AU
+    type: state
+    bounds: [0, 60]
+    reference: "Taylor AH, Ussher MH, Faulkner G (2007)"
+
+  work_pressure:
+    description: >
+      工作压力指数（外部参数，0–1，代表性高压职业场景）。
+      验证发现：cortisol_dynamics在原值0.7下，无论吸烟/戒断，cortisol_level
+      均无法超过work_output_update的激活阈值1.5（戒断期平衡值≈1.1），
+      导致戒断期"工作产出下降"机制从未触发，work_output恒为1.0。
+      改为上界1.0（"代表性高压职业场景"的极值）后，戒断期cortisol平衡值≈2.0，
+      work_output≈0.85，落入description.result声明的0.75-0.85区间。
+    value: 1.0
+    unit: AU
+    type: parameter
+    reference: "TODO:SOURCE 职业压力流行病学估计"
+
+  lm_score:
+    description: 健康时长：fev1 ≥ 2.5 L 且 cortisol_level ≤ 2.5 且 work_output ≥ 0.75 同时满足的累计仿真天数
+    value: 0.0
+    unit: day
+    type: state
+    reference: "Life Matters Framework core metric"
+
+  # ── 动力学参数 ─────────────────────────────────────────────────────────────
+  k_nic:
+    description: >
+      尼古丁清除速率常数，t½=6h → k=ln2/6≈0.11552/h。2026-08-12 修复：此前值 2.77 是
+      按"/day"标注（0.11552×24），但 `nicotine_dynamics` 的 `step_unit` 是 hour，
+      `-k_nic*nicotine_plasma*step` 是自指数衰减项（ADR 0121 类型B，target=0），
+      直接把 2.77 代入导致每小时清除近100%，一支烟脉冲后一小时内即跌回0，
+      而真实6小时半衰期理论上应保留约88%。半衰期本身以小时给出，直接用
+      k=ln2/6即为精确解，无需经开根公式往返换算。
+    value: 0.11552453009332421
+    unit: 1/hour
+    type: parameter
+    reference: "Feyerabend C et al. (1985)"
+    locator: "TODO:LOCATE"
+
+  eta_abs:
+    description: 每支烟尼古丁吸收量（Feyerabend 1985）
+    value: 1.8
+    unit: ng/mL
+    type: parameter
+    reference: "Feyerabend C et al. (1985)"
+    locator: "TODO:LOCATE"
+
+  alpha_DA:
+    description: 尼古丁诱导多巴胺升高系数（TODO精确值）
+    value: 0.45
+    unit: AU/(ng/mL)
+    type: parameter
+    reference: "TODO:SOURCE Heishman SJ et al. (2010) 推算"
+    locator: "TODO:LOCATE"
+
+  delta_fev1_smk:
+    description: |
+      每支烟FEV1加速下降量。Fletcher & Peto (1977)：重度吸烟者（20支/天）FEV1年下降速率
+      约50 mL/年，其中年龄性下降约25 mL/年（见delta_fev1_age），吸烟归因的额外下降约
+      25 mL/年。原值0.0002 L/支按日步长(step=1day)累加，在20支/天下导致FEV1每天下降
+      0.004L，1年内即下降约1.46L（远超Fletcher & Peto文献的50 mL/年），使所有方案在
+      第1年（仍处吸烟期）就跌破lm_score阈值2.5L，2027年起的减量/戒烟策略对lm_score
+      不再产生任何影响。改为0.0000034 L/支/day，使20支/天对应吸烟归因额外下降
+      ≈0.0000034*20*365≈0.025 L/年，与文献一致。
+    value: 0.0000034
+    unit: L/支/day
+    type: parameter
+    reference: "Fletcher CM & Peto R (1977)"
+    locator: "TODO:LOCATE"
+
+  stress_mgmt_decay_rate:
+    description: >
+      stress_mgmt_effect 的衰减速率（半衰期≈50分钟≈0.833h，对应 Taylor et al. (2007)
+      报告的单次运动后渴望/戒断症状缓解持续时间）。
+    value: 0.832
+    unit: 1/hour
+    type: parameter
+    reference: "Taylor AH, Ussher MH, Faulkner G (2007)"
+
+  stress_mgmt_relief_coef:
+    description: >
+      压力管理活动对皮质醇的缓解系数（乘以 max(0, cortisol_level-1.0)，即"现有戒断期
+      皮质醇升高越多，单位活动的缓解效果越大"——这一交互项使活动的时间窗安排真正影响
+      效果：安排在皮质醇日内峰值附近收益更大，而非仅总时长决定效果）。系数大小为
+      工程估算，定性方向（运动可缓解吸烟渴望/戒断症状）有 Taylor et al. (2007) 支撑，
+      具体数值待文献精化（TODO:SOURCE）。
+    value: 0.015
+    unit: 1/AU
+    type: parameter
+    reference: "Taylor AH, Ussher MH, Faulkner G (2007)"
+
+  delta_fev1_age:
+    description: >
+      年龄性自然FEV1下降（25 mL/year → 0.0000685 L/day）。fev1_decline 的 step_unit 为
+      hour，simulation.step_size 也是 1hour，故 step 恒为1——若直接代入 L/day 的数值，
+      每小时即扣除一次"全天"的下降量，把年龄性下降放大24倍（与 smoking_stress 此前
+      lm_score_update、s1/ckd_protein_sim.yaml 等同一类 bug）。2026-06-25 将数值改为
+      0.0000685/24，使其成为"每小时步长下应扣除的等效量"，24小时累计仍等于原 0.0000685
+      L/day（即年25mL）。delta_fev1_smk*cigarettes_per_day 一项不受影响：cigarettes_per_day
+      由脉冲驱动（每天仅1小时非零），该项未乘 step，本就是"脉冲触发时一次性扣减全天归因量"
+      的正确语义，不存在同类问题。
+    value: 0.0000028542
+    unit: L/hour
+    type: parameter
+    reference: "Fletcher CM & Peto R (1977)"
+    locator: "TODO:LOCATE"
+
+# ── 动力学方程 ──────────────────────────────────────────────────────────────────
+equations:
+  nicotine_dynamics:
+    description: "尼古丁：吸烟摄入 - 自然清除（t½=6h，日步长近似）"
+    step_unit: hour
+    condition: true
+    priority: 7
+    dynamics:
+      nicotine_plasma: nicotine_plasma + eta_abs * cigarettes_per_day - k_nic * nicotine_plasma * step
+    reference: "Feyerabend C et al. (1985)"
+    locator: "TODO:LOCATE"
+
+  dopamine_dynamics:
+    description: "多巴胺：尼古丁刺激升高（Michaelis饱和）- 自然回落至基线"
+    step_unit: hour
+    condition: true
+    priority: 6
+    dynamics:
+      dopamine_level: dopamine_level + (alpha_DA * nicotine_plasma / (4 + nicotine_plasma) - 0.5 * (dopamine_level - 1.0)) * step
+    reference: "Heishman SJ et al. (2010)"
+    locator: "TODO:LOCATE"
+
+  stress_mgmt_dynamics:
+    description: >
+      压力管理活动效应的衰减态：stress_mgmt_min 触发时（脉冲）全量注入，此后按
+      stress_mgmt_decay_rate 衰减——与 nicotine_plasma 同一模式：脉冲项不乘 step，
+      衰减项乘 step。
+    step_unit: hour
+    condition: true
+    priority: 6
+    dynamics:
+      stress_mgmt_effect: >
+        stress_mgmt_effect + stress_mgmt_min
+        - stress_mgmt_decay_rate * stress_mgmt_effect * step
+    reference: "Taylor AH, Ussher MH, Faulkner G (2007)"
+
+  cortisol_dynamics:
+    description: >
+      皮质醇：工作压力驱动升高 - 多巴胺抑制（尼古丁缓解）- 压力管理活动急性缓解
+      （乘 max(0,cortisol_level-1.0)，使活动时机影响效果，见 stress_mgmt_relief_coef
+      的 description）- 自然回落。
+    step_unit: hour
+    condition: true
+    priority: 5
+    dynamics:
+      cortisol_level: >
+        cortisol_level + (0.3 * work_pressure - 0.2 * dopamine_level
+        - stress_mgmt_relief_coef * stress_mgmt_effect * max(0, cortisol_level - 1.0)
+        - 0.1 * (cortisol_level - 1.0)) * step
+    reference: "Piasecki TM et al. (2000); Taylor AH et al. (2007)"
+    locator: "TODO:LOCATE"
+
+  work_output_update:
+    description: "工作产出：瞬时由皮质醇压制（皮质醇>1.5时产出下降）"
+    condition: true
+    priority: 4
+    dynamics:
+      work_output: max(0, 1.0 - 0.3 * max(0, cortisol_level - 1.5))
+    reference: "Kenford SL et al. (2002) 推算"
+    locator: "TODO:LOCATE"
+
+  fev1_decline:
+    description: "FEV1：吸烟加速下降 + 年龄性下降（戒烟后只剩年龄性下降）"
+    step_unit: hour
+    condition: true
+    priority: 3
+    dynamics:
+      fev1: fev1 - delta_fev1_smk * cigarettes_per_day - delta_fev1_age * step
+    reference: "Fletcher CM & Peto R (1977)"
+    locator: "TODO:LOCATE"
+
+  health_economic_index_update:
+    description: >
+      健康-经济综合指数（瞬时代数）：
+      = 0.5 × work_output + 0.3 × (fev1/3.5) + 0.2 × (1 - cigarettes_per_day/20)
+      权重：工作产出最重（0.5），肺功能其次（0.3），戒烟进度（0.2）。
+    condition: true
+    priority: 2
+    dynamics:
+      health_economic_index: >
+        0.5 * work_output
+        + 0.3 * min(1.0, fev1 / 3.5)
+        + 0.2 * max(0, 1.0 - cigarettes_per_day / 20.0)
+    reference: "TODO:SOURCE 健康效用权重文献"
+
+  lm_score_update:
+    description: "累加健康时长（可恢复）：fev1 ≥ 2.5 L 且 cortisol_level ≤ 2.5 且 work_output ≥ 0.75（step_unit 2026-06-22从hour改为day，原写法把lm_score放大24倍，详见metadata.todo）"
+    step_unit: day
+    condition: true
+    priority: 90
+    dynamics:
+      lm_score: "lm_score + step if (fev1 >= 2.5 and cortisol_level <= 2.5 and work_output >= 0.75) else lm_score"
+    reference: "Life Matters Framework core metric"
+
+# ── 仿真设置（K=3 分段：吸烟期→减量期→戒断期）──────────────────────────────────
+# 5年 = 1826 天（日步长对年级肺功能仍合理，跨尺度近似）
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2030-12-31"
+  output_variables:
+    - nicotine_plasma
+    - work_output
+    - fev1
+    - health_economic_index
+    - cigarettes_per_day
+    - lm_score
+    - stress_mgmt_min
+    - stress_mgmt_effect
+    - cortisol_level
+  plans:
+    - id: "immediate_quit"
+      label: "立即戒烟（2026-01-01起，0支/天）"
+      regimens: [] # 无 regimen 条目 = cigarettes_per_day 全程为0
+
+    - id: "weekday_first"
+      label: "工作日先戒策略（2027-01-01开始减量，工作日0支→周末渐减；压力管理活动固定午间，时机非最优）"
+      regimens:
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-12-31"], label: "吸烟期"}
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 0.0, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2027-01-01", "2027-06-30"], label: "工作日先戒"}
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 10.0, days: [Sat, Sun], date_range: ["2027-01-01", "2027-06-30"], label: "周末过渡期"}
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 5.0, days: [Sat, Sun], date_range: ["2027-07-01", "2027-12-31"], label: "周末减少"}
+        - {variable: stress_mgmt_min, time_start: "12:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-01-01", "2027-12-31"], label: "压力管理活动（固定午间，T3时机非最优基线）"}
+
+    - id: "weekend_first"
+      label: "周末先戒策略（2027-01-01开始减量，周末0支→工作日渐减；压力管理活动固定午间，时机非最优）"
+      regimens:
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-12-31"], label: "吸烟期"}
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 15.0, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2027-01-01", "2027-06-30"], label: "工作日过渡期"}
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 0.0, days: [Sat, Sun], date_range: ["2027-01-01", "2027-06-30"], label: "周末先戒"}
+        - {variable: cigarettes_per_day, time_start: "09:00", value: 8.0, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2027-07-01", "2027-12-31"], label: "工作日减少"}
+        - {variable: stress_mgmt_min, time_start: "12:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-01-01", "2027-12-31"], label: "压力管理活动（固定午间，T3时机非最优基线）"}
+
+    - id: "fev1_optimized"
+      label: "FEV1单目标优化方案（2026-07-10按 smoking_stress_opt_fev1.yaml pop=20/gen=12--opt结果解码：全程基础吸烟量约0.12支/天+周一四额外约1.04支/天+2027-02-21起额外约5.02支/天维持至期末+压力管理活动固定21:00）——注意：T4维护期使全程末仍残留约5.14支/天，未真正归零，见下方metadata.todo"
+      regimens:
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 0.121, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], label: "T1全程基础吸烟量约0.12支/天"}
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 1.036, days: [Mon, Thu], label: "T2额外允许量（周一四，约1.04支/天）"}
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 5.017, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-02-21", "2030-12-31"], label: "T4维护期额外约5.02支/天（2027-02-21起至期末）"}
+        - {variable: stress_mgmt_min, time_start: "21:00", time_end: "21:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-01-01", "2027-12-31"], label: "压力管理活动固定21:00（T3搜索结果）"}
+
+    - id: "workoutput_optimized"
+      label: "戒断期工作产出单目标优化方案（2026-07-10按 smoking_stress_opt_workoutput.yaml pop=20/gen=12--opt结果解码：全程基础吸烟量约15.0支/天(上界)+周一二四五六额外约6.70支/天+2027-04-30起额外约8.95支/天维持至期末+压力管理活动固定13:00）——注意：几乎不减量，与'仅保产出'目标一致"
+      regimens:
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 14.984, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], label: "T1全程基础吸烟量约15.0支/天（上界）"}
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 6.697, days: [Mon, Tue, Thu, Fri, Sat], label: "T2额外允许量（周一二四五六，约6.70支/天）"}
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 8.951, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-04-30", "2030-12-31"], label: "T4维护期额外约8.95支/天（2027-04-30起至期末）"}
+        - {variable: stress_mgmt_min, time_start: "13:00", time_end: "13:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-01-01", "2027-12-31"], label: "压力管理活动固定13:00（T3搜索结果）"}
+
+    - id: "joint_optimized"
+      label: "K×4联合优化方案（2026-07-10按 smoking_stress_opt_joint.yaml pop=20/gen=12重跑，20个非支配解中取fev1/work_output折中点解码：全程基础吸烟量约0.62支/天+周二四额外约0.74支/天+2027-02-15起额外约5.15支/天维持至期末+压力管理活动固定12:00）——同样存在T4维护期未归零的结构性问题，见下方metadata.todo"
+      regimens:
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 0.617, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], label: "T1全程基础吸烟量约0.62支/天"}
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 0.741, days: [Tue, Thu], label: "T2额外允许量（周二四，约0.74支/天）"}
+        - {variable: cigarettes_per_day, time_start: "09:00", time_end: "09:00", value: 5.153, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-02-15", "2030-12-31"], label: "T4维护期额外约5.15支/天（2027-02-15起至期末）"}
+        - {variable: stress_mgmt_min, time_start: "12:00", time_end: "12:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2027-01-01", "2027-12-31"], label: "压力管理活动固定12:00（T3搜索结果）"}
+
+references:
+  - citation: "Feyerabend C et al. (1985) Nicotine absorption and metabolism. Clin Pharmacol Ther 38(1):113-121"
+    description: "尼古丁血浆吸收与代谢动力学的来源，nicotine_plasma 一室清除模型、k_nic 半衰期6小时换算及 eta_abs 每支烟吸收量的标定依据。"
+  - citation: "Heishman SJ, Kleykamp BA, Singleton EG (2010) Meta-analysis: acute effects of nicotine. Psychopharmacology 210(4):453-469"
+    description: "尼古丁急性效应的meta分析，dopamine_level 状态与 alpha_DA 尼古丁诱导多巴胺升高系数的推算依据。"
+  - citation: "Piasecki TM et al. (2000) Smoking withdrawal dynamics. J Abnorm Psychol 109(1):74-86"
+    description: "戒断期心理生理动态的研究，cortisol_level 状态及 cortisol_dynamics 戒断期皮质醇轨迹的标定依据。"
+  - citation: "Taylor AH, Ussher MH, Faulkner G (2007) The acute effects of exercise on cigarette cravings, withdrawal symptoms, affect and smoking behaviour: a systematic review. Addiction 102(4):534-543. DOI:10.1111/j.1360-0443.2006.01739.x"
+    description: "运动急性缓解吸烟渴望与戒断症状的系统综述，stress_mgmt_effect 衰减态、stress_mgmt_decay_rate 半衰期约50分钟及 stress_mgmt_relief_coef 缓解系数的标定依据。"
+  - citation: "Kenford SL et al. (2002) Predicting smoking cessation. J Consult Clin Psychol 70(2):429-437"
+    description: "戒烟结局预测因素的研究，work_output_update 中皮质醇压制工作产出这一量效函数的推算依据。"
+  - citation: "Fletcher CM & Peto R (1977) Natural history of chronic airflow obstruction. BMJ 1(6077):1645-1648"
+    description: "吸烟对气流阻塞自然病程影响的经典研究，fev1 状态及 delta_fev1_smk、delta_fev1_age 两项年下降速率的标定依据。"
+  - "Hughes JR et al. (2003) DSM/ICD nicotine dependence. Drug Alcohol Depend 70(3):323-335"

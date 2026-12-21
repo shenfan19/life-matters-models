@@ -70,6 +70,7 @@ models/
     risk/           Actuarial science and risk
   papers/         Complete scenarios tied to a paper (including optimization results)
   scenarios/      Composed scenarios (under development)
+  history/        Times and places as LM models: what people had and met, year by year, points and world layers (drafts)
   test_fixtures/  Simulator functionality test cases
   test_validation/ Model validation reports and results
 docs/
@@ -79,7 +80,7 @@ docs/
   decisions/    Architecture decision records (ADRs) for the YAML format and model-library structure
 ```
 
-The specific content, validation status, and contribution conventions for each model directory are in its own README: [`models/references/README.md`](models/references/README.md), [`models/papers/README.md`](models/papers/README.md), [`models/scenarios/README.md`](models/scenarios/README.md).
+The specific content, validation status, and contribution conventions for each model directory are in its own README: [`models/references/README.md`](models/references/README.md), [`models/papers/README.md`](models/papers/README.md), [`models/scenarios/README.md`](models/scenarios/README.md), [`models/history/README_history.md`](models/history/README_history.md).
 
 ---
 
@@ -128,3 +129,5 @@ This project was developed with AI coding assistance for code generation, automa
 ## License
 
 CC BY 4.0 · Copyright (c) 2026 Fan Shen
+
+Data derived from outside datasets follows their licenses. Values from sources in the public domain, CC0 or CC BY are released under CC BY 4.0 with the source cited. A file derived from a share-alike source keeps that license: `models_bin/grid/plague.i8` is released under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), derived from Büntgen et al. 2012 after Biraben 1975-1976. Sources that are non-commercial, no-derivatives or of unknown license are not used. Each source and its license are listed in `models_bin/grid/sources.yaml`.

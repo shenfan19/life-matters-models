@@ -1,0 +1,158 @@
+metadata:
+  name: fenfei_palace_life
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: Palace duties, resources, relationships and reproductive events change the state of an adult character in Buneng Fenfei.
+    method: The game supplies elapsed in-world time, resolved physical actions, sleep, encounters, the share of self-chosen time, confinement and signals from palace administration. Each update returns body, mind and social state for one adult subject. Loneliness, the sense of self and allostatic load come from the psyche component; sleep debt, health, illness and the limits of pregnancy from the sleep and health component; a long illness and the risk of death from the chronic component. Stress eases in proportion to its level, so a steady load settles at a steady stress.
+    limitations: All coefficients and probabilities are fictional game assumptions. Cycle timing varies between subjects; the implementation is not a clinical model, does not infer willingness from desire or rank, and does not reconstruct historical fertility or pregnancy rates.
+  ratings:
+    importance: 0.5 - drives court actions and consequences
+    variable: 0.5 - named body and social interfaces
+    equation: 0.25 - bounded game dynamics
+    simulation: 0.25 - runnable example and game adapter
+    optimization: 0.0 - no optimization target
+    confidence: 0.25 - fictional parameters
+imports:
+  - ./feelings
+  - ./components/psyche
+  - ./components/sleep_health
+  - ./components/chronic
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-03'
+  step_size: {value: 1, unit: minute}
+  output_variables:
+    [joy, self, lonely, suspicion, favor, stamina, hunger, thirst, libido, stress, cycle_day,
+     menstruating, fertility, pregnancy_days, conceived, birth_due, intimacy_interest, audience_interest,
+     social_openness, trust, age_years, wealth, appearance, ambition, rank_level,
+     sleep_debt, sleep_quality, health, unwell, illness_hazard, allostatic_load, night_mobility, needs_care,
+     disease, vigour, death_risk_month,
+     social_recent, confined_recent, autonomy_recent, lonely_target, self_target]
+  plans:
+    - id: routine_day
+      regimens:
+        - {variable: new_morning, time_start: '06:00', value: 1}
+        - {variable: elapsed_minutes, value: 1440}
+        - {variable: food, time_start: '08:00', value: 0.25}
+        - {variable: food, time_start: '17:00', value: 0.30}
+        - {variable: drink, time_start: '08:00', value: 0.35}
+        - {variable: drink, time_start: '17:00', value: 0.35}
+        - {variable: sleep_hours, time_start: '23:00', value: 8}
+variables:
+  stamina: {type: state, value: 0.78, unit: fraction, bounds: [0, 1], description: Available physical energy.}
+  hunger: {type: state, value: 0.22, unit: fraction, bounds: [0, 1], description: Hunger from sated to very hungry.}
+  thirst: {type: state, value: 0.18, unit: fraction, bounds: [0, 1], description: Thirst from sated to very thirsty.}
+  libido: {type: state, value: 0.4, unit: fraction, bounds: [0, 1], description: Private desire; never an indicator of consent.}
+  stress: {type: state, value: 0.2, unit: fraction, bounds: [0, 1], description: Accumulated game stress.}
+  cycle_day: {type: state, value: 6, unit: day, bounds: [0, 48], description: Zero-based modeled cycle position, paused during pregnancy.}
+  menstruating: {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: Modeled bleeding flag.}
+  fertility: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Relative fertile-window factor, not a clinical probability.}
+  pregnancy_days: {type: state, value: 0, unit: day, bounds: [0, 300], description: Elapsed game days since modeled conception.}
+  conceived: {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: Private active pregnancy state.}
+  birth_due: {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: Game term has been reached.}
+  trust: {type: state, value: 0.45, unit: fraction, bounds: [0, 1], description: Adult subject's trust of the protagonist when used for an NPC.}
+  intimacy_interest: {type: state, value: 0.4, unit: fraction, bounds: [0, 1], description: Private interest; separate from admission and permission.}
+  audience_interest: {type: state, value: 0.1, unit: fraction, bounds: [0, 1], description: Response probability after game eligibility and opportunity have been established.}
+  social_openness: {type: state, value: 0.45, unit: fraction, bounds: [0, 1], description: Propensity to engage in an ordinary interaction.}
+  age_years: {type: state, value: 23, unit: year, bounds: [18, 120], description: Adult age in game years.}
+  wealth: {type: state, value: 8, unit: tael, bounds: [0, 1000000], description: Fictional personal silver; inventory and transfers are recorded by the game.}
+  appearance: {type: parameter, value: 0.5, unit: fraction, bounds: [0, 1], description: Setting-specific appearance rating, not an inherent measure of worth.}
+  ambition: {type: parameter, value: 0.45, unit: fraction, bounds: [0, 1], description: Inclination to pursue opportunities, conditional on costs.}
+  rank_level: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Game-normalized status after an institutional decision.}
+  cycle_enabled: {type: parameter, value: 1, unit: dimensionless, bounds: [0, 1], description: Whether this fictional adult profile uses the cycle model.}
+  cycle_length: {type: parameter, value: 28, unit: day, bounds: [21, 45], description: Simplified individual cycle length.}
+  bleeding_length: {type: parameter, value: 5, unit: day, bounds: [2, 8], description: Simplified individual bleeding interval.}
+  luteal_length: {type: parameter, value: 14, unit: day, bounds: [9, 17], description: Simplified interval after the fertile-window center.}
+  libido_base: {type: parameter, value: 0.45, unit: fraction, bounds: [0, 1], description: Fictional baseline for an individual adult.}
+  conception_ceiling: {type: parameter, value: 0.25, unit: fraction, bounds: [0, 1], description: Uncalibrated maximum probability for a resolved encounter.}
+  game_term: {type: parameter, value: 266, unit: day, bounds: [1, 300], description: Fixed game term measured from conception, distinct from age dated from the last menstrual period.}
+  elapsed_minutes: {type: input, value: 0, unit: minute, bounds: [0, 5256000], description: Elapsed in-world time since the last update.}
+  exertion: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Physical load in this update.}
+  food: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Hunger relief from an available meal.}
+  drink: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Thirst relief from accessible water.}
+  rest: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Recovery afforded by an actual rest period.}
+  social_contact: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Amount of supportive social contact in a resolved interaction.}
+  respect_shown: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Respect observed directly by this subject.}
+  pressure: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Stressful event load.}
+  daily_contact: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Supportive contact with others in the ordinary course of the day. Eases the subject without changing trust of the protagonist.}
+  daily_pressure: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Load of the ordinary day, without changing trust of the protagonist.}
+  intimate_contact: {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: An eligible offscreen reproductive encounter has already occurred.}
+  conception_draw: {type: input, value: 1, unit: fraction, bounds: [0, 1], description: Event-specific draw supplied by the game.}
+  wealth_delta: {type: input, value: 0, unit: tael, description: A transfer already resolved by the game.}
+  rank_changed: {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: A formal rank decision has been executed.}
+  rank_set: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Rank recorded by that decision.}
+  court_attention: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Scenario-specific interest in an eligible audience request.}
+  daily_lonely: {type: parameter, value: 0, unit: fraction/day, description: Loneliness changes through the psyche component with elapsed time, not by a fixed morning step.}
+  daily_self: {type: parameter, value: 0, unit: fraction/day, description: The sense of self changes through the psyche component with elapsed time, not by a fixed morning step.}
+  lonely_stress_gain: {type: parameter, value: 0.5, unit: dimensionless, bounds: [0, 5], description: Extra stress response to an event at full loneliness.}
+  partner_vigour: {type: input, value: 1, unit: fraction, bounds: [0, 1], description: Vigour of the partner in an encounter.}
+  delivered: {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: The game has resolved the birth.}
+  stress_recovery: {type: parameter, value: 0.9, unit: 1/day, bounds: [0, 10], description: Rate at which stress eases toward zero.}
+  delivery_stamina: {type: parameter, value: 0.4, unit: fraction, bounds: [0, 1], description: Stamina spent in giving birth.}
+  threat_stress: {type: parameter, value: 0.25, unit: fraction, bounds: [0, 1], description: Stress from acute threat at full strength.}
+equations:
+  resources:
+    priority: 25
+    dynamics:
+      hunger: hunger + 0.45 * elapsed_minutes / 1440 + 0.10 * exertion - food
+      thirst: thirst + 0.62 * elapsed_minutes / 1440 + 0.16 * exertion - drink
+      stamina: stamina - 0.30 * elapsed_minutes / 1440 - exertion + 0.85 * rest
+      age_years: age_years + elapsed_minutes / 525600
+      wealth: wealth + wealth_delta
+      rank_level: rank_set if rank_changed > 0 else rank_level
+  personal_response:
+    description: Stress follows bodily needs and events, amplified by loneliness; trust, desire and the readiness to engage follow.
+    reference: hawkley_cacioppo_2010
+    priority: 20
+    dynamics:
+      stress: stress * exp(-stress_recovery * elapsed_minutes / 1440) + (0.11 * hunger + 0.15 * thirst + 0.13 * (1 - stamina)) * elapsed_minutes / 1440 + (pressure + daily_pressure) * (1 + lonely_stress_gain * lonely) + threat_stress * threat - 0.22 * rest - 0.12 * (social_contact + daily_contact)
+      lonely: lonely - 0.05 * (social_contact + daily_contact)
+      joy: joy + 0.06 * (social_contact + daily_contact) - 0.05 * (pressure + daily_pressure)
+      trust: trust + 0.07 * respect_shown + 0.10 * social_contact - 0.08 * pressure
+      libido: libido_base * (0.45 + 0.55 * stamina) * (1 - 0.6 * stress) * (1 - 0.2 * hunger)
+      intimacy_interest: libido
+      social_openness: 0.15 + 0.55 * trust + 0.20 * stamina + 0.08 * ambition - 0.30 * stress
+      audience_interest: (0.1 + 0.58 * court_attention + 0.12 * trust + 0.12 * libido + 0.05 * ambition - 0.25 * stress) if court_attention > 0 else 0
+  reproductive_calendar:
+    description: Models a variable cycle and an illustrative fertile window. Probability and fixed game term are design parameters.
+    reference: owh_cycle
+    priority: 15
+    dynamics:
+      cycle_day: (cycle_day + elapsed_minutes / 1440) % cycle_length if cycle_enabled > 0 and conceived == 0 else cycle_day
+      menstruating: 1 if cycle_enabled > 0 and conceived == 0 and cycle_day < bleeding_length else 0
+      fertility: max(0, min(1, (cycle_day - (cycle_length - luteal_length - 5)) / 5, (cycle_length - luteal_length + 1.5 - cycle_day) / 1.5)) if cycle_enabled > 0 and conceived == 0 else 0
+      pregnancy_days: pregnancy_days + elapsed_minutes / 1440 if conceived > 0 else 0
+  conception_event:
+    priority: 10
+    condition: intimate_contact > 0 and cycle_enabled > 0 and conceived == 0 and conception_draw < fertility * conception_ceiling * partner_vigour
+    dynamics:
+      conceived: '1'
+      fertility: '0'
+      menstruating: '0'
+  delivery:
+    description: Ends the pregnancy once the game has resolved the birth.
+    reference: nichd_pregnancy
+    priority: 9
+    condition: delivered > 0 and conceived > 0
+    dynamics:
+      conceived: '0'
+      pregnancy_days: '0'
+      cycle_day: '0'
+      night_mobility: '1'
+      stamina: stamina - delivery_stamina
+  term:
+    description: Compares elapsed time since game conception with the game term, not with clinical gestational age.
+    reference: nichd_pregnancy
+    dynamics:
+      birth_due: 1 if conceived > 0 and pregnancy_days >= game_term else 0
+references:
+  - id: owh_cycle
+    citation: "Office on Women's Health. Top Questions About Your Menstrual Cycle. https://womenshealth.gov/sites/default/files/documents/fact-sheet-menstrual-cycle.pdf"
+    description: Qualitative reference for variable cycles and the fertile window. The game curve is illustrative.
+  - id: nichd_pregnancy
+    citation: "NICHD. Pregnancy. https://www.nichd.nih.gov/health/topics/factsheets/pregnancy"
+    description: Distinguishes conventional clinical dating from elapsed game days since conception.
+  - id: hawkley_cacioppo_2010
+    citation: "Hawkley LC, Cacioppo JT. Loneliness matters: a theoretical and empirical review of consequences and mechanisms. Annals of Behavioral Medicine. 2010;40(2):218-227."
+    description: Loneliness raises the stress response to events. Direction only.

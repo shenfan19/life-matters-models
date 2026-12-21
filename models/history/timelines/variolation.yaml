@@ -1,0 +1,200 @@
+metadata:
+  name: variolation
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of prevention against smallpox: dated arrivals by region, years 100 to 1900.'
+    origin: China, 1000 to 1500. Inoculation by blowing powdered smallpox scab into the nose; a secret practice from about 1000, written in Chinese medical books from about 1500.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: prevention
+    target: smallpox
+    origin_reference: variolation_10
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  variolation_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far prevention against smallpox has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  variolation_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  variolation_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      variolation_stage: '0'
+      variolation_reach: '0'
+  variolation_china_known:
+    description: 'China: known, years 1500 to 1600, taken from 1500. Described in medical books from about 1500; the nasal route became popular in the 17th century. Evidence estimate.'
+    condition: (in_box(lonlat, [[97, 123], [18, 42]])) and year >= 1500
+    priority: 10
+    reference: variolation_1
+    dynamics:
+      variolation_stage: max(variolation_stage, 1)
+  variolation_china_qing_court_and_banner_troops_used_by_some:
+    description: 'China, Qing court and banner troops: used by some, years 1661 to 1724, taken from 1661. The Kangxi emperor, reigning 1661-1722, had his children and his regular troops inoculated; in 1724 the emperor sent inoculation teams to Tartary. Evidence historical.'
+    condition: (near(lonlat, [116.4, 39.9], 1.0)) and year >= 1661
+    priority: 10
+    reference: variolation_2
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_china_within_common_reach:
+    description: 'China: within common reach, years 1780 to 1900, taken from 1780. From about 1780 variolation and later vaccination played a growing part in smallpox in China; nasal variolation was still used in some parts in the 20th century. Evidence estimate.'
+    condition: (in_box(lonlat, [[97, 123], [18, 42]])) and year >= 1780
+    priority: 10
+    reference: variolation_3
+    dynamics:
+      variolation_stage: max(variolation_stage, 3)
+  variolation_india_bengal_used_by_some:
+    description: 'India, Bengal: used by some, years 1580 to 1731, taken from 1580. Inoculation by skin puncture, called tikah, reported by Coult in 1731 as known in Bengal for about 150 years; no documented use before Europeans arrived in the 16th century. Banned in British India in 1870. Evidence estimate.'
+    condition: (in_box(lonlat, [[85, 92.5], [21, 27]])) and year >= 1580
+    priority: 10
+    reference: variolation_4
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_ottoman_empire_constantinople_used_by_some:
+    description: 'Ottoman Empire, Constantinople: used by some, years 1714 to 1717, taken from 1714. The Turkish method was reported to the Royal Society by Timoni in 1714 and Pylarini in 1716; Lady Mary Wortley Montagu learned of it in Constantinople. Evidence historical. Other years: 1717, Montagu''s letter from Adrianople describing inoculation, Montagu M.W., Letters, to_check.'
+    condition: (near(lonlat, [28.98, 41.01], 1.0)) and year >= 1714
+    priority: 10
+    reference: variolation_5
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_england_used_by_some:
+    description: 'England: used by some, years 1721, taken from 1721. Montagu''s daughter was the first person professionally inoculated in Great Britain; inoculation by the skin route was carried out under Sloane the same year. Evidence historical.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1721
+    priority: 10
+    reference: variolation_5
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_england_within_common_reach:
+    description: 'England: within common reach, years 1760 to 1800, taken from 1760. Robert Sutton and his sons practised a simpler, cheaper method on a large scale from the 1760s. Variolation was banned in Great Britain in 1840. Evidence estimate.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1760
+    priority: 10
+    reference: variolation_5
+    dynamics:
+      variolation_stage: max(variolation_stage, 3)
+  variolation_bohemia_used_by_some:
+    description: 'Bohemia: used by some, years 1721, taken from 1721. Evidence historical.'
+    condition: (in_box(lonlat, [[12, 18.9], [48.5, 51.1]])) and year >= 1721
+    priority: 10
+    reference: variolation_6
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_north_america_british_colonies_used_by_some:
+    description: 'North America, British colonies: used by some, years 1721, taken from 1721. During the Boston epidemic of 1721 Cotton Mather, who had heard of the practice from enslaved Africans in 1706, had Zabdiel Boylston inoculate. Washington ordered the inoculation of the Continental Army in 1777. Evidence historical.'
+    condition: (in_box(lonlat, [[-82, -66], [31, 47]])) and year >= 1721
+    priority: 10
+    reference: variolation_5
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_russia_used_by_some:
+    description: 'Russia: used by some, years 1768, taken from 1768. Dimsdale inoculated Catherine II and variolation was accepted in Russia; banned in 1805. Evidence historical.'
+    condition: (in_box(lonlat, [[27, 60], [45, 65]])) and year >= 1768
+    priority: 10
+    reference: variolation_7
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_france_used_by_some:
+    description: 'France: used by some, years 1774, taken from 1774. Accepted after Louis XV died of smallpox. Evidence historical.'
+    condition: (in_box(lonlat, [[-5, 8.2], [42.3, 51.1]])) and year >= 1774
+    priority: 10
+    reference: variolation_7
+    dynamics:
+      variolation_stage: max(variolation_stage, 2)
+  variolation_japan_known:
+    description: 'Japan: known, years 1744, taken from 1744. Brought from China. Evidence historical.'
+    condition: (in_box(lonlat, [[129, 146], [30, 46]])) and year >= 1744
+    priority: 10
+    reference: variolation_8
+    dynamics:
+      variolation_stage: max(variolation_stage, 1)
+  variolation_korea_known:
+    description: 'Korea: known, years 1790 to 1835, taken from 1790. Jeong Yak-yong knew Chinese human-pox inoculation before he took up cowpox vaccination. Evidence estimate.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1790
+    priority: 10
+    reference: variolation_9
+    dynamics:
+      variolation_stage: max(variolation_stage, 1)
+  variolation_reach_china:
+    description: 'China, from 1661: Qing court and banner troops.'
+    condition: (in_box(lonlat, [[97, 123], [18, 42]])) and year >= 1661
+    priority: 10
+    dynamics:
+      variolation_reach: '1'
+  variolation_reach_china_2:
+    description: 'China, from 1780: households in many provinces.'
+    condition: (in_box(lonlat, [[97, 123], [18, 42]])) and year >= 1780
+    priority: 10
+    dynamics:
+      variolation_reach: '1'
+  variolation_reach_india_bengal:
+    description: 'India, Bengal, from 1580: households served by local inoculators.'
+    condition: (in_box(lonlat, [[85, 92.5], [21, 27]])) and year >= 1580
+    priority: 10
+    dynamics:
+      variolation_reach: '1'
+  variolation_reach_england:
+    description: 'England, from 1721: court and wealthy families.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1721
+    priority: 10
+    dynamics:
+      variolation_reach: '1'
+  variolation_reach_england_2:
+    description: 'England, from 1760: ordinary households, through the Suttonian practice.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1760
+    priority: 10
+    dynamics:
+      variolation_reach: '1'
+  variolation_reach_north_america_british_colonies:
+    description: 'North America, British colonies, from 1721: town households and army.'
+    condition: (in_box(lonlat, [[-82, -66], [31, 47]])) and year >= 1721
+    priority: 10
+    dynamics:
+      variolation_reach: '1'
+references:
+- id: variolation_1
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, chapter 6, p. 253, and Table 5.1, p. 213, read
+- id: variolation_2
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, Table 5.1, p. 213, and p. 226, read, citing Spence J. 1974, Emperor of China
+- id: variolation_3
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, pp. 226 and 253, read
+- id: variolation_4
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, chapter 6, p. 253, read
+- id: variolation_5
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, chapters 5 and 6, read
+- id: variolation_6
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, Table 5.1 and the chronology table of chapter 6, read
+- id: variolation_7
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, the chronology table of chapter 6, read
+- id: variolation_8
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, Table 5.1, p. 213, read
+- id: variolation_9
+  citation: Kim Du-jong, Jongdu, Encyclopedia of Korean Culture, encykorea.aks.ac.kr/Article/E0052914, read
+- id: variolation_10
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, Geneva, chapter 6, p. 253, read, citing Needham J. 1980, China and the Origins of Immunology

@@ -251,4 +251,25 @@ dynamics:
 
 Reasoning: physiological and social model parameters carry ±10-50% uncertainty, far larger than Euler's truncation error; discrete events such as a meal or a dose already defeat a higher-order integrator's precision advantage; and an explicit form is what you see is what you get.
 
+One consequence is that a growth term must stay stable at every step size the scenario may use. `x * exp((a - b * x) * step)` is the Ricker map, which oscillates with period two once `a * step` exceeds 2, so a calibration that is stable at one day can break at seven days. Prefer the closed form over one step where it exists, for instance the logistic solution `x * exp(a * step) / (1 + b * x * (exp(a * step) - 1) / a)`, which is monotone for every step. See `stability_verification.md` for how such loops are found.
+
+### Closed-Form Relaxation as the Default Pattern for a Target-Seeking State
+
+Many state variables in a physiological or behavioral model do not represent free integration; they represent something moving toward a target that other variables currently determine, a hormone approaching its drive level, a setpoint drifting toward the current state, a habituated response catching up with a changed input. Writing this as the naive linear form `X: X - k * (X - target) * step` is an explicit Euler discretization of the ODE `dX/dt = -k(X-target)`, and it inherits the same instability the Ricker map illustrates above: once `k * step` exceeds 2 the sequence oscillates or diverges, exactly the failure mode this document already warns against for growth terms.
+
+The closed form of that same ODE has no such restriction:
+
+```yaml
+dynamics:
+  X: "X + (target - X) * (1 - exp(-k * step))"
+```
+
+This is the exact solution over one step, not an approximation, so it is monotone and bounded between the old value of `X` and `target` for every `step` and every `k`, including a `step` many times larger than `1/k`. As `k * step` grows large the expression correctly collapses to `X = target`, which is the right limiting behavior for a fast relaxation observed at a coarse step, and as `k` or `step` shrinks it correctly reduces to the familiar linear approximation. One existing pattern already uses this form, `fat_mass_setpoint`'s dynamics in `body_composition_energy_2026.yaml` moves the setpoint toward the current fat mass with `(1 - exp(-step / tau))` and two different `tau` values for the rising and falling direction; treat that equation as the reference example.
+
+This pattern is also the recommended way to express a relationship that would otherwise be written as a simultaneous, implicit constraint, for instance an equilibrium where several variables mutually determine each other and there is no clear order to update them in. Recast the constraint as a target computed from the other variables' current values, and let the state relax toward that target with a `tau` short enough that the relaxation is complete well within the step sizes the scenario actually uses; the implicit constraint is the limit of this equation as `tau` approaches zero, not a different kind of mathematics, so nothing is lost by preferring the explicit relaxation form, and the engine gains nothing from a dedicated implicit solver that this closed form cannot already provide for a single target-seeking variable. This keeps every equation inside the same `dynamics` mechanism the engine already has; it does not require the engine to support a second, implicit way of updating state.
+
+The scope of this pattern is a single variable relaxing toward a target that is itself computed from other variables' already-known values. It does not cover two or more variables that mutually determine each other's target within the same step with no variable that can go first; that situation still falls back to the priority-ordered sequential update in the previous section, which approximates the simultaneous solution with one pass and is adequate as long as the coupling is not so tight that one pass leaves a large residual. No model in this library has needed more than that so far.
+
+A side benefit worth calling out for anyone converting a `k` calibrated at one `step_unit` to another: because this form treats `k` as a genuine continuous-time rate constant rather than a discrete per-step decay fraction, converting it across `step_unit` is the same exact linear division used for category A above, `k` in per-hour units is `k` in per-day units divided by 24, with no root needed. The root-based conversion in the ADR 0121 section above is specifically a consequence of the linear form's `k` being a discrete decay fraction rather than a rate constant; writing the equation in closed form sidesteps that conversion question entirely, in addition to removing the large-step instability. This is a recommendation for new equations, not a claim that the linear form documented above is wrong; where the literature reports a fractional per-step decay directly and reproducing that exact figure matters, the linear form and its root-based conversion remain correct and available.
+
 ---

@@ -1,0 +1,79 @@
+metadata:
+  name: war_escalation_so_opt_classic
+  lm_format_version: "1.0"
+  description:
+    problem: "本文件是经典Richardson框架的对照场景，制度可逆度institutional_reversibility恒定为100，外交努力的降温效果不受军备竞赛历史侵蚀。进入1914危机年时最优的外交与国防投入组合是什么？初始状态取自war_escalation_sim.yaml中dreadnought_race场景在1913年12月30日危机前夕的仿真结果，geopolitical_tension为55.73，conflict_intensity为2.28，social_stability为87.9，resource_scarcity为3.22。本文件与保留可逆度侵蚀机制、其余设定完全相同的war_escalation_opt_reversibility.yaml并列对比，检验仅按经典框架估计的最优组合在纳入可逆度侵蚀后是否仍然近似最优。"
+    method: "机制与war_escalation_sim.yaml相同，完整机制列表见该文件description.method。本文件关闭制度可逆度侵蚀机制，institutional_reversibility恒定为100，与保留该机制的war_escalation_opt_reversibility.yaml并列对比。"
+    result: "使用NSGA-II算法，种群规模30，迭代30代后收敛。最优解收敛为单点而非帕累托前沿，diplomatic_talks约1.0，接近满额外交，defense_spending约0，接近零国防投入，这一组合在最小化conflict_intensity和最大化social_stability两个目标上同时占优，conflict_intensity为5.95，social_stability为11.5。与保留可逆度侵蚀机制的war_escalation_opt_reversibility.yaml的对比结果见该文件的result字段。"
+  log:
+    "2026-08-05_00-00-00":
+      change: "description 补充 method 字段"
+      reason: "落实 ADR 0141，与 war_escalation_sim.yaml 的机制列表保持互指一致。"
+
+imports:
+  - ./war_escalation_sim
+
+references:
+  - "见 ./war_escalation_sim.yaml"
+
+variables:
+  geopolitical_tension:
+    value: 55.73
+    description: "1914危机年初始值，取自dreadnought_race场景1913-12-30的真实仿真结果（覆盖war_2026.yaml的默认初值10）"
+  conflict_intensity:
+    value: 2.28
+    description: "1914危机年初始值，同上"
+  social_stability:
+    value: 87.9
+    description: "1914危机年初始值，同上"
+  resource_scarcity:
+    value: 3.22
+    description: "1914危机年初始值，同上"
+  institutional_reversibility:
+    value: 100
+    description: "经典框架对照：恒定100，代表'外交努力效果不受历史侵蚀'这一（被本论文质疑的）隐含假设"
+
+equations:
+  reversibility_decay:
+    description: "对照场景：关闭侵蚀机制，institutional_reversibility恒定为100（经典Richardson框架不含此概念）"
+    dynamics:
+      institutional_reversibility: "100"
+    priority: 8
+
+optimization:
+  method: nsga2
+  start_date: "1914-01-01"
+  end_date: "1914-12-31"
+  step_size:
+    value: 1
+    unit: day
+  objectives:
+    - variable: conflict_intensity
+      metric: final
+      direction: minimize
+      description: "最小化1914年末冲突烈度"
+    - variable: social_stability
+      metric: final
+      direction: maximize
+      description: "最大化1914年末社会稳定性"
+  constraints: []
+  algorithm:
+    population_size: 30
+    n_generations: 30
+    seed: 19
+  startpoint:
+    regimens:
+      - variable: diplomatic_talks
+        time_start: "09:00"
+        time_end: "09:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "1914年外交谈判强度（决策变量）"
+        optimize:
+          value: [0, 1]
+      - variable: defense_spending
+        time_start: "09:00"
+        time_end: "09:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "1914年国防支出强度（决策变量）"
+        optimize:
+          value: [0, 1]

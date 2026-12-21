@@ -1,0 +1,221 @@
+metadata:
+  name: cowpox_vaccination
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of prevention against smallpox: dated arrivals by region, years 100 to 1900.'
+    origin: England, 1796. Jenner inoculated James Phipps with cowpox in 1796 and published his Inquiry in 1798.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: prevention
+    target: smallpox
+    origin_reference: cowpox_vaccination_7
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  cowpox_vaccination_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far prevention against smallpox has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  cowpox_vaccination_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  cowpox_vaccination_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      cowpox_vaccination_stage: '0'
+      cowpox_vaccination_reach: '0'
+  cowpox_vaccination_england_used_by_some:
+    description: 'England: used by some, years 1799, taken from 1799. Woodville and Pearson at the London Small-Pox and Inoculation Hospital vaccinated and sent dried vaccine to about 200 physicians in England and abroad. National Vaccine Establishment founded 1808. Evidence historical.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1799
+    priority: 10
+    reference: cowpox_vaccination_1
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_england_within_common_reach:
+    description: 'England: within common reach, years 1840 to 1853, taken from 1840. Free vaccination under the Vaccination Act of 1840, infant vaccination made compulsory in 1853. Evidence historical.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1840
+    priority: 10
+    reference: cowpox_vaccination_2
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 3)
+  cowpox_vaccination_europe_paris_berlin_vienna_geneva_hanover_portugal_used_by_some:
+    description: 'Europe, Paris, Berlin, Vienna, Geneva, Hanover, Portugal: used by some, years 1799 to 1803, taken from 1799. Vaccine sent from London in 1799; vaccination spread through Europe in 1800-1801 and was adopted in most European countries by 1803. Compulsory infant vaccination in Bavaria in 1807. Evidence historical.'
+    condition: (near(lonlat, [2.35, 48.86], 1.0) or near(lonlat, [13.4, 52.52], 1.0) or near(lonlat, [16.37, 48.21], 1.0) or near(lonlat, [6.14, 46.2], 1.0) or near(lonlat, [9.73, 52.37], 1.0) or in_box(lonlat, [[-9.6, -6.2], [36.9, 42.2]])) and year >= 1799
+    priority: 10
+    reference: cowpox_vaccination_1
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_ottoman_empire_constantinople_used_by_some:
+    description: 'Ottoman Empire, Constantinople: used by some, years 1800, taken from 1800. Evidence historical.'
+    condition: (near(lonlat, [28.98, 41.01], 1.0)) and year >= 1800
+    priority: 10
+    reference: cowpox_vaccination_1
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_north_america_united_states_used_by_some:
+    description: 'North America, United States: used by some, years 1800, taken from 1800. Benjamin Waterhouse heard of vaccination in 1799 and showed protection in seven people in Boston in July 1800; Jefferson promoted it and had members of an American Indian delegation vaccinated in December 1801. Evidence historical.'
+    condition: (in_box(lonlat, [[-125, -66], [25, 49]])) and year >= 1800
+    priority: 10
+    reference: cowpox_vaccination_1
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_india_bombay_used_by_some:
+    description: 'India, Bombay: used by some, years 1802, taken from 1802. Vaccine sent from Vienna to Bombay by de Carro. Evidence historical.'
+    condition: (near(lonlat, [72.88, 19.08], 1.0)) and year >= 1802
+    priority: 10
+    reference: cowpox_vaccination_3
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_spanish_america_and_philippines_used_by_some:
+    description: 'Spanish America and Philippines: used by some, years 1803 to 1806, taken from 1803. The Balmis-Salvany Expedition carried vaccine by arm-to-arm vaccination of orphan children from Spain to the Spanish colonies in the Americas, the Philippines and Macao. Evidence historical.'
+    condition: (in_box(lonlat, [[-117, -77], [7, 33]]) or in_box(lonlat, [[-82, -53], [-56, 13]]) or in_box(lonlat, [[116.9, 126.6], [4.6, 21.1]])) and year >= 1803
+    priority: 10
+    reference: cowpox_vaccination_1
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_indonesia_java_used_by_some:
+    description: 'Indonesia, Java: used by some, years 1805, taken from 1805. Evidence historical.'
+    condition: (in_box(lonlat, [[105, 115], [-9, -5.5]])) and year >= 1805
+    priority: 10
+    reference: cowpox_vaccination_4
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_china_guangdong_used_by_some:
+    description: 'China, Guangdong: used by some, years 1805, taken from 1805. First vaccination in Macao and Canton. Evidence historical. Other years: 1805, Fenner et al. 1988: brought by the Balmis-Salvany Expedition, read; May 1805, Alexander Pearson of the East India Company took lymph from the vaccinated crew of Pedro Huet''s ship from Manila before Balmis arrived at Macao in September 1805; Leung A.K.C. 2008, The business of vaccination in nineteenth-century Canton, Late Imperial China 29(1), 7-39, to_check.'
+    condition: (in_box(lonlat, [[109.7, 117.3], [20.2, 25.5]])) and year >= 1805
+    priority: 10
+    reference: cowpox_vaccination_5
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_china_within_common_reach:
+    description: 'China: within common reach, years 1850 to 1900, taken from 1850. Not readily adopted at first; spread widely only in the second half of the 19th century, and coverage stayed low until the campaign of 1950. Evidence estimate.'
+    condition: (in_box(lonlat, [[97, 123], [18, 42]])) and year >= 1850
+    priority: 10
+    reference: cowpox_vaccination_5
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 3)
+  cowpox_vaccination_siam_used_by_some:
+    description: 'Siam: used by some, years 1840, taken from 1840. Evidence historical.'
+    condition: (in_box(lonlat, [[97.3, 105.6], [5.6, 20.5]])) and year >= 1840
+    priority: 10
+    reference: cowpox_vaccination_4
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_japan_used_by_some:
+    description: 'Japan: used by some, years 1849, taken from 1849. After several failed attempts, brought in with crusts from the Netherlands East Indies. Evidence historical.'
+    condition: (in_box(lonlat, [[129, 146], [30, 46]])) and year >= 1849
+    priority: 10
+    reference: cowpox_vaccination_1
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_japan_within_common_reach:
+    description: 'Japan: within common reach, years 1850 to 1876, taken from 1850. Vaccination clinics opened all over Japan between 1850 and 1860; vaccine institute in Tokyo in 1874; compulsory vaccination act in 1876. Evidence historical.'
+    condition: (in_box(lonlat, [[129, 146], [30, 46]])) and year >= 1850
+    priority: 10
+    reference: cowpox_vaccination_1
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 3)
+  cowpox_vaccination_korea_used_by_some:
+    description: 'Korea: used by some, years 1835 to 1854, taken from 1835. Jeong Yak-yong''s Magwa hoetong carries an appendix on the method; Yi Gyu-gyeong records that Jeong had it in 1835; vaccination reported in Pyeongan and Hwanghae in 1854. Evidence historical.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1835
+    priority: 10
+    reference: cowpox_vaccination_6
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_korea_used_by_some_2:
+    description: 'Korea: used by some, years 1879, taken from 1879. Ji Seok-yeong learned vaccination at the Japanese navy''s Jesaeng hospital in Busan and vaccinated about 40 people at Deoksan on his way back to Seoul. Evidence historical.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1879
+    priority: 10
+    reference: cowpox_vaccination_6
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 2)
+  cowpox_vaccination_korea_within_common_reach:
+    description: 'Korea: within common reach, years 1894 to 1900, taken from 1894. After the Gabo reform of 1894 the sanitary bureau of the home ministry took charge of vaccination. Evidence estimate.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1894
+    priority: 10
+    reference: cowpox_vaccination_6
+    dynamics:
+      cowpox_vaccination_stage: max(cowpox_vaccination_stage, 3)
+  cowpox_vaccination_reach_england:
+    description: 'England, from 1799: city households, then all infants by law.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1799
+    priority: 10
+    dynamics:
+      cowpox_vaccination_reach: '1'
+  cowpox_vaccination_reach_bavaria:
+    description: 'Bavaria, from 1807: all infants by law.'
+    condition: (in_box(lonlat, [[9, 13.9], [47.3, 50.6]])) and year >= 1807
+    priority: 10
+    dynamics:
+      cowpox_vaccination_reach: '1'
+  cowpox_vaccination_reach_north_america_united_states:
+    description: 'North America, United States, from 1800: white population in towns.'
+    condition: (in_box(lonlat, [[-125, -66], [25, 49]])) and year >= 1800
+    priority: 10
+    dynamics:
+      cowpox_vaccination_reach: '1'
+  cowpox_vaccination_reach_china_guangdong:
+    description: 'China, Guangdong, from 1805: city households of Canton and Macao.'
+    condition: (in_box(lonlat, [[109.7, 117.3], [20.2, 25.5]])) and year >= 1805
+    priority: 10
+    dynamics:
+      cowpox_vaccination_reach: '1'
+  cowpox_vaccination_reach_china:
+    description: 'China, from 1850: ordinary households in many provinces.'
+    condition: (in_box(lonlat, [[97, 123], [18, 42]])) and year >= 1850
+    priority: 10
+    dynamics:
+      cowpox_vaccination_reach: '1'
+  cowpox_vaccination_reach_japan:
+    description: 'Japan, from 1850: domain clinics open to townspeople and villagers.'
+    condition: (in_box(lonlat, [[129, 146], [30, 46]])) and year >= 1850
+    priority: 10
+    dynamics:
+      cowpox_vaccination_reach: '1'
+  cowpox_vaccination_reach_korea:
+    description: 'Korea, from 1894: ordinary households through government vaccination.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1894
+    priority: 10
+    dynamics:
+      cowpox_vaccination_reach: '1'
+references:
+- id: cowpox_vaccination_1
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, chapters 5 and 6, read
+- id: cowpox_vaccination_2
+  citation: Vaccination Act 1840 (3 and 4 Vict. c. 29) and Vaccination Act 1853 (16 and 17 Vict. c. 100), to_check
+- id: cowpox_vaccination_3
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, Table 5.1 and the chronology table of chapter 6, read
+- id: cowpox_vaccination_4
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, Table 5.1, read
+- id: cowpox_vaccination_5
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, p. 226, read
+- id: cowpox_vaccination_6
+  citation: Kim Du-jong, Jongdu, Encyclopedia of Korean Culture, encykorea.aks.ac.kr/Article/E0052914, read
+- id: cowpox_vaccination_7
+  citation: Fenner F. et al. 1988, Smallpox and its Eradication, WHO, the chronology table of chapter 6, read; CDC, History of Smallpox, cdc.gov/smallpox/about/history.html, read

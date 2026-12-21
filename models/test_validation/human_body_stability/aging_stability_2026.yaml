@@ -1,0 +1,565 @@
+metadata:
+  name: aging_stability
+  version: '1.0'
+  lm_format_version: '1.0'
+  updated: '2026-09-18'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: 单独检验 aging_health_summary 系统在各种输入与初态下能否自稳定和自闭环，需要一组固定其余系统的对照方案。
+    method: 本文件只导入输入层和 aging_health_summary 一个系统文件，该系统读取但不拥有的变量在根文件里固定为参考值。方案包含参考、每个相关输入的上下界常量、单次脉冲后恢复、随机常量组合和分段随机游走，共 9 个，七天步长运行八年。相关输入为 smoking_cigs。
+    result: 判据与逐变量结果见 human_body_stability_report.md。
+    limitations: 被固定的变量不随仿真变化，因此本文件只检验该系统内部回路，不含与其他系统的耦合。
+  tags: [medical, human_body, stability, verification]
+imports: [references/medical/physiology/human_body/lifestyle_inputs_2026, references/medical/physiology/human_body/aging_health_summary_2026]
+variables:
+  allostatic_load:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.1
+    unit: index
+    type: parameter
+    bounds: [0.0, 3.0]
+    reference: 全身系统参考值
+  bmi:
+    description: 固定为参考值，替代未导入的系统
+    value: 24.9
+    unit: kg/m2
+    type: parameter
+    bounds: [8.0, 80.0]
+    reference: 全身系统参考值
+  crp:
+    description: 固定为参考值，替代未导入的系统
+    value: 1.0
+    unit: mg/L
+    type: parameter
+    bounds: [0.1, 300.0]
+    reference: 全身系统参考值
+  depressive_symptoms:
+    description: 固定为参考值，替代未导入的系统
+    value: 3.0
+    unit: score
+    type: parameter
+    bounds: [0.0, 27.0]
+    reference: 全身系统参考值
+  fatigue_index:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.15
+    unit: index
+    type: parameter
+    bounds: [0.0, 1.0]
+    reference: 全身系统参考值
+  hba1c:
+    description: 固定为参考值，替代未导入的系统
+    value: 5.15
+    unit: percent
+    type: parameter
+    bounds: [3.5, 18.0]
+    reference: 全身系统参考值
+  ldl_c:
+    description: 固定为参考值，替代未导入的系统
+    value: 110.0
+    unit: mg/dL
+    type: parameter
+    bounds: [30.0, 400.0]
+    reference: 全身系统参考值
+  liver_fat:
+    description: 固定为参考值，替代未导入的系统
+    value: 4.0
+    unit: percent
+    type: parameter
+    bounds: [1.0, 45.0]
+    reference: 全身系统参考值
+  systolic_bp:
+    description: 固定为参考值，替代未导入的系统
+    value: 120.0
+    unit: mmHg
+    type: parameter
+    bounds: [70.0, 260.0]
+    reference: 全身系统参考值
+  vo2max_rel:
+    description: 固定为参考值，替代未导入的系统
+    value: 39.3
+    unit: mL/kg/min
+    type: parameter
+    bounds: [8.0, 90.0]
+    reference: 全身系统参考值
+simulation:
+  step_size:
+    value: 7
+    unit: day
+  start_date: '2026-01-01'
+  end_date: '2033-12-21'
+  output_variables: [age_years, biological_age_delta, health_score]
+  plans:
+  - id: ref
+    label: ref
+    regimens: []
+  - id: smoking_cigs_hi
+    label: smoking_cigs_hi
+    regimens:
+    - variable: smoking_cigs
+      value: 40.0
+      delivery: level
+  - id: smoking_cigs_pulse
+    label: smoking_cigs_pulse
+    regimens:
+    - variable: smoking_cigs
+      value: 0.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: smoking_cigs
+      value: 40.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: smoking_cigs
+      value: 0.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: rand1
+    label: rand1
+    regimens:
+    - variable: smoking_cigs
+      value: 5.37457
+      delivery: level
+  - id: rand2
+    label: rand2
+    regimens:
+    - variable: smoking_cigs
+      value: 33.897349
+      delivery: level
+  - id: rand3
+    label: rand3
+    regimens:
+    - variable: smoking_cigs
+      value: 30.550985
+      delivery: level
+  - id: rand4
+    label: rand4
+    regimens:
+    - variable: smoking_cigs
+      value: 10.202761
+      delivery: level
+  - id: walk1
+    label: walk1
+    regimens:
+    - variable: smoking_cigs
+      value: 19.817403
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: smoking_cigs
+      value: 17.979643
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: smoking_cigs
+      value: 26.063719
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: smoking_cigs
+      value: 31.548934
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: smoking_cigs
+      value: 3.754383
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: smoking_cigs
+      value: 1.133899
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: smoking_cigs
+      value: 33.430604
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: smoking_cigs
+      value: 17.310683
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: smoking_cigs
+      value: 30.491203
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: smoking_cigs
+      value: 0.084242
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: smoking_cigs
+      value: 17.815488
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: smoking_cigs
+      value: 28.861601
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: smoking_cigs
+      value: 9.150489
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: smoking_cigs
+      value: 37.810828
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: smoking_cigs
+      value: 36.057098
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: smoking_cigs
+      value: 1.223599
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: smoking_cigs
+      value: 1.017834
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: smoking_cigs
+      value: 21.656499
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: smoking_cigs
+      value: 37.565967
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: smoking_cigs
+      value: 15.24817
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: smoking_cigs
+      value: 8.663976
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: smoking_cigs
+      value: 16.884663
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: smoking_cigs
+      value: 1.161632
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: smoking_cigs
+      value: 8.867667
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: smoking_cigs
+      value: 17.515504
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: smoking_cigs
+      value: 19.83249
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: smoking_cigs
+      value: 9.323378
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: smoking_cigs
+      value: 9.234662
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: smoking_cigs
+      value: 8.751241
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: smoking_cigs
+      value: 18.384139
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: smoking_cigs
+      value: 11.591265
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: smoking_cigs
+      value: 0.859588
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: smoking_cigs
+      value: 33.503119
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: smoking_cigs
+      value: 22.258173
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: smoking_cigs
+      value: 25.691775
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: smoking_cigs
+      value: 7.436251
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: smoking_cigs
+      value: 39.701736
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: smoking_cigs
+      value: 34.397861
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: smoking_cigs
+      value: 4.835598
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: smoking_cigs
+      value: 13.307807
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: smoking_cigs
+      value: 28.859376
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: smoking_cigs
+      value: 28.447671
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: smoking_cigs
+      value: 37.457623
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: smoking_cigs
+      value: 16.88428
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: smoking_cigs
+      value: 33.201428
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: smoking_cigs
+      value: 26.812223
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: smoking_cigs
+      value: 12.13474
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: smoking_cigs
+      value: 23.503224
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: smoking_cigs
+      value: 35.29916
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: smoking_cigs
+      value: 33.847897
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: smoking_cigs
+      value: 20.211353
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: smoking_cigs
+      value: 23.56009
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+  - id: walk2
+    label: walk2
+    regimens:
+    - variable: smoking_cigs
+      value: 1.381033
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: smoking_cigs
+      value: 9.709599
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: smoking_cigs
+      value: 31.89617
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: smoking_cigs
+      value: 16.57256
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: smoking_cigs
+      value: 6.920296
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: smoking_cigs
+      value: 21.95195
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: smoking_cigs
+      value: 28.12163
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: smoking_cigs
+      value: 26.979433
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: smoking_cigs
+      value: 14.988121
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: smoking_cigs
+      value: 17.558465
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: smoking_cigs
+      value: 20.33706
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: smoking_cigs
+      value: 31.137705
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: smoking_cigs
+      value: 20.837537
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: smoking_cigs
+      value: 15.730204
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: smoking_cigs
+      value: 19.587741
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: smoking_cigs
+      value: 1.182999
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: smoking_cigs
+      value: 1.739492
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: smoking_cigs
+      value: 28.135284
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: smoking_cigs
+      value: 39.327509
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: smoking_cigs
+      value: 23.727349
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: smoking_cigs
+      value: 15.743987
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: smoking_cigs
+      value: 6.813968
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: smoking_cigs
+      value: 20.089542
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: smoking_cigs
+      value: 39.283066
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: smoking_cigs
+      value: 30.820926
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: smoking_cigs
+      value: 21.584698
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: smoking_cigs
+      value: 34.411591
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: smoking_cigs
+      value: 9.287045
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: smoking_cigs
+      value: 20.550867
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: smoking_cigs
+      value: 38.098696
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: smoking_cigs
+      value: 23.111792
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: smoking_cigs
+      value: 18.365269
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: smoking_cigs
+      value: 10.771179
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: smoking_cigs
+      value: 21.919852
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: smoking_cigs
+      value: 38.284651
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: smoking_cigs
+      value: 0.228365
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: smoking_cigs
+      value: 31.346209
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: smoking_cigs
+      value: 32.819436
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: smoking_cigs
+      value: 35.447183
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: smoking_cigs
+      value: 29.620136
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: smoking_cigs
+      value: 32.365596
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: smoking_cigs
+      value: 20.747131
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: smoking_cigs
+      value: 22.454315
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: smoking_cigs
+      value: 17.043627
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: smoking_cigs
+      value: 2.244932
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: smoking_cigs
+      value: 34.800406
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: smoking_cigs
+      value: 22.799973
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: smoking_cigs
+      value: 7.993577
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: smoking_cigs
+      value: 20.188819
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: smoking_cigs
+      value: 19.397004
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: smoking_cigs
+      value: 14.271599
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: smoking_cigs
+      value: 13.843117
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']

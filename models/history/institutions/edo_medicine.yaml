@@ -1,0 +1,46 @@
+metadata:
+  name: edo_medicine
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: Learning and medicine in a village of Edo Japan as doors. There were no civil examinations for commoners; a child of a farming household could learn to read and write at a village writing school, terakoya, and medicine, learned by apprenticeship to a physician, was a way upward open to commoners.
+    method: Two doors per stratum of the northeastern point, the writing school and a physician's pupillage, each open to a household that can pay for it.
+    limitations: How many children of a northeastern village went to a terakoya in the 1780s is not known; the wealth needed for each door is a game estimate.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags: [history, institution, japan]
+imports:
+  - ../rules/strata_agrarian
+variables:
+  terakoya_wealth: {type: parameter, value: 0.15, unit: dimensionless, bounds: [0, 1], description: Wealth a household needs to spare a child to a terakoya, reference: TODO:SOURCE}
+  physician_wealth: {type: parameter, value: 0.25, unit: dimensionless, bounds: [0, 1], description: Wealth a household needs to pay a physician to take on a pupil, reference: TODO:SOURCE}
+  door_terakoya_landed: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a child of a landed household can go to a terakoya}
+  door_terakoya_holder: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a child of a holder household can go to a terakoya}
+  door_terakoya_landless: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a child of a landless household can go to a terakoya}
+  door_physician_landed: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a landed household can become a physician's pupil}
+  door_physician_holder: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a holder household can become a physician's pupil}
+  door_physician_landless: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a landless household can become a physician's pupil}
+equations:
+  village_learning:
+    description: Japan from 1700, when village writing schools spread, to the end of the Tokugawa order in 1867.
+    condition: in_box(lonlat, [[129, 146], [30, 46]]) and 1700 <= year <= 1867
+    reference: [rubinger2007, dore1965]
+    dynamics:
+      door_terakoya_landed: 1 if wealth_landed >= terakoya_wealth else 0
+      door_terakoya_holder: 1 if wealth_holder >= terakoya_wealth else 0
+      door_terakoya_landless: 1 if wealth_landless >= terakoya_wealth else 0
+      door_physician_landed: 1 if wealth_landed >= physician_wealth else 0
+      door_physician_holder: 1 if wealth_holder >= physician_wealth else 0
+      door_physician_landless: 1 if wealth_landless >= physician_wealth else 0
+references:
+  - id: rubinger2007
+    citation: Rubinger R. 2007, Popular Literacy in Early Modern Japan, University of Hawai'i Press. to_check
+  - id: dore1965
+    citation: Dore R. P. 1965, Education in Tokugawa Japan, University of California Press. to_check

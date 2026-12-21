@@ -1,0 +1,109 @@
+metadata:
+  name: antisepsis_and_bacteriology
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of prevention against puerperal fever, wound infection after surgery, later cholera, tuberculosis and diphtheria: dated arrivals by region, years 100 to 1900.'
+    origin: Austria, Vienna, 1847. Ignaz Semmelweis had students wash their hands in chlorinated lime in the Vienna maternity clinic.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: prevention
+    target: puerperal fever, wound infection after surgery, later cholera, tuberculosis and diphtheria
+    origin_reference: antisepsis_and_bacteriology_5
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  antisepsis_and_bacteriology_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far prevention against puerperal fever, wound infection after surgery, later cholera, tuberculosis and diphtheria has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  antisepsis_and_bacteriology_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  antisepsis_and_bacteriology_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      antisepsis_and_bacteriology_stage: '0'
+      antisepsis_and_bacteriology_reach: '0'
+  antisepsis_and_bacteriology_scotland_glasgow_used_by_some:
+    description: 'Scotland, Glasgow: used by some, years 1867, taken from 1867. Lister, building on Pasteur, treated compound fractures and abscesses with carbolic acid; in the nine months before his report no case of pyaemia, hospital gangrene or erysipelas occurred in his wards. Evidence historical.'
+    condition: (near(lonlat, [-4.25, 55.86], 1.0)) and year >= 1867
+    priority: 10
+    reference: antisepsis_and_bacteriology_1
+    dynamics:
+      antisepsis_and_bacteriology_stage: max(antisepsis_and_bacteriology_stage, 2)
+  antisepsis_and_bacteriology_europe_used_by_some:
+    description: 'Europe: used by some, years 1870 to 1890, taken from 1870. Antiseptic and then aseptic surgery adopted in hospitals. Evidence estimate.'
+    condition: (in_box(lonlat, [[-10, 40], [36, 71]])) and year >= 1870
+    priority: 10
+    reference: antisepsis_and_bacteriology_2
+    dynamics:
+      antisepsis_and_bacteriology_stage: max(antisepsis_and_bacteriology_stage, 2)
+  antisepsis_and_bacteriology_germany_known:
+    description: 'Germany: known, years 1882 to 1884, taken from 1882. Robert Koch described the tubercle bacillus in 1882 and the cholera vibrio in 1883-1884. Evidence historical.'
+    condition: (in_box(lonlat, [[6, 15], [47.3, 55]])) and year >= 1882
+    priority: 10
+    reference: antisepsis_and_bacteriology_3
+    dynamics:
+      antisepsis_and_bacteriology_stage: max(antisepsis_and_bacteriology_stage, 1)
+  antisepsis_and_bacteriology_germany_and_france_used_by_some:
+    description: 'Germany and France: used by some, years 1894, taken from 1894. Diphtheria antitoxin of Behring and Kitasato, 1890, given as serum to children from 1894. Evidence historical.'
+    condition: (in_box(lonlat, [[6, 15], [47.3, 55]]) or in_box(lonlat, [[-5, 8.2], [42.3, 51.1]])) and year >= 1894
+    priority: 10
+    reference: antisepsis_and_bacteriology_4
+    dynamics:
+      antisepsis_and_bacteriology_stage: max(antisepsis_and_bacteriology_stage, 2)
+  antisepsis_and_bacteriology_reach_scotland_glasgow:
+    description: 'Scotland, Glasgow, from 1867: patients of hospitals using antiseptic surgery.'
+    condition: (near(lonlat, [-4.25, 55.86], 1.0)) and year >= 1867
+    priority: 10
+    dynamics:
+      antisepsis_and_bacteriology_reach: '1'
+  antisepsis_and_bacteriology_reach_europe:
+    description: 'Europe, from 1880: city patients of hospitals.'
+    condition: (in_box(lonlat, [[-10, 40], [36, 71]])) and year >= 1880
+    priority: 10
+    dynamics:
+      antisepsis_and_bacteriology_reach: '1'
+  antisepsis_and_bacteriology_reach_germany_and_france:
+    description: 'Germany and France, from 1894: city children reached by public serum.'
+    condition: (in_box(lonlat, [[6, 15], [47.3, 55]]) or in_box(lonlat, [[-5, 8.2], [42.3, 51.1]])) and year >= 1894
+    priority: 10
+    dynamics:
+      antisepsis_and_bacteriology_reach: '1'
+references:
+- id: antisepsis_and_bacteriology_1
+  citation: Lister J. 1867, On the antiseptic principle in the practice of surgery, The Lancet 90(2299), 353-356, read at en.wikisource.org
+- id: antisepsis_and_bacteriology_2
+  citation: Lister J. 1867, The Lancet 90(2299), 353-356, read, for the method; years of adoption to_check
+- id: antisepsis_and_bacteriology_3
+  citation: Koch R. 1882, Die Aetiologie der Tuberculose, Berliner klinische Wochenschrift 19, 221-230, to_check
+- id: antisepsis_and_bacteriology_4
+  citation: Behring E. and Kitasato S. 1890, Deutsche medizinische Wochenschrift 16, 1113-1114, to_check
+- id: antisepsis_and_bacteriology_5
+  citation: Semmelweis I. 1861, Die Aetiologie, der Begriff und die Prophylaxis des Kindbettfiebers, to_check

@@ -1,0 +1,53 @@
+metadata:
+  name: fenfei_chronic
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: A long illness advances over months, wears health, lowers the chance of fathering or bearing a child and raises the risk of death.
+    method: |
+      - The burden of illness follows a logistic curve, faster under allostatic load.
+      - Burden wears health every day and lowers vigour, a factor on the chance of conception.
+      - The readout gives the risk of death over the next thirty days at the present burden; the game draws against it.
+      - A growth rate of zero, the default, leaves a subject without a long illness.
+    limitations: |
+      - Burden is one generic index, not a diagnosis. The direction of each link follows the literature cited; growth, wear and risk are game assumptions.
+      - The component needs the health and allostatic load states of the game and is not runnable alone.
+  ratings:
+    importance: 0.5 - sets how long a reign lasts in the game and whether children are born
+    variable: 0.5 - one burden with three readouts
+    equation: 0.25 - logistic growth and a power-law risk
+    simulation: 0.25 - runs inside the game pack
+    optimization: 0.0 - no optimization target
+    confidence: 0.25 - directions from literature, coefficients assumed
+variables:
+  disease: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Burden of a long illness.}
+  vigour: {type: state, value: 1, unit: fraction, bounds: [0, 1], description: Factor on the chance of conception left by the illness.}
+  death_risk_month: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Risk of death over the next thirty days at the present burden.}
+  disease_growth: {type: parameter, value: 0, unit: 1/day, bounds: [0, 0.1], description: Growth rate of the burden without allostatic load. Zero for a subject without a long illness.}
+  disease_load_gain: {type: parameter, value: 1, unit: dimensionless, bounds: [0, 10], description: Relative rise of the growth rate at full allostatic load.}
+  health_wear_disease: {type: parameter, value: 0.05, unit: 1/day, bounds: [0, 1], description: Daily wear of health at full burden.}
+  vigour_loss: {type: parameter, value: 0.85, unit: fraction, bounds: [0, 1], description: Loss of vigour at full burden.}
+  death_scale: {type: parameter, value: 1.2, unit: 1/month, bounds: [0, 20], description: Death rate at full burden.}
+  death_power: {type: parameter, value: 4, unit: dimensionless, bounds: [1, 10], description: How late in the illness the death rate rises.}
+equations:
+  long_illness:
+    description: The burden grows logistically, faster under allostatic load, and wears health.
+    reference: [mcewen_1998, mitnitski_2001]
+    priority: 13
+    dynamics:
+      disease: disease + disease_growth * (1 + disease_load_gain * allostatic_load) * disease * (1 - disease) * elapsed_minutes / 1440
+      health: health - health_wear_disease * disease * elapsed_minutes / 1440
+  illness_readout:
+    description: Vigour and the risk of death at the present burden.
+    reference: mitnitski_2001
+    priority: 2
+    dynamics:
+      vigour: 1 - vigour_loss * disease
+      death_risk_month: 1 - exp(-death_scale * disease ** death_power)
+references:
+  - id: mcewen_1998
+    citation: "McEwen BS. Protective and damaging effects of stress mediators. New England Journal of Medicine. 1998;338(3):171-179."
+    description: Prolonged stress responses add to the wear that leads to illness. Direction only.
+  - id: mitnitski_2001
+    citation: "Mitnitski AB, Mogilner AJ, Rockwood K. Accumulation of deficits as a proxy measure of aging. ScientificWorldJournal. 2001;1:323-336."
+    description: Accumulated health deficits go with a higher risk of death. Direction only.

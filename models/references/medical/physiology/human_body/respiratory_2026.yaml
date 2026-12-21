@@ -1,0 +1,100 @@
+metadata:
+  name: respiratory
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      肺功能的长期下降取决于吸烟暴露和年龄，短期的气道炎症、肥胖限制和呼吸道感染会叠加在其上，共同决定一秒用力呼气量、血氧和呼吸频率。缺少一个把这些时间尺度放在同一个体里的组件。
+    method: |
+      - 肺功能储备是慢变状态，按年龄基础下降速率加吸烟额外下降速率推进，速率参照 Fletcher 与 Peto 的自然史，以百分比每年计。
+      - 气道炎症随吸烟和感染向目标松弛，时间常数 14 天，可逆。
+      - 一秒用力呼气量占预计值百分比等于肺功能储备减去气道炎症与肥胖限制项。
+      - 血氧饱和度和呼吸频率由肺功能、感染、体质指数直接算出。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下一秒用力呼气量约 100 percent，血氧约 98 percent，呼吸频率约 14 次每分。
+    limitations: |
+      - 未模拟弥散功能、肺气肿和支气管哮喘的分型。
+      - 吸烟戒断后的肺功能恢复未含，只有气道炎症部分可逆。
+      - 各系数为经验取值，量级参照流行病学的年下降速率。
+      - 气道炎症对 FEV1 的急性系数与非吸烟者储备年下降按 Lung Health Study 的持续吸烟与持续戒烟年下降量取量级。
+  ratings:
+    importance: 0.5 - 肺功能是吸烟与感染场景的必要终点，也是最大摄氧量的一个约束
+    variable: 0.5 - 年下降速率有流行病学依据，其余为经验取值
+    equation: 0.25 - 自建线性累积形式
+    simulation: 0.5 - 已在全身场景内跑通，吸烟场景方向合理
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, respiratory, lung_function, smoking, fev1, component]
+  todo:
+    - type: quality
+      issue: "吸烟额外的肺功能年下降速率取群体平均，未区分易感个体"
+      evidence: "非吸烟每年下降 0.35 percent，每日 20 支时额外 0.7 percent，取自 Fletcher 与 Peto 自然史的量级"
+      next: "对照 Lung Health Study 的吸烟者与戒烟者纵向下降速率，补充戒烟后的部分恢复项"
+
+variables:
+  lung_reserve_pct:
+    description: 肺功能储备，占预计一秒用力呼气量的百分比，长期缓慢下降，基本不可逆。
+    value: 100.0
+    unit: percent
+    type: state
+    bounds: [10.0, 110.0]
+    reference: "Fletcher C, Peto R (1977) BMJ 1:1645-1648"
+    locator: "TODO:LOCATE"
+
+  airway_inflammation:
+    description: 气道炎症指数，随吸烟和感染上升，可逆，参考值 0.1。
+    value: 0.1
+    unit: index
+    type: state
+    bounds: [0.0, 3.0]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  fev1_pct:
+    description: 一秒用力呼气量占预计值百分比，等于肺功能储备减去气道炎症项和肥胖限制项。
+    value: 100.0
+    unit: percent
+    type: state
+    bounds: [10.0, 110.0]
+    reference: "Fletcher C, Peto R (1977) BMJ 1:1645-1648"
+    locator: "TODO:LOCATE"
+
+  spo2:
+    description: 静息血氧饱和度，随肺功能下降、感染和重度肥胖下降。
+    value: 98.0
+    unit: percent
+    type: state
+    bounds: [60.0, 100.0]
+    reference: "Hall JE, Hall ME (2020) Guyton and Hall Textbook of Medical Physiology, 14th ed, Elsevier，正常范围内取值"
+
+  respiratory_rate:
+    description: 静息呼吸频率，随发热、肺功能下降和肥胖升高。
+    value: 14.0
+    unit: breaths/min
+    type: state
+    bounds: [8.0, 40.0]
+    reference: "Hall JE, Hall ME (2020) Guyton and Hall Textbook of Medical Physiology, 14th ed, Elsevier，正常范围内取值"
+
+equations:
+  lung_function_decline:
+    description: 肺功能储备每年下降 0.70 percent，对应健康成人每年约 25 至 30 mL，吸烟每日 20 支时额外下降 0.7 percent，最多计 3 包。
+    priority: 35
+    step_unit: day
+    reference: "Fletcher C, Peto R (1977) BMJ 1:1645-1648"
+    dynamics:
+      lung_reserve_pct: "lung_reserve_pct - (0.70 + 0.7 * min(3.0, smoking_cigs / 20.0)) / 365.0 * step"
+
+  airway_and_gas_exchange:
+    description: 气道炎症向由吸烟和感染决定的目标松弛，时间常数 14 天，一秒用力呼气量、血氧和呼吸频率由当前状态直接算出。
+    priority: 34
+    step_unit: day
+    reference: "Fletcher C, Peto R (1977) BMJ 1:1645-1648，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      airway_inflammation: "airway_inflammation + (0.1 + 0.9 * min(1.0, smoking_cigs / 20.0) + 0.4 * min(2.0, infection_load) - airway_inflammation) * (1.0 - exp(-step / 14.0))"
+      fev1_pct: "max(10.0, lung_reserve_pct - 2.5 * (airway_inflammation - 0.1) - 0.6 * max(0.0, bmi - 30.0))"
+      spo2: "max(60.0, min(100.0, 98.0 - 0.04 * (100.0 - fev1_pct) - 2.5 * min(1.0, infection_load) - 0.05 * max(0.0, bmi - 35.0)))"
+      respiratory_rate: "max(8.0, min(40.0, 14.0 + 1.0 * fever_c + 0.08 * (100.0 - fev1_pct) + 0.3 * max(0.0, bmi - 30.0)))"

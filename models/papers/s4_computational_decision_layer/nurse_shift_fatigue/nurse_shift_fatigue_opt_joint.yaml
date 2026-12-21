@@ -1,0 +1,58 @@
+metadata:
+  name: nurse_shift_fatigue_opt_joint
+  lm_format_version: "1.0"
+  description:
+    problem: "联合优化单班时长这一个决策变量，同时最小化疲劳性差错风险与交接沟通性差错风险两个目标。完整物理机制见 imports 的 nurse_shift_fatigue_sim。"
+    method: "机制与 nurse_shift_fatigue_sim.yaml 相同，定性预判见该文件 description.method。"
+
+imports:
+  - ./nurse_shift_fatigue_sim
+
+references:
+  - "见 ./nurse_shift_fatigue_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-01-29"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: fatigue_error_risk
+      metric: final
+      direction: minimize
+      description: "最小化28天观察窗口末的累计疲劳性差错风险"
+    - variable: handoff_error_risk
+      metric: final
+      direction: minimize
+      description: "最小化28天观察窗口末的累计交接沟通性差错风险"
+
+  algorithm:
+    population_size: 30
+    n_generations: 60
+    seed: 19
+
+  startpoint:
+    regimens:
+    - variable: shift_length
+      time_start: "00:00"
+      days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+      label: "单班时长优化"
+      optimize:
+        value: [8.0, 12.5]
+
+  results:
+    status: "NSGA-II（population=30, generations=60, seed=19）求得5个非支配解，覆盖单班时长8.999至12.5小时的连续区间。疲劳性差错风险4352.4至13078.8（约3.0倍），交接沟通性差错风险3733.6至2688.0（约1.39倍），两目标连续单调反向，覆盖整个搜索范围，与 nurse_shift_fatigue_sim.yaml description.method 的定性预判一致。"
+    generated_at: "2026-09-09"
+    method: nsga2
+    population_size: 30
+    n_generations: 60
+    n_solutions: 5
+    solutions:
+      - {shift_length: 8.999428, fatigue_error_risk: 4352.444268, handoff_error_risk: 3733.570567}
+      - {shift_length: 9.999759, fatigue_error_risk: 5978.632202, handoff_error_risk: 3360.080890}
+      - {shift_length: 10.997782, fatigue_error_risk: 7954.500674, handoff_error_risk: 3055.161458}
+      - {shift_length: 11.998522, fatigue_error_risk: 10311.050078, handoff_error_risk: 2800.344973}
+      - {shift_length: 12.500000, fatigue_error_risk: 13078.835916, handoff_error_risk: 2688.000000}

@@ -1,0 +1,78 @@
+metadata:
+  name: praise_feeling
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: The player's mood, stress, support and fatigue in Praise as reactions from people and the passage of game time accumulate.
+    method: |
+      - Event inputs carry reaction valence, negative reaction load, attention load and known-person warmth. A reaction-only step applies them immediately without advancing the feeling model's time-dependent dynamics.
+      - Mood returns toward its starting level, stress and support decay, and fatigue accumulates from time and stress.
+      - The equations carry over the prototype's feeling rules; appearance and opinion are not reduced to a beauty score.
+    limitations: |
+      - Coefficients are game assumptions, not findings about mental health.
+      - Reaction habituation and event classification happen in the game before event inputs are supplied.
+  ratings:
+    importance: 0.5 - feeling changes are a central feedback of a game session
+    variable: 0.5 - states and event inputs map to the game's feeling variables
+    equation: 0.25 - bounded first-order drift and accumulated event effects
+    simulation: 0.25 - deterministic rules matched to the prototype
+    optimization: 0.0 - no decision target
+    confidence: 0.25 - coefficients are uncalibrated game assumptions
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-02'
+  step_size: {value: 1, unit: minute}
+  output_variables: [mood, stress, fatigue, support, next_day_energy]
+  plans:
+    - id: quiet_day
+      regimens:
+        - {variable: reaction_valence, value: 0, delivery: level}
+        - {variable: rejection_load, value: 0, delivery: level}
+        - {variable: attention_load, value: 0, delivery: level}
+        - {variable: known_warmth, value: 0, delivery: level}
+variables:
+  mood: {type: state, value: 0, unit: index, bounds: [-1, 1], description: Mood, matching the game's -1 to 1 scale.}
+  stress: {type: state, value: 0.1, unit: fraction, bounds: [0, 1], description: Stress.}
+  fatigue: {type: state, value: 0.15, unit: fraction, bounds: [0, 1], description: Fatigue.}
+  support: {type: state, value: 0.4, unit: fraction, bounds: [0, 1], description: Felt support.}
+  reaction_valence: {type: input, value: 0, unit: index, description: Sum of valence times intensity after the game applies repetition habituation.}
+  rejection_load: {type: input, value: 0, unit: fraction, description: Sum of negative valence magnitude times intensity after habituation.}
+  attention_load: {type: input, value: 0, unit: fraction, description: Sum of attention intensity after habituation.}
+  known_warmth: {type: input, value: 0, unit: index, description: Sum of valence times intensity for known people after habituation.}
+  reaction_only: {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: Set to 1 for an immediate reaction step without time-dependent drift.}
+  mood_baseline: {type: parameter, value: 0, unit: index}
+  support_baseline: {type: parameter, value: 0.4, unit: fraction}
+  mood_per_valence: {type: parameter, value: 0.14, unit: dimensionless}
+  stress_per_rejection: {type: parameter, value: 0.1, unit: dimensionless}
+  stress_per_attention: {type: parameter, value: 0.015, unit: dimensionless}
+  support_per_known: {type: parameter, value: 0.06, unit: dimensionless}
+  mood_return: {type: parameter, value: 0.25, unit: 1/hour}
+  stress_decay: {type: parameter, value: 0.1, unit: 1/hour}
+  support_decay: {type: parameter, value: 0.02, unit: 1/hour}
+  fatigue_base: {type: parameter, value: 0.02, unit: 1/hour}
+  fatigue_from_stress: {type: parameter, value: 0.12, unit: 1/hour}
+  next_day_energy_per_fatigue: {type: parameter, value: 1.2, unit: dimensionless}
+  next_day_energy: {type: state, value: 0.82, unit: fraction, bounds: [0, 1], description: Energy available tomorrow, derived from fatigue.}
+equations:
+  reactions:
+    description: Reactions shift mood, stress and support.
+    priority: 40
+    dynamics:
+      mood: mood + mood_per_valence * reaction_valence
+      stress: stress + stress_per_rejection * rejection_load + stress_per_attention * attention_load
+      support: support + support_per_known * known_warmth
+  hourly_drift:
+    description: Mood returns toward baseline, stress and support ease, and fatigue builds with stress.
+    priority: 30
+    step_unit: hour
+    condition: reaction_only == 0
+    dynamics:
+      mood: mood + step * mood_return * (mood_baseline - mood)
+      fatigue: fatigue + step * (fatigue_base + stress * fatigue_from_stress)
+      stress: stress - step * stress_decay * stress
+      support: support + step * support_decay * (support_baseline - support)
+  energy_readout:
+    description: Tomorrow's available energy falls with current fatigue.
+    priority: -9000
+    dynamics:
+      next_day_energy: max(0.0, min(1.0, 1.0 - fatigue * next_day_energy_per_fatigue))

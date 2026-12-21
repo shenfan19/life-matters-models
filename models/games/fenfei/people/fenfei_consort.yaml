@@ -1,0 +1,22 @@
+metadata:
+  name: fenfei_consort
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Adult fictional character in Buneng Fenfei: Consort Ning. Values are game assumptions.'
+imports:
+  - ../palace_life
+variables:
+  age_years:
+    value: 29
+  wealth:
+    value: 39
+  appearance:
+    value: 0.72
+  ambition:
+    value: 0.76
+  cycle_day:
+    value: 14
+  rank_level:
+    value: 0.53
+  trust:
+    value: 0.36

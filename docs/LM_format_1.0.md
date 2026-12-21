@@ -521,10 +521,9 @@ optimization:
   constraints:                         # Optional
     - variable: gfr
       condition: ">= 15"               # supports <=, >=, <, >, ==
-      type: hard                       # hard | soft
     - variable: protein_intake
       condition: "<= 1.2"
-      type: hard
+      metric: mean                     # final | max | min | mean; omit = condition must hold at every timestep
 
   algorithm:                           # Optional; defaults pop=50, gen=80, seed=42
     population_size: 100
@@ -769,7 +768,7 @@ LM Reference Engine
 Initial author: Fan Shen
 Institutional affiliation: Sun Yat-sen University, School of Systems Science and Engineering
 Repository: [GITHUB_URL]
-License: PolyForm Noncommercial 1.0.0 (engine code); CC BY 4.0 (documentation, YAML schemas)
+License: CC BY 4.0 (documentation, YAML schemas)
 ```
 
 The Reference Engine is **one possible implementation** of LM format. Other engines — commercial or open-source — may implement LM format compatibility independently. A conforming engine must:

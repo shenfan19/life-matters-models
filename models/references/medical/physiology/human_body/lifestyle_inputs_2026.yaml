@@ -1,0 +1,251 @@
+metadata:
+  name: lifestyle_inputs
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      虚拟人体仿真需要一个统一的行为与暴露输入层，让饮食、运动、睡眠、压力、物质暴露和几类疾病挑战都通过同一组可调变量进入各个器官系统，而不是每个系统各自声明自己的输入。
+    method: |
+      本文件只声明 input 类型变量，不含方程。所有输入按日水平量设定，在 simulation.plans 中以 delivery 为 level 的 regimen 写入，因此数值不随仿真步长改变。各人体系统文件直接按变量名读取这些输入，主场景文件导入本文件即可。
+    result: |
+      本文件是纯输入组件，单独运行没有生理意义。参考成年男性的默认值对应一个能量平衡、中等活动量、饮食质量中等的稳态个体。
+    limitations: |
+      - 宏量营养素以占食物能量的比例给出，未区分饱和脂肪、精制糖等具体成分，这些差异统一压缩进 diet_quality 一个综合评分。
+      - 运动只分有氧和抗阻两类日均分钟数，未区分强度分布和一天内的时间安排。
+      - 疾病挑战只有感染暴露、甲状腺功能低下、吸收不良和额外铁损失四个连续强度开关。
+      - 性别层由输入 sex_female 取 0 或 1，不支持中间取值的生理含义。sex_female 为 0 时输出与引入性别层之前的男性参考逐位一致。
+  ratings:
+    importance: 0.5 - 虚拟人体仿真的统一输入层，被全部系统组件读取，本身不含机制
+    variable: 0.25 - 默认值取参考成年男性的常见范围，多数为经验取值，缺少逐项文献锚点
+    equation: 0.0 - 不含方程
+    simulation: 0.0 - 纯输入组件，不可单独仿真
+    optimization: 0.0 - 结构上不含决策目标，由上层场景决定权衡
+    confidence: 0.25 - 只是输入声明，可信度取决于下游系统组件
+  tags: [physiology, human_body, lifestyle, inputs, component]
+  todo:
+    - type: noref
+      issue: "输入上下界是合理输入范围的经验取值，缺少逐项文献来源"
+      evidence: "能量、宏量营养素、纤维、钠、酒精、饮水、有氧与抗阻运动、睡眠的默认值已标注指南出处，场景评分类输入为本模型自定义，上下界取值依据写在 description"
+      next: "对照生理极值文献核对各输入的上下界"
+
+variables:
+  energy_intake:
+    description: 每日食物能量摄入水平，不含酒精能量。作为日水平量按 level 方式写入。
+    value: 2545.0
+    unit: kcal
+    type: input
+    bounds: [0, 8000]
+    reference: "由参考成年男性的维持能量平衡推出，与 body_composition_energy_2026 的能量消耗和吸收效率一致"
+
+  carb_pct:
+    description: 碳水化合物占食物能量的比例，与蛋白质比例之和不得超过 1，剩余部分为脂肪。
+    value: 0.50
+    unit: fraction
+    type: input
+    bounds: [0, 1]
+    reference: "Institute of Medicine (2005) Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids, National Academies Press，可接受宏量营养素分布范围内取值"
+
+  protein_pct:
+    description: 蛋白质占食物能量的比例。
+    value: 0.17
+    unit: fraction
+    type: input
+    bounds: [0, 1]
+    reference: "Institute of Medicine (2005) Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids, National Academies Press，可接受宏量营养素分布范围内取值"
+
+  fiber_g:
+    description: 每日膳食纤维摄入量。
+    value: 25.0
+    unit: g
+    type: input
+    bounds: [0, 100]
+    reference: "Reynolds A et al. (2019) Lancet 393:434-445，推荐膳食纤维摄入量的下沿"
+
+  sodium_g:
+    description: 每日钠摄入量，1 g 钠约等于 2.5 g 食盐。
+    value: 3.4
+    unit: g
+    type: input
+    bounds: [0, 15]
+    reference: "U.S. Department of Agriculture and U.S. Department of Health and Human Services (2020) Dietary Guidelines for Americans, 2020-2025, 9th ed，美国居民平均钠摄入约 3.4 g 每日"
+
+  alcohol_g:
+    description: 每日纯酒精摄入量，一个标准杯约 14 g。
+    value: 5.0
+    unit: g
+    type: input
+    bounds: [0, 300]
+    reference: "U.S. Department of Agriculture and U.S. Department of Health and Human Services (2020) Dietary Guidelines for Americans, 2020-2025, 9th ed，标准杯含纯酒精 14 g，5 g 每日为本模型设定的轻度饮酒水平"
+
+  water_l:
+    description: 每日饮水和饮品的液体摄入量，不含食物自带水分。
+    value: 2.4
+    unit: L
+    type: input
+    bounds: [0, 10]
+    reference: "EFSA Panel on Dietetic Products, Nutrition and Allergies (2010) EFSA J 8(3):1459，总水适宜摄入量的参考，本变量不含食物自带水分"
+
+  diet_quality:
+    description: 饮食质量综合评分，0 代表精制糖和加工食品为主，1 代表蔬果全谷物和优质蛋白为主，同时影响微量营养素、肠道菌群和炎症。
+    value: 0.6
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  aerobic_min:
+    description: 日均中高强度有氧运动时间，代谢当量按 6 计。
+    value: 20.0
+    unit: min
+    type: input
+    bounds: [0, 300]
+    reference: "Bull FC et al. (2020) Br J Sports Med 54:1451-1462，日均 20 分钟折合每周 140 分钟，接近该指南每周 150 至 300 分钟的下沿"
+
+  resistance_min:
+    description: 日均抗阻训练时间，代谢当量按 4 计。
+    value: 5.0
+    unit: min
+    type: input
+    bounds: [0, 120]
+    reference: "Bull FC et al. (2020) Br J Sports Med 54:1451-1462，该指南推荐每周至少两天肌肉力量训练，日均 5 分钟为本模型设定的低水平"
+
+  sleep_hours:
+    description: 每晚实际睡眠时长。
+    value: 7.5
+    unit: h
+    type: input
+    bounds: [0, 14]
+    reference: "Watson NF et al. (2015) Sleep 38:843-844，成年人每晚睡眠 7 小时或以上"
+
+  stress_load:
+    description: 心理压力负荷，0 为无压力，1 为持续极端压力，默认 0.3 对应普通工作生活压力。
+    value: 0.3
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  smoking_cigs:
+    description: 每日吸烟支数。
+    value: 0.0
+    unit: cigarettes
+    type: input
+    bounds: [0, 60]
+    reference: "不吸烟为本模型参考成年男性的设定"
+
+  pathogen_challenge:
+    description: 每日病原体暴露剂量，1 表示足以引起中等强度感染的接种量，用于设定急性感染发作。
+    value: 0.0
+    unit: dose
+    type: input
+    bounds: [0, 5]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  hypothyroid_severity:
+    description: 甲状腺功能低下的严重程度，0 为正常，1 为重度。
+    value: 0.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  iron_loss_extra_mg:
+    description: 每日额外铁损失，用于设定月经、消化道慢性出血或反复献血造成的铁丢失，0 表示只有基础损失。
+    value: 0.0
+    unit: mg
+    type: input
+    bounds: [0, 10]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  malabsorption_severity:
+    description: 肠道吸收不良的严重程度，0 为正常，1 为重度，用于设定乳糜泻或炎症性肠病一类的吸收障碍。
+    value: 0.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  sex_female:
+    description: 参考个体性别，0 为成年男性参考，1 为成年女性参考，决定参考体成分、血红蛋白、血脂、月经失铁与绝经后效应的取值。
+    value: 0.0
+    unit: flag
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的性别开关，数值为 0 或 1"
+
+  water_safety:
+    description: 饮水与卫生条件，1 表示现代供水与排污，0 表示水源被粪便污染且无卫生设施，决定肠道感染与寄生虫的暴露。
+    value: 1.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  crowding:
+    description: 居住拥挤与密切接触程度，0 表示现代分散居住，1 表示多人同室长期共居，决定空气传播慢性感染如结核的暴露。
+    value: 0.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  vector_exposure:
+    description: 蚊媒暴露程度，0 表示无疟区，1 表示高度流行区无防护，决定疟疾暴露。
+    value: 0.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  vitamin_c_mg:
+    description: 每日维生素 C 摄入量，现代成年人推荐量约 90 mg，长期低于 10 mg 会出现坏血病。
+    value: 90.0
+    unit: mg
+    type: input
+    bounds: [0, 400]
+    reference: "NIH Office of Dietary Supplements, Vitamin C fact sheet，推荐量男性 90 mg，坏血病见于长期低于约 10 mg"
+
+  medical_era:
+    description: 医疗水平，1 表示现代抗菌药、补液与手术，0 表示没有有效药物与护理的古代，决定感染清除速度与病死风险。
+    value: 1.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  injury_exposure:
+    description: 外伤暴露程度，0 表示现代安全环境，1 表示战争与高危劳作，决定外伤感染暴露。
+    value: 0.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  epidemic_pressure:
+    description: 流行病压力，0 表示无流行，1 表示鼠疫或天花大流行年，决定急性高致死流行病暴露。
+    value: 0.0
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的场景输入评分，无对应实测量"
+
+  iodine_ug:
+    description: 每日碘摄入量，现代成年人推荐量 150 微克，长期低于约 75 微克出现碘缺乏。
+    value: 150.0
+    unit: ug
+    type: input
+    bounds: [0, 400]
+    reference: "NIH Office of Dietary Supplements, Iodine fact sheet，推荐量 150 微克"
+
+  thiamine_mg:
+    description: 每日维生素 B1 摄入量，现代成年人推荐量男性 1.2 毫克，长期低于约 0.5 毫克出现脚气病。
+    value: 1.2
+    unit: mg
+    type: input
+    bounds: [0, 5]
+    reference: "NIH Office of Dietary Supplements, Thiamin fact sheet，推荐量男性 1.2 毫克"

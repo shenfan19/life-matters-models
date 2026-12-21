@@ -1,0 +1,24 @@
+metadata:
+  name: fenfei_steward
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Adult fictional character in Buneng Fenfei: Steward Li Shun. Values are game assumptions.'
+imports:
+  - ../palace_life
+variables:
+  age_years:
+    value: 44
+  wealth:
+    value: 33
+  appearance:
+    value: 0.47
+  ambition:
+    value: 0.67
+  cycle_enabled:
+    value: 0
+  libido_base:
+    value: 0.14
+  rank_level:
+    value: 0.23
+  trust:
+    value: 0.27

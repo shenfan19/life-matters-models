@@ -1,0 +1,22 @@
+metadata:
+  name: fenfei_dowager
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Adult fictional character in Buneng Fenfei: Empress Dowager. Values are game assumptions.'
+imports:
+  - ../palace_life
+variables:
+  age_years:
+    value: 58
+  wealth:
+    value: 210
+  appearance:
+    value: 0.51
+  ambition:
+    value: 0.6
+  cycle_enabled:
+    value: 0
+  rank_level:
+    value: 0.93
+  trust:
+    value: 0.22

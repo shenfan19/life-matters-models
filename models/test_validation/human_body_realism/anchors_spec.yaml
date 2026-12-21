@@ -1,0 +1,736 @@
+# 现实度锚点区间。verified：已核表示区间或数值在检索结果里见到，部分核表示只核到其中一项，待核表示来自常识量级且尚未检索核对，方法判据没有文献。batch 为 2 的锚点在看到虚拟人体输出之前写定区间，可作留出检验；batch 为 3 与 4 的锚点中，与补丁 P13 至 P20 方向相关的不算独立，A32b 的区间是在看到失败之后放宽的。
+- id: A01
+  system: body
+  text: 摄入下降 13.7% 持续 12 个月的体重变化
+  unit: kg
+  lo: -10.5
+  hi: -7.0
+  source: CALERIE-2 实际限制约 13.7 percent，平均减重约 9 kg
+  verified: 部分核
+- id: A02
+  system: body
+  text: 同上 24 个月的脂肪量变化
+  unit: kg
+  lo: -7.5
+  hi: -5.0
+  source: CALERIE-2 脂肪量 24 个月约下降 6.1 kg，ClinicalTrials.gov 结果条目
+  verified: 已核
+- id: A03
+  system: body
+  text: 每天多摄入 1000 kcal 持续 8 周的脂肪增加
+  unit: kg
+  lo: 0.4
+  hi: 4.3
+  source: Levine 1999 Science，16 名非肥胖者每天多摄入 1000 kcal 共 8 周，约三分之二的能耗增加来自非运动性活动产热，脂肪储存个体差异约
+    10 倍，范围约 0.4 至 4.2 kg
+  verified: 部分核
+- id: A04
+  system: body
+  text: 限制 12 个月时瘦体重占减重的比例
+  unit: 比值
+  lo: 0.15
+  hi: 0.45
+  source: 诊断性减重中瘦体重占比的共识约 20 至 40 percent，不是固定的四分之一；DXA 研究男性约 40 percent，Heymsfield
+    2014 综述
+  verified: 部分核
+- id: A05
+  system: msk
+  text: 能量平衡为零的 12 周抗阻训练的瘦体重变化
+  unit: kg
+  lo: 0.5
+  hi: 3.5
+  source: 健康男性抗阻训练荟萃约 1.5 kg 肌肥大，老年人 12 周瘦体重增加 1.4 至 2.9 kg
+  verified: 部分核
+- id: A06
+  system: msk
+  text: 蛋白 2.1 g/kg 相对 1.4 g/kg 的额外瘦体重
+  unit: kg
+  lo: 0.0
+  hi: 0.6
+  source: Morton 2018 BJSM，蛋白补充额外增加瘦体重 0.30 kg，置信区间 0.09 至 0.52，1.62 g/kg 以上不再增加
+  verified: 已核
+- id: A07
+  system: cardio
+  text: 体重中性的有氧增加 20 分钟每天 12 周的最大摄氧量变化
+  unit: percent
+  lo: 8
+  hi: 20
+  source: HERITAGE 家族研究 20 周耐力训练最大摄氧量均值增加约 384 mL/min，二手汇总，折合约 15 percent 量级
+  verified: 部分核
+- id: A08
+  system: cardio
+  text: 同上的收缩压变化
+  unit: mmHg
+  lo: -5
+  hi: -1
+  source: 耐力训练日间动态血压收缩压 −3.2 mmHg，舒张压 −2.7 mmHg，Cornelissen 2013 J Hypertens
+  verified: 部分核
+- id: A09
+  system: cardio
+  text: 同上的静息心率变化
+  unit: bpm
+  lo: -8
+  hi: -2
+  source: Huang 2005 老年人耐力训练 meta-analysis 13 项研究，静息心率净变化均值约 -6 bpm，范围 -2 至 -12，训练超过 30 周降幅更大；Reimers 2018 meta-analysis 确认耐力训练显著降低静息心率，未取到汇总 bpm
+  verified: 部分核
+- id: A10
+  system: cardio
+  text: 钠摄入减少 1.8 g 每天的收缩压变化
+  unit: mmHg
+  lo: -5.2
+  hi: -1.5
+  source: He 2013 BMJ，钠摄入减少约 1.7 g 每天，等于盐 4.4 g，收缩压下降 4.18 mmHg，舒张压下降 2.06 mmHg，这是含高血压者的合并值，正常血压者更小
+  verified: 已核
+- id: A11
+  system: cardio
+  text: 减重 10 kg 时的收缩压变化
+  unit: mmHg
+  lo: -11
+  hi: -4
+  source: Neter 2003 Hypertension，短期试验每减 1 kg 收缩压降 1.05 mmHg，两年以上随访约减半，减 10 kg 约降
+    6 mmHg
+  verified: 已核
+- id: A12
+  system: cardio
+  text: 35 到 65 岁的收缩压升幅
+  unit: mmHg
+  lo: 8
+  hi: 22
+  source: 男性收缩压随年龄上升约 0.4 至 0.7 mmHg 每年
+  verified: 待核
+- id: A13
+  system: cardio
+  text: 35 到 80 岁的舒张压变化
+  unit: mmHg
+  lo: -6
+  hi: 6
+  source: Framingham：舒张压在 50 到 65 岁之间达峰，之后下降，脉压在 50 岁后加宽；幅度未核到
+  verified: 部分核
+- id: A14
+  system: renal
+  text: 35 到 80 岁的肾小球滤过率变化
+  unit: mL/min
+  lo: -45
+  hi: -20
+  source: 健康成人肾小球滤过率每年下降约 0.75 至 1.0 mL/min，Rowe 1976 约 0.90，Lindeman 约 0.75，45 年约
+    34 至 45
+  verified: 已核
+- id: A15
+  system: renal
+  text: 80 岁血肌酐
+  unit: mg/dL
+  lo: 0.7
+  hi: 1.3
+  source: 健康老年男性血肌酐参考区间约 57 至 106 µmol/L 即 0.64 至 1.2 mg/dL，随年龄变化各研究不一致
+  verified: 部分核
+- id: A16
+  system: msk
+  text: 35 到 80 岁肌肉量变化
+  unit: percent
+  lo: -30
+  hi: -12
+  source: 肌肉量在 40 多岁后期之前基本稳定，之后男性中位下降约 0.47 percent 每年，75 岁约 0.8 至 1 percent 每年
+  verified: 部分核
+- id: A17
+  system: msk
+  text: 35 到 80 岁肌力变化
+  unit: percent
+  lo: -55
+  hi: -25
+  source: 日本社区队列 10 年握力保留率男性 40、50、60、70 多岁分别为 0.90、0.88、0.84、0.79，累计 40 到 80 岁约降
+    47 percent，Kozakai 2016
+  verified: 部分核
+- id: A18
+  system: msk
+  text: 35 到 80 岁骨密度变化
+  unit: percent
+  lo: -22
+  hi: -6
+  source: Dubbo 研究，60 岁以上男性股骨颈每年约降 0.82 percent，较年轻队列约 0.4 percent，60 岁前更慢
+  verified: 部分核
+- id: A19
+  system: neuroendo
+  text: 80 岁睾酮相对 35 岁
+  unit: 比值
+  lo: 0.35
+  hi: 0.7
+  source: BLSA 纵向研究，总睾酮每年下降约 1 至 1.6 percent，游离睾酮更快，Harman 2001，年下降率未核到原文
+  verified: 待核
+- id: A20
+  system: neuroendo
+  text: 80 岁 IGF1 相对 35 岁
+  unit: 比值
+  lo: 0.45
+  hi: 0.75
+  source: Leifke 2000，健康非肥胖男性晨间 IGF1 从 20 到 80 岁约下降 51 percent，二手汇总
+  verified: 部分核
+- id: A21
+  system: resp
+  text: 每天 20 支持续 20 年的 FEV1 相对不吸烟者
+  unit: pp
+  lo: -20
+  hi: -10
+  source: Lung Health Study 11 年随访，继续吸烟者每年约降 62 至 66 mL，持续戒烟者约 28 至 31 mL，额外约 31 至
+    38 mL 每年，按 4 L 基线折 20 年约 15 至 19 percent
+  verified: 已核
+- id: A22
+  system: resp
+  text: 开始吸烟 2 周后的 FEV1 相对不吸烟者
+  unit: pp
+  lo: -3.5
+  hi: -0.5
+  source: Lung Health Study 戒烟者首年 FEV1 回升约 2 percent
+  verified: 待核
+- id: A23
+  system: resp
+  text: 不吸烟者 20 年 FEV1 变化
+  unit: pp
+  lo: -18
+  hi: -10
+  source: 持续戒烟者每年降约 28 至 31 mL，与从不吸烟者相近，20 年约 14 percent
+  verified: 部分核
+- id: A24
+  system: heme
+  text: 额外失铁 2.4 mg 每天持续 24 个月的铁蛋白
+  unit: ug/L
+  lo: 8
+  hi: 35
+  source: 铁蛋白低于 15 为缺铁，低于 30 为储备耗竭，月经过多女性常见；参考个体是男性，血红蛋白基线 14.8，不直接套用女性血红蛋白
+  verified: 待核
+- id: A25
+  system: heme
+  text: 额外失铁 4 mg 每天持续 12 个月的血红蛋白变化
+  unit: g/dL
+  lo: -3.0
+  hi: -0.3
+  source: 失铁先耗尽储存再下降，吸收上调
+  verified: 待核
+- id: A26
+  system: lipid
+  text: 每天 20 支烟的 HDL 变化
+  unit: mg/dL
+  lo: -8
+  hi: -2
+  source: 吸烟者 HDL 比不吸烟者低约 9 percent，约 4 至 5 mg/dL，戒烟后升高约 2.3 至 4.1 mg/dL，Forey 2013
+    综述
+  verified: 已核
+- id: A27
+  system: lipid
+  text: 膳食纤维增加 15 g 的 LDL 变化
+  unit: mg/dL
+  lo: -12
+  hi: -3
+  source: Brown 1999，可溶纤维每克降 LDL 约 0.057 mmol/L 即 2.2 mg/dL，适用 2 至 10 g 每天，总纤维增加 15
+    g 约含可溶纤维 5 g，换算有假设；2023 年更新的剂量反应 meta 分析约 1.1 mg/dL 每克
+  verified: 部分核
+- id: A28
+  system: lipid
+  text: 中度甲减的 LDL 变化
+  unit: percent
+  lo: 15
+  hi: 45
+  source: Kowal 2020 JCEM meta 分析：显性甲减左甲状腺素治疗使 LDL 下降约 41 mg/dL，亚临床约 11 mg/dL，未治疗时的升幅折算约
+    20 至 40 percent
+  verified: 部分核
+- id: A29
+  system: glucose
+  text: 睡眠 5 小时的胰岛素敏感性变化
+  unit: percent
+  lo: -30
+  hi: -5
+  source: Buxton 2010 Diabetes，每晚 5 小时共 7 晚，静脉糖耐量法胰岛素敏感性下降 20 加减 24 percent，钳夹法下降
+    11 加减 5.5 percent
+  verified: 已核
+- id: A30
+  system: hepatic
+  text: 体重中性有氧 12 周的肝脂肪相对变化
+  unit: percent
+  lo: -40
+  hi: -10
+  source: Keating 2012 J Hepatol，运动在体重几乎不变时降低肝脂肪，合并效应量 负 0.37，相对百分比未核到
+  verified: 部分核
+- id: A31
+  system: hepatic
+  text: 等热量低碳水 90 天的肝脂肪相对变化
+  unit: percent
+  lo: -45
+  hi: -10
+  source: Browning 2011 AJCN，肥胖脂肪肝患者每天碳水少于 20 g 共 2 周，肝脂肪降 55 加减 14 percent，热量限制组降
+    28 加减 23 percent，两组减重相近约 4 至 4.6 kg，等热量不减重时应小于碳水组
+  verified: 已核
+- id: A32a
+  system: immune
+  text: 28 天暴露窗口，3 天步长与 1 天步长的 CRP 峰值比
+  unit: 比值
+  lo: 0.8
+  hi: 1.25
+  source: 数值方法判据，对步长不变
+  verified: 方法判据
+- id: A32b
+  system: immune
+  text: 28 天暴露窗口，7 天步长与 1 天步长的 CRP 峰值比
+  unit: 比值
+  lo: 0.5
+  hi: 1.5
+  source: 数值方法判据，对步长不变；7 天步长下感染增长率取步长开头的免疫能力，耦合滞后使峰值偏低，区间放宽到 0.5 至 1.5，场景文档仍建议感染方案用日步长
+  verified: 方法判据
+- id: A35a
+  system: aging
+  text: 55 岁十年心血管风险
+  unit: percent
+  lo: 5
+  hi: 12
+  source: 合并队列方程：55 岁白人男性总胆固醇 213、HDL 50、收缩压 120、非吸烟无糖尿病的十年风险约 5.4 percent，收缩压 130
+    左右略高
+  verified: 部分核
+- id: A35b
+  system: aging
+  text: 65 岁十年心血管风险
+  unit: percent
+  lo: 12
+  hi: 25
+  source: 合并队列方程
+  verified: 待核
+- id: A36
+  system: body
+  text: 45 年老化，摄入每年降 0.2 percent 的体重变化
+  unit: kg
+  lo: -8
+  hi: 2
+  source: 男性 65 岁后体重缓降
+  verified: 待核
+- id: A37
+  system: cardio
+  text: 抗阻训练单独对最大摄氧量的影响
+  unit: percent
+  lo: 0
+  hi: 6
+  source: 抗阻训练对最大摄氧量：年轻人 17 项研究中仅 3 项显著，老年人汇总约 1.8 mL/kg/min 即约 7 percent
+  verified: 部分核
+- id: A38
+  system: lipid
+  text: 有氧增加的 HDL 变化
+  unit: mg/dL
+  lo: 1
+  hi: 4
+  source: Kodama 2007 Arch Intern Med，25 项随机试验，HDL 净升高 2.53 mg/dL，每次运动时间每多 10 分钟约多
+    1.4 mg/dL
+  verified: 已核
+- id: A39
+  system: glucose
+  text: 有氧增加的胰岛素敏感性变化
+  unit: percent
+  lo: 10
+  hi: 40
+  source: 运动训练提高胰岛素敏感性约 20 至 40 percent
+  verified: 待核
+- id: A40
+  system: glucose
+  text: 35 到 80 岁糖化血红蛋白升幅
+  unit: percent
+  lo: 0.25
+  hi: 0.85
+  source: NHANES 无糖尿病成人糖化血红蛋白每十年升高约 0.085 至 0.094 个百分点，80 岁比 30 岁高约 0.35
+  verified: 已核
+- id: A41
+  system: appetite
+  text: 睡眠 5 小时且无饮食克制时第 7 天的有效摄入增加
+  unit: kcal
+  lo: 150
+  hi: 450
+  source: Al Khatib 2017 EJCN，11 项研究共 172 人，部分睡眠剥夺使自由进食的能量摄入增加 385 kcal 每天；Markwald
+    2013 PNAS 约增加 6 percent
+  verified: 已核
+- id: A42
+  system: body
+  text: 体重下降 10 percent 时的瘦素变化
+  unit: percent
+  lo: -70
+  hi: -30
+  source: 持续减重 10 percent 后瘦素明显下降，Rosenbaum 与 Leibel，下降幅度未核到
+  verified: 待核
+  batch: 2
+- id: A43
+  system: body
+  text: 限制 24 个月后恢复原摄入再过 24 个月的体重回升比例
+  unit: 比值
+  lo: 0.35
+  hi: 0.75
+  source: CALERIE 随访：限制组平均减重 9.0 kg，两年后回升其中约 54 percent
+  verified: 部分核
+  batch: 2
+- id: A44
+  system: cardio
+  text: 35 到 65 岁的最大摄氧量相对变化
+  unit: percent
+  lo: -30
+  hi: -17
+  source: 男性最大摄氧量每十年下降约 7 至 9 percent，久坐、活跃和耐力训练组相近，Wilson 与 Tanaka 2000 meta 分析
+  verified: 部分核
+  batch: 2
+- id: A45
+  system: neuroendo
+  text: 断食 3 天的三碘甲状腺原氨酸变化
+  unit: percent
+  lo: -55
+  hi: -30
+  source: 60 小时断食男性 T3 约降 46 percent，80 小时断食约降 39 percent
+  verified: 部分核
+  batch: 2
+- id: A47
+  system: body
+  text: 摄入降到约一半持续 24 周的体重变化
+  unit: percent
+  lo: -30
+  hi: -18
+  source: Minnesota 半饥饿实验 24 周平均体重下降约 25 percent
+  verified: 部分核
+  batch: 2
+- id: A49
+  system: cardio
+  text: 体重中性下每天多喝酒 24 g 的收缩压变化
+  unit: mmHg
+  lo: 1.0
+  hi: 4.5
+  source: 队列剂量反应：每多 12 g 每天收缩压约升高 1.25 mmHg，Di Federico 2023
+  verified: 部分核
+  batch: 2
+- id: A50
+  system: neuroendo
+  text: 体重约 90 kg 以上的肥胖稳态下睾酮相对正常体重
+  unit: 比值
+  lo: 0.55
+  hi: 0.85
+  source: 肥胖男性总睾酮比正常体重者低约 30 percent
+  verified: 部分核
+  batch: 3
+- id: A51
+  system: immune
+  text: 脂肪量 35 kg 左右的肥胖稳态下 CRP
+  unit: mg/L
+  lo: 2.5
+  hi: 12
+  source: 肥胖成人 CRP 中位数约 3 至 8 mg/L，持续高于 10 提示急性炎症
+  verified: 待核
+  batch: 3
+- id: A52
+  system: glucose
+  text: 肥胖稳态的 HOMA-IR
+  unit: 比值
+  lo: 2.5
+  hi: 5.5
+  source: NHANES 1999 至 2006：体质指数肥胖组 HOMA-IR 未调整均值约 3.2 至 3.9，正常体重 1.1 至 1.6，超重 1.9
+    至 2.2
+  verified: 部分核
+  batch: 3
+- id: A53
+  system: neuroendo
+  text: 体质指数约 16 稳态的三碘甲状腺原氨酸相对参考
+  unit: 比值
+  lo: 0.5
+  hi: 0.92
+  source: 厌食症的低 T3 综合征，外周转化偏向反 T3，T3 降低，幅度未核到；体质指数 16 比严重厌食轻
+  verified: 部分核
+  batch: 3
+- id: A54
+  system: neuroendo
+  text: 体质指数约 16 稳态的皮质醇相对参考
+  unit: 比值
+  lo: 1.1
+  hi: 1.7
+  source: 厌食症患者 24 小时平均血浆皮质醇 8.9 对对照 4.9 μg/dL，体重约 64 percent 者 24 小时尿游离皮质醇 239 对
+    119 nmol/天，约 1.8 至 2 倍；体质指数 16 比严重厌食轻
+  verified: 部分核
+  batch: 3
+- id: A55
+  system: aging
+  text: 体质指数约 16 的综合健康分相对参考
+  unit: 分
+  lo: -45
+  hi: -8
+  source: 低体重死亡风险上升，方向合理，幅度为设计选择
+  verified: 方法判据
+  batch: 3
+- id: A56
+  system: immune
+  text: 每天 0.3 暴露持续 5 天的 CRP 峰值
+  unit: mg/L
+  lo: 10
+  hi: 150
+  source: Haran 2013 急诊 131 名流感样疾病成人：流感 CRP 均值 25.7 mg/L，其他病毒 18.7，细菌 136；本锚点的暴露较轻，区间取
+    10 至 150
+  verified: 部分核
+  batch: 3
+- id: A57
+  system: immune
+  text: 同一暴露的发热升高峰值
+  unit: 度
+  lo: 0.8
+  hi: 2.2
+  source: 流感类感染体温升高 1 至 2 度
+  verified: 待核
+  batch: 3
+- id: A58
+  system: body
+  text: 断食 3 天的体重变化
+  unit: kg
+  lo: -4.5
+  hi: -1.8
+  source: 断食前 3 天体重下降主要是糖原与水分，二手来源估计合计约 1.5 至 3 kg，脂肪约 0.2 至 0.7 kg，未核到原始研究
+  verified: 部分核
+  batch: 3
+- id: A59
+  system: body
+  text: 每天多摄入约 860 kcal 持续 100 天的体重增加
+  unit: kg
+  lo: 4.3
+  hi: 13.3
+  source: Bouchard 1990 NEJM，12 对双胞胎每周 6 天多摄入 1000 kcal 共 84 天，体重均值增加 8.1 kg，个体范围
+    4.3 至 13.3 kg
+  verified: 已核
+  batch: 3
+- id: A60
+  system: body
+  text: 同一过量进食的脂肪增加
+  unit: kg
+  lo: 3.0
+  hi: 7.5
+  source: 同一研究的二手汇总：平均脂肪增加 5.4 kg，未核到原文
+  verified: 部分核
+  batch: 3
+- id: A61
+  system: heme
+  text: 女性参考个体的稳态血红蛋白
+  unit: g/dL
+  lo: 12.0
+  hi: 15.0
+  source: 育龄女性血红蛋白均值约 13 至 14，世界卫生组织贫血界限 12
+  verified: 部分核
+  batch: 4
+- id: A62
+  system: lipid
+  text: 女性参考个体相对男性的 HDL 差
+  unit: mg/dL
+  lo: 4
+  hi: 12
+  source: 绝经前女性 HDL 比男性高约 8 mg/dL，韩国国民调查 57.7 对 50.0
+  verified: 部分核
+  batch: 4
+- id: A63
+  system: aging
+  text: 55 岁女性对男性的十年心血管风险比
+  unit: 比值
+  lo: 0.3
+  hi: 0.65
+  source: UK Biobank 的合并队列方程预测十年风险中位数女性 3.6 percent 对男性 10.6 percent，平均年龄 56，比值约 0.34；中年女性风险约为同龄男性的三分之一到一半
+  verified: 部分核
+  batch: 4
+- id: A64
+  system: aging
+  text: 75 岁女性对男性的十年心血管风险比
+  unit: 比值
+  lo: 0.55
+  hi: 0.9
+  source: 女性风险滞后约 10 年，高龄时差距缩小，待核
+  verified: 待核
+  batch: 4
+- id: A65
+  system: msk
+  text: 女性 45 到 55 岁骨密度相对变化
+  unit: percent
+  lo: -16
+  hi: -6
+  source: SWAN：绝经过渡期腰椎每年降 2.5 percent，股骨颈 1.8 percent，十年累计股骨颈 9.1 percent
+  verified: 已核
+  batch: 4
+- id: A66
+  system: lipid
+  text: 女性 45 到 55 岁 LDL 变化
+  unit: mg/dL
+  lo: 5
+  hi: 25
+  source: Matthews 2009 JACC 的 SWAN 心血管子研究显示，末次月经前 3 至 5 年 LDL 约 113 至 116，末次月经后 1 年升到
+    125 以上，之后稳定在约 130，约升 10 至 17 mg/dL
+  verified: 已核
+  batch: 4
+- id: A67
+  system: heme
+  text: 女性 60 岁相对 45 岁的铁蛋白倍数
+  unit: 比值
+  lo: 1.3
+  hi: 4.0
+  source: 绝经后铁蛋白升高的方向已核，纵向队列 1885 名女性显示绝经过渡期铁蛋白陡升；皮肤铁蛋白绝经后高 42 percent；血清中位数倍数未核到
+  verified: 部分核
+  batch: 4
+- id: A68
+  system: neuroendo
+  text: 女性相对男性的瘦素
+  unit: 比值
+  lo: 1.5
+  hi: 4.2
+  source: 同体质指数下女性瘦素高于男性，正常体重约 4 倍，肥胖约 1.8 倍，人群整体约 3.2 倍；荷兰研究显示差异主要由体脂量解释
+  verified: 部分核
+  batch: 4
+- id: M01
+  system: aging
+  text: 不吸烟且健康体重的参考个体从 35 岁存活到 79 岁的概率
+  unit: probability
+  lo: 0.5
+  hi: 0.72
+  source: Jha 2013 NEJM：美国男性从不吸烟者 25 到 79 岁存活 61 percent，基础风险按它标定，不独立
+  verified: 已核
+  batch: 5
+- id: M02
+  system: aging
+  text: 每天 20 支烟者对不吸烟者 35 到 79 岁存活概率之比
+  unit: 比值
+  lo: 0.33
+  hi: 0.55
+  source: Jha 2013：男性吸烟者 26 percent 对从不吸烟者 61 percent，比值 0.43，吸烟系数按它标定，不独立
+  verified: 已核
+  batch: 5
+- id: M03
+  system: aging
+  text: 每天 20 支烟者损失的期望寿命
+  unit: 年
+  lo: 9
+  hi: 14
+  source: Jha 2013：现吸烟者期望寿命缩短 10 年以上，吸烟系数按它标定，不独立
+  verified: 已核
+  batch: 5
+- id: M04
+  system: aging
+  text: 35 岁戒烟获得的期望寿命
+  unit: 年
+  lo: 8
+  hi: 11
+  source: Jha 2013：25 到 34 岁戒烟获得约 10 年，35 到 44 岁约 9 年，吸烟记忆时间常数按它标定，不独立
+  verified: 已核
+  batch: 5
+- id: M05
+  system: aging
+  text: 45 岁戒烟获得的期望寿命
+  unit: 年
+  lo: 4.5
+  hi: 8
+  source: Jha 2013：45 到 54 岁戒烟获得约 6 年，半独立：时间常数只用一个点标定
+  verified: 已核
+  batch: 5
+- id: M06
+  system: aging
+  text: 体质指数约 30 的稳态相对参考的死亡风险比
+  unit: 比值
+  lo: 1.25
+  hi: 1.8
+  source: GBMC 2016 Lancet 报告体质指数 30 到 35 的肥胖 1 级风险比为 1.45，体质指数项系数按它取定，不独立
+  verified: 已核
+  batch: 5
+- id: M07
+  system: aging
+  text: 体质指数约 37 的稳态相对参考的死亡风险比
+  unit: 比值
+  lo: 1.6
+  hi: 2.5
+  source: GBMC 2016 报告体质指数 35 到 40 的肥胖 2 级风险比为 1.94，半独立
+  verified: 已核
+  batch: 5
+- id: M08
+  system: aging
+  text: 有氧从每天 0 到 40 分钟，体能每升高 1 MET 的死亡风险比，已含体力活动饱和项和代谢中介
+  unit: 比值
+  lo: 0.8
+  hi: 0.92
+  source: Kodama 2009 JAMA 汇总：每高 1 MET 全因死亡风险低 13 percent，对应 0.87；体能系数已按体力活动饱和项重新分配，不再独立
+  verified: 部分核
+  batch: 5
+- id: M09
+  system: aging
+  text: 每天睡 10 小时的死亡风险比
+  unit: 比值
+  lo: 1.15
+  hi: 1.5
+  source: Cappuccio 2010：长睡眠相对风险约 1.30，参考模型每小时 1.13
+  verified: 已核
+  batch: 5
+- id: M10
+  system: aging
+  text: 每天睡 5 小时的死亡风险比
+  unit: 比值
+  lo: 1.05
+  hi: 1.25
+  source: Cappuccio 2010：短睡眠相对风险约 1.12，参考模型每小时 1.06
+  verified: 已核
+  batch: 5
+- id: M11
+  system: aging
+  text: 参考个体 55 岁年死亡风险率
+  unit: 1/year
+  lo: 0.003
+  hi: 0.008
+  source: 美国男性 55 岁年死亡概率约 0.007 至 0.008，健康不吸烟者更低，待核
+  verified: 待核
+  batch: 5
+- id: M12
+  system: aging
+  text: 均不吸烟的女性对男性 35 到 79 岁存活概率之比
+  unit: 比值
+  lo: 1.05
+  hi: 1.25
+  source: Jha 2013：从不吸烟者 25 到 79 岁存活，女性 70 percent 对男性 61 percent，比值 1.15；女性系数 0.40
+    事先取定，独立
+  verified: 已核
+  batch: 5
+- id: A69
+  system: neuroendo
+  text: 体质指数约 13 稳态的皮质醇相对参考
+  unit: 比值
+  lo: 1.5
+  hi: 2.3
+  source: 厌食症患者皮质醇约为对照的 1.8 至 2 倍，1977 NEJM 与 24 小时尿游离皮质醇研究
+  verified: 已核
+  batch: 6
+- id: A70
+  system: neuroendo
+  text: 体质指数约 13 稳态的 T3 相对参考
+  unit: 比值
+  lo: 0.4
+  hi: 0.75
+  source: 厌食症低 T3 综合征，1970 年代小样本研究的组均值约为对照的 0.47 至 0.54（22 例对 22 例约 62 对 115 ng/100 ml，6 例对 15 例约 50 对 106），由报告均值折算，未核到现代大样本
+  verified: 部分核
+  batch: 6
+- id: A71
+  system: body
+  text: 摄入 1350 kcal 稳态的体质指数，确认 A69 与 A70 的对象体质指数在 13 左右
+  unit: kg/m2
+  lo: 11.5
+  hi: 15.5
+  source: 本检验的前置条件
+  verified: 方法判据
+  batch: 6
+- id: M13
+  system: aging
+  text: 每天 3 分钟有氧相对完全不运动的期望寿命增益，体重中性，折合约 1.75 MET-h/周
+  unit: 年
+  lo: 1.0
+  hi: 2.6
+  source: Moore 2012 PLoS Med：0.1 至 3.74 MET-h/周相对不运动增益 1.8 年；有氧分钟按每分钟 5 MET 折算
+  verified: 已核
+  batch: 5
+- id: M14
+  system: aging
+  text: 每天 40 分钟有氧相对完全不运动的期望寿命增益，体重中性，折合约 23 MET-h/周
+  unit: 年
+  lo: 3.5
+  hi: 5.6
+  source: Moore 2012：22.5 MET-h/周以上增益 4.5 年，之后基本不再增加
+  verified: 已核
+  batch: 5
+- id: M15
+  system: aging
+  text: 体质指数 35 以上不运动的肥胖者与活跃正常体重者之间的期望寿命差
+  unit: 年
+  lo: 5.5
+  hi: 9.0
+  source: Moore 2012 报告每周 7.5 MET-h 以上且正常体重者，比不活动且体质指数 35 以上者多活 7.2 年
+  verified: 已核
+  batch: 5

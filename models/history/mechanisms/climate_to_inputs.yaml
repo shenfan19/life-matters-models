@@ -1,0 +1,151 @@
+metadata:
+  name: climate_to_inputs
+  lm_format_version: '1.0'
+  updated: '2026-12-05'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: The surroundings of a life give each place and year a standardized dryness and warmth from a climate reconstruction. A body takes food, water and cold. This mechanism turns the first into the second, the same everywhere, so that every place and year can be compared.
+    result: Food falls in years drier, wetter or colder than a threshold, in proportion to how far past it, less what a household can carry from its stores; water falls in dry years; cold rises in cold years.
+    limitations: The coefficients are assumptions of the first phase, to be calibrated once against the recorded shock years and outcomes of the points; they are the same for every place. A climate anomaly is not a harvest; markets, relief and the crop grown are not yet part of it.
+  ratings:
+    variable: 0.25 - Standardized anomalies from a reanalysis; coefficients assumed
+    equation: 0.25 - Piecewise linear response, no crop model
+    simulation: 0.5 - Runs over a demonstration plan
+    optimization: 0.0 - Not an optimization model
+    importance: 0.75 - Every place and year of the surroundings passes through it
+    innovation: 0.25 - A plain transfer from climate to the inputs of a body
+    confidence: 0.25 - Not yet calibrated
+  tags: [surroundings, climate, history]
+variables:
+  dryness_z:
+    type: input
+    value: 0.0
+    unit: standard deviations
+    bounds: [-6, 6]
+    description: Standardized anomaly of the Palmer drought severity index of the cell and year; negative is drier
+  warmth_z:
+    type: input
+    value: 0.0
+    unit: standard deviations
+    bounds: [-6, 6]
+    description: Standardized anomaly of annual surface air temperature of the cell and year; negative is colder
+  storage:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds: [0, 1]
+    description: Share of a yearly shortfall a household carries from its stores, from the storage dimension
+    evidence_level: assumption
+    reference: models/history/rules/background_from_hyde.yaml
+  dry_threshold:
+    type: parameter
+    value: 0.5
+    unit: standard deviations
+    bounds: [0, 3]
+    description: A year is dry when its dryness_z is below minus this value
+    evidence_level: assumption
+    reference: The same threshold as the Mesa Verde point, models/history/points/puebloan/mesa_verde_1250.yaml
+  dry_food:
+    type: parameter
+    value: 0.2
+    unit: yearly need per standard deviation
+    bounds: [0, 1]
+    description: Food lost per standard deviation of dryness below the threshold, before stores
+    evidence_level: assumption
+    reference: to be calibrated on the recorded shock years of the points
+  dry_fluid:
+    type: parameter
+    value: 0.03
+    unit: yearly need per standard deviation
+    bounds: [0, 1]
+    description: Clean water lost per standard deviation of dryness below the threshold
+    evidence_level: assumption
+    reference: to be calibrated
+  wet_threshold:
+    type: parameter
+    value: 1.5
+    unit: standard deviations
+    bounds: [0, 4]
+    description: A year is too wet for the harvest when its dryness_z is above this value
+    evidence_level: assumption
+    reference: to be calibrated on the recorded shock years of the points
+  wet_food:
+    type: parameter
+    value: 0.1
+    unit: yearly need per standard deviation
+    bounds: [0, 1]
+    description: Food lost per standard deviation of wetness above the threshold, before stores
+    evidence_level: assumption
+    reference: to be calibrated
+  cold_food:
+    type: parameter
+    value: 0.1
+    unit: yearly need per standard deviation
+    bounds: [0, 1]
+    description: Food lost per standard deviation of coldness below the cold threshold, before stores; a cold year shortens the growing season
+    evidence_level: assumption
+    reference: to be calibrated
+  cold_threshold:
+    type: parameter
+    value: 1.0
+    unit: standard deviations
+    bounds: [0, 3]
+    description: A year is cold when its warmth_z is below minus this value
+    evidence_level: assumption
+    reference: to be calibrated
+  cold_gain:
+    type: parameter
+    value: 0.4
+    unit: per standard deviation
+    bounds: [0, 2]
+    description: Cold level per standard deviation of warmth below the threshold
+    evidence_level: assumption
+    reference: to be calibrated
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds: [-1, 1]
+    io_role: output
+    description: Change of food from an ordinary year, before the exposure of a household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds: [-1, 1]
+    io_role: output
+    description: Change of clean water from an ordinary year
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds: [0, 1]
+    io_role: output
+    description: Extra cold of the year, 0 ordinary to 1 the hardest
+equations:
+  food_delta:
+    description: Food falls in a year drier, wetter or colder than its threshold, in proportion to how far past it, less what stores carry
+    dynamics:
+      food_delta: (1 - storage) * (dry_food * min(0, dryness_z + dry_threshold) + wet_food * min(0, wet_threshold - dryness_z) + cold_food * min(0, warmth_z + cold_threshold))
+  fluid_delta:
+    description: Below the threshold, clean water falls in proportion to the dryness
+    dynamics:
+      fluid_delta: dry_fluid * min(0, dryness_z + dry_threshold)
+  cold_level:
+    description: Below the threshold, cold rises in proportion to the coldness, up to 1
+    dynamics:
+      cold_level: min(1, cold_gain * max(0, -(warmth_z + cold_threshold)))
+simulation:
+  step_size: {value: 1, unit: day}
+  start_date: '1900-01-01'
+  end_date: '1902-12-31'
+  output_variables: [food_delta, fluid_delta, cold_level]
+  plans:
+  - id: demonstration
+    label: An ordinary year, a year two standard deviations dry, a year two standard deviations cold
+    regimens:
+    - {variable: dryness_z, time_start: '00:00', time_end: '24:00', value: -2.0, delivery: level, date_range: ['1901-01-01', '1901-12-31'], label: dry year}
+    - {variable: warmth_z, time_start: '00:00', time_end: '24:00', value: -2.0, delivery: level, date_range: ['1902-01-01', '1902-12-31'], label: cold year}

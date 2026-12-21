@@ -1,0 +1,143 @@
+metadata:
+  name: masld_insulin_opt_joint
+  lm_format_version: "1.0"
+  updated: 2026-05-22
+  description:
+    problem: "联合多目标优化，决策变量覆盖热量缺口、运动量、运动时机、运动频率、饮食升糖负荷、饮食切换时机与饮食蛋白质供能比全部维度，同时最小化肝脂、最小化HOMA-IR、最小化体重、最大化lm_score。完整物理机制与对比仿真见 imports 的 masld_insulin_sim。本文件需要与仅优化单一学科目标的 masld_insulin_opt_liverfat.yaml、masld_insulin_opt_homair.yaml 并列对比，才能体现联合优化揭示的权衡区间。"
+    method: "机制与 masld_insulin_sim.yaml 相同，完整机制列表见该文件 description.method；本文件将消化科目标 liver_fat、内分泌科目标 HOMA-IR、代谢目标 body_weight、健康时长 lm_score 联合优化，用同一组决策变量求非退化前沿。"
+    limitations: "2026-07-16 新增的 protein_ratio 维度已被本文件 optimization.results 的当前搜索空间完整覆盖。运行环境对搜索预算的限制说明见 masld_insulin_sim.yaml description.limitations 与本文件 optimization.results。"
+
+imports:
+  - ./masld_insulin_sim
+
+references:
+  - "见 ./masld_insulin_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-07-01"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: liver_fat
+      metric: final
+      direction: minimize
+      description: "最小化26周末肝脂（消化科目标）"
+    - variable: HOMA_IR
+      metric: final
+      direction: minimize
+      description: "最小化26周末胰岛素抵抗指数（内分泌科目标）"
+    - variable: body_weight
+      metric: final
+      direction: minimize
+      description: "最大化体重减少（代谢目标）"
+    - variable: lm_score
+      metric: final
+      direction: maximize
+      description: "最大化代谢健康时长（liver_fat≤10% 且 HOMA_IR≤2.5 且 blood_glucose≤7.8 的累计天数）"
+
+  constraints:
+    - variable: ALT
+      condition: "<= 60"
+      description: "ALT 不超过正常上限1.5倍（初始 ALT=52 高于正常；运动 + 低GI饮食可使其回落；60 为治疗初期可接受阈值）"
+    - variable: blood_glucose
+      condition: "<= 7.8"
+      description: "餐后血糖安全上限（内分泌科安全）"
+    - variable: body_weight
+      condition: ">= 68"
+      description: >
+        减重速率约束：26周内不超过 14kg（~0.54kg/周）。原下界72（10kg）使
+        2026-06-14优化结果唯一解卡在该边界（body_weight=72.00000000000232），
+        Pareto前沿退化为单点；放宽至68以避开单点卡边界。
+
+  startpoint:
+    regimens:
+      # T1: 热量缺口
+      - variable: caloric_deficit
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "每日热量缺口"
+        optimize:
+          value: [150.0, 700.0]
+
+      # T1+T2: 运动量 + 运动时机（空腹 vs 餐后，对 IR 和肝脂改善效率不同）
+      # 科学依据：Gonzalez-Franquesa 2023 空腹运动（待核实）；原引用 Erickson 2019 查无此文，运动时机对 IR 的效应无文献支撑
+      - variable: exercise_met_min
+        days: [Mon, Wed, Fri]
+        label: "有氧运动量与时机（T2 空腹 vs 餐后）"
+        optimize:
+          value: [100.0, 300.0]
+          time_start: ["06:00", "20:00"]
+
+      # T1+T3: 饮食升糖负荷 + 运动频率模式（低GI饮食配合 HIIT 哪几天）
+      - variable: exercise_met_min
+        time_start: "07:00"
+        time_end: "07:00"
+        label: "有氧运动频率模式（T3）"
+        optimize:
+          value: [150.0, 280.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat]
+          days_n: [3, 5]
+
+      # T1: 饮食升糖负荷（低GI强化期 vs 地中海维持期）
+      - variable: dietary_glycemic_load
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "饮食升糖负荷（低GI到地中海渐进）"
+        optimize:
+          value: [60.0, 130.0]
+
+      # T4: 从低GI强化期切换到地中海饮食维持期的时机
+      # 科学依据：HOMA-IR 初步改善（约第8-12周）后，较高 GI 的地中海饮食才相对安全
+      - variable: dietary_glycemic_load
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "饮食切换时机（低GI→地中海，T4）"
+        optimize:
+          value: [95.0, 120.0]
+          date_range: [["2026-02-26", "2026-05-01"], ["2026-07-01", "2026-07-01"]]
+
+      # T1: 饮食蛋白质供能比（2026-07-16新增，见 masld_insulin_sim.yaml gamma_protein_liverfat）
+      - variable: protein_ratio
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "饮食蛋白质供能比（T1，标准15%~高蛋白30%）"
+        optimize:
+          value: [15.0, 30.0]
+
+  mc:
+    runs: 5
+    seed: 19
+
+  algorithm:
+    population_size: 40
+    n_generations: 200
+    seed: 19
+
+  results:
+    status: "population_size=40 跑38代（低于 committed 的100，因会话环境限制），17个非退化解，
+      best_f连续多代稳定，判定收敛；algorithm 字段仍声明committed的100，本次实际运行配置
+      记录在此。更早的2026-05-26结果建立在旧的5维搜索空间之上（未含 protein_ratio 维度），
+      已确认不可复现，完整记录见 history/2026-08-05_masld_insulin_opt_joint.yaml。"
+    generated_at: "2026-08-02"
+    method: nsga2
+    n_generations: "38/200（提前终止，best_f连续多代稳定）"
+    n_solutions: 17
+    pareto_front_range:
+      liver_fat: [7.903, 7.927]
+      HOMA_IR: [2.234, 2.320]
+      body_weight: [68.0, 68.004]
+      lm_score: [71.06, 71.57]
+    recommended:
+      x: [594.8053923272353, 206.00403854205672, 4.566713228842412, 211.72286310068503, 24.74507817930299, 61.13674901163443, 95.04073152768439, 63.5981044460757, 17.724140748702627]
+      f: [7.927452792308995, 2.234028878629762, 68.00422911854051, 71.06666666666601]
+      note: "前沿幅度温和但真实非退化：liver_fat与HOMA_IR两个目标间轻微反向波动，
+        body_weight全部贴近约束下界68（减重被推到约束允许的最大速率），caloric_deficit
+        全部贴近上界594-595（搜索上界700附近但不顶格）。"

@@ -1,0 +1,2875 @@
+metadata:
+  name: renal_stability
+  version: '1.0'
+  lm_format_version: '1.0'
+  updated: '2026-09-18'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: 单独检验 renal_fluid 系统在各种输入与初态下能否自稳定和自闭环，需要一组固定其余系统的对照方案。
+    method: 本文件只导入输入层和 renal_fluid 一个系统文件，该系统读取但不拥有的变量在根文件里固定为参考值。方案包含参考、每个相关输入的上下界常量、单次脉冲后恢复、随机常量组合和分段随机游走，共 24 个，七天步长运行八年。相关输入为 aerobic_min, alcohol_g, resistance_min, smoking_cigs, sodium_g, water_l。
+    result: 判据与逐变量结果见 human_body_stability_report.md。
+    limitations: 被固定的变量不随仿真变化，因此本文件只检验该系统内部回路，不含与其他系统的耦合。
+  tags: [medical, human_body, stability, verification]
+imports: [references/medical/physiology/human_body/lifestyle_inputs_2026, references/medical/physiology/human_body/renal_fluid_2026]
+variables:
+  bmi:
+    description: 固定为参考值，替代未导入的系统
+    value: 24.9
+    unit: kg/m2
+    type: parameter
+    bounds: [8.0, 80.0]
+    reference: 全身系统参考值
+  body_weight:
+    description: 固定为参考值，替代未导入的系统
+    value: 76.3
+    unit: kg
+    type: parameter
+    bounds: [20.0, 350.0]
+    reference: 全身系统参考值
+  cortisol:
+    description: 固定为参考值，替代未导入的系统
+    value: 1.0
+    unit: ratio
+    type: parameter
+    bounds: [0.4, 4.0]
+    reference: 全身系统参考值
+  diet_quality_eff:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.6
+    unit: score
+    type: parameter
+    bounds: [0, 1]
+    reference: 全身系统参考值
+  energy_balance_ma:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.0
+    unit: kcal/day
+    type: parameter
+    bounds: [-4000, 4000]
+    reference: 全身系统参考值
+  fasting_insulin:
+    description: 固定为参考值，替代未导入的系统
+    value: 8.0
+    unit: uIU/mL
+    type: parameter
+    bounds: [0.5, 200.0]
+    reference: 全身系统参考值
+  fever_c:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.0
+    unit: C
+    type: parameter
+    bounds: [0.0, 4.0]
+    reference: 全身系统参考值
+  hba1c:
+    description: 固定为参考值，替代未导入的系统
+    value: 5.15
+    unit: percent
+    type: parameter
+    bounds: [3.5, 18.0]
+    reference: 全身系统参考值
+  infection_load:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.0
+    unit: index
+    type: parameter
+    bounds: [0.0, 10.0]
+    reference: 全身系统参考值
+  ketone_bodies:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.1
+    unit: mmol/L
+    type: parameter
+    bounds: [0.05, 8.0]
+    reference: 全身系统参考值
+  muscle_mass:
+    description: 固定为参考值，替代未导入的系统
+    value: 28.75
+    unit: kg
+    type: parameter
+    bounds: [8.0, 70.0]
+    reference: 全身系统参考值
+  protein_g_per_kg:
+    description: 固定为参考值，替代未导入的系统
+    value: 1.4
+    unit: g/kg
+    type: parameter
+    bounds: [0.0, 6.0]
+    reference: 全身系统参考值
+  systolic_bp:
+    description: 固定为参考值，替代未导入的系统
+    value: 120.0
+    unit: mmHg
+    type: parameter
+    bounds: [70.0, 260.0]
+    reference: 全身系统参考值
+  triglycerides:
+    description: 固定为参考值，替代未导入的系统
+    value: 100.0
+    unit: mg/dL
+    type: parameter
+    bounds: [30.0, 1500.0]
+    reference: 全身系统参考值
+simulation:
+  step_size:
+    value: 7
+    unit: day
+  start_date: '2026-01-01'
+  end_date: '2033-12-21'
+  output_variables:
+  - water_need_l
+  - hydration_index
+  - ecf_excess_l
+  - gfr
+  - gfr_effective
+  - serum_creatinine
+  - uric_acid
+  plans:
+  - id: ref
+    label: ref
+    regimens: []
+  - id: aerobic_min_hi
+    label: aerobic_min_hi
+    regimens:
+    - variable: aerobic_min
+      value: 120.0
+      delivery: level
+  - id: aerobic_min_lo
+    label: aerobic_min_lo
+    regimens:
+    - variable: aerobic_min
+      value: 0.0
+      delivery: level
+  - id: alcohol_g_hi
+    label: alcohol_g_hi
+    regimens:
+    - variable: alcohol_g
+      value: 120.0
+      delivery: level
+  - id: alcohol_g_lo
+    label: alcohol_g_lo
+    regimens:
+    - variable: alcohol_g
+      value: 0.0
+      delivery: level
+  - id: resistance_min_hi
+    label: resistance_min_hi
+    regimens:
+    - variable: resistance_min
+      value: 60.0
+      delivery: level
+  - id: resistance_min_lo
+    label: resistance_min_lo
+    regimens:
+    - variable: resistance_min
+      value: 0.0
+      delivery: level
+  - id: smoking_cigs_hi
+    label: smoking_cigs_hi
+    regimens:
+    - variable: smoking_cigs
+      value: 40.0
+      delivery: level
+  - id: sodium_g_hi
+    label: sodium_g_hi
+    regimens:
+    - variable: sodium_g
+      value: 8.0
+      delivery: level
+  - id: sodium_g_lo
+    label: sodium_g_lo
+    regimens:
+    - variable: sodium_g
+      value: 0.5
+      delivery: level
+  - id: water_l_hi
+    label: water_l_hi
+    regimens:
+    - variable: water_l
+      value: 5.0
+      delivery: level
+  - id: water_l_lo
+    label: water_l_lo
+    regimens:
+    - variable: water_l
+      value: 0.8
+      delivery: level
+  - id: aerobic_min_pulse
+    label: aerobic_min_pulse
+    regimens:
+    - variable: aerobic_min
+      value: 20.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: aerobic_min
+      value: 120.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: aerobic_min
+      value: 20.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: alcohol_g_pulse
+    label: alcohol_g_pulse
+    regimens:
+    - variable: alcohol_g
+      value: 5.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: alcohol_g
+      value: 120.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: alcohol_g
+      value: 5.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: resistance_min_pulse
+    label: resistance_min_pulse
+    regimens:
+    - variable: resistance_min
+      value: 5.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: resistance_min
+      value: 60.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: resistance_min
+      value: 5.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: smoking_cigs_pulse
+    label: smoking_cigs_pulse
+    regimens:
+    - variable: smoking_cigs
+      value: 0.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: smoking_cigs
+      value: 40.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: smoking_cigs
+      value: 0.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: sodium_g_pulse
+    label: sodium_g_pulse
+    regimens:
+    - variable: sodium_g
+      value: 3.4
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: sodium_g
+      value: 8.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: sodium_g
+      value: 3.4
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: water_l_pulse
+    label: water_l_pulse
+    regimens:
+    - variable: water_l
+      value: 2.4
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: water_l
+      value: 5.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: water_l
+      value: 2.4
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: rand1
+    label: rand1
+    regimens:
+    - variable: aerobic_min
+      value: 16.123709
+      delivery: level
+    - variable: alcohol_g
+      value: 101.692048
+      delivery: level
+    - variable: resistance_min
+      value: 45.826477
+      delivery: level
+    - variable: smoking_cigs
+      value: 10.202761
+      delivery: level
+    - variable: sodium_g
+      value: 4.215763
+      delivery: level
+    - variable: water_l
+      value: 2.687862
+      delivery: level
+  - id: rand2
+    label: rand2
+    regimens:
+    - variable: aerobic_min
+      value: 78.191157
+      delivery: level
+    - variable: alcohol_g
+      value: 94.646802
+      delivery: level
+    - variable: resistance_min
+      value: 5.631575
+      delivery: level
+    - variable: smoking_cigs
+      value: 1.133899
+      delivery: level
+    - variable: sodium_g
+      value: 6.768238
+      delivery: level
+    - variable: water_l
+      value: 2.617622
+      delivery: level
+  - id: rand3
+    label: rand3
+    regimens:
+    - variable: aerobic_min
+      value: 91.47361
+      delivery: level
+    - variable: alcohol_g
+      value: 0.252726
+      delivery: level
+    - variable: resistance_min
+      value: 26.723232
+      delivery: level
+    - variable: smoking_cigs
+      value: 28.861601
+      delivery: level
+    - variable: sodium_g
+      value: 2.215717
+      delivery: level
+    - variable: water_l
+      value: 4.770137
+      delivery: level
+  - id: rand4
+    label: rand4
+    regimens:
+    - variable: aerobic_min
+      value: 108.171295
+      delivery: level
+    - variable: alcohol_g
+      value: 3.670798
+      delivery: level
+    - variable: resistance_min
+      value: 1.526752
+      delivery: level
+    - variable: smoking_cigs
+      value: 21.656499
+      delivery: level
+    - variable: sodium_g
+      value: 7.543619
+      delivery: level
+    - variable: water_l
+      value: 2.401058
+      delivery: level
+  - id: walk1
+    label: walk1
+    regimens:
+    - variable: aerobic_min
+      value: 25.991928
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: aerobic_min
+      value: 27.970134
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: aerobic_min
+      value: 100.509357
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: aerobic_min
+      value: 14.506795
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: aerobic_min
+      value: 99.604283
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: aerobic_min
+      value: 60.634058
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: aerobic_min
+      value: 20.760888
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: aerobic_min
+      value: 61.011179
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: aerobic_min
+      value: 5.218475
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: aerobic_min
+      value: 60.268627
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: aerobic_min
+      value: 61.6526
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: aerobic_min
+      value: 114.853954
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: aerobic_min
+      value: 97.096788
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: aerobic_min
+      value: 68.39992
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: aerobic_min
+      value: 64.617455
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: aerobic_min
+      value: 21.265351
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: aerobic_min
+      value: 30.635285
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: aerobic_min
+      value: 90.670413
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: aerobic_min
+      value: 19.155063
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: aerobic_min
+      value: 38.640212
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: aerobic_min
+      value: 13.051403
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: aerobic_min
+      value: 2.498173
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: aerobic_min
+      value: 81.381095
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: aerobic_min
+      value: 26.783494
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: aerobic_min
+      value: 7.054214
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: aerobic_min
+      value: 37.243635
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: aerobic_min
+      value: 105.446148
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: aerobic_min
+      value: 104.133728
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: aerobic_min
+      value: 24.691411
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: aerobic_min
+      value: 35.528721
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: aerobic_min
+      value: 24.102361
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: aerobic_min
+      value: 80.934608
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: aerobic_min
+      value: 58.139847
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: aerobic_min
+      value: 109.318534
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: aerobic_min
+      value: 40.834228
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: aerobic_min
+      value: 16.241517
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: aerobic_min
+      value: 94.573974
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: aerobic_min
+      value: 68.493783
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: aerobic_min
+      value: 111.008064
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: aerobic_min
+      value: 80.449397
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: aerobic_min
+      value: 118.57902
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: aerobic_min
+      value: 12.340098
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: aerobic_min
+      value: 30.409216
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: aerobic_min
+      value: 117.910035
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: aerobic_min
+      value: 109.607042
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: aerobic_min
+      value: 117.594346
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: aerobic_min
+      value: 36.878534
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: aerobic_min
+      value: 78.241264
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: aerobic_min
+      value: 38.008218
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: aerobic_min
+      value: 69.478252
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: aerobic_min
+      value: 66.144571
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: aerobic_min
+      value: 59.191325
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: alcohol_g
+      value: 50.653989
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: alcohol_g
+      value: 27.703985
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: alcohol_g
+      value: 66.774519
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: alcohol_g
+      value: 39.923422
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: alcohol_g
+      value: 80.436668
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: alcohol_g
+      value: 70.680271
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: alcohol_g
+      value: 65.855851
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: alcohol_g
+      value: 93.413114
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: alcohol_g
+      value: 84.405851
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: alcohol_g
+      value: 117.849197
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: alcohol_g
+      value: 114.296087
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: alcohol_g
+      value: 0.685096
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: alcohol_g
+      value: 62.241394
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: alcohol_g
+      value: 23.98073
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: alcohol_g
+      value: 74.818734
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: alcohol_g
+      value: 70.135304
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: alcohol_g
+      value: 101.00938
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: alcohol_g
+      value: 29.947107
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: alcohol_g
+      value: 63.285648
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: alcohol_g
+      value: 56.852522
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: alcohol_g
+      value: 107.97822
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: alcohol_g
+      value: 2.143742
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: alcohol_g
+      value: 65.36426
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: alcohol_g
+      value: 77.82077
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: alcohol_g
+      value: 35.832714
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: alcohol_g
+      value: 112.714612
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: alcohol_g
+      value: 4.549984
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: alcohol_g
+      value: 116.853028
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: alcohol_g
+      value: 80.898362
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: alcohol_g
+      value: 59.975991
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: alcohol_g
+      value: 39.328885
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: alcohol_g
+      value: 100.524128
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: alcohol_g
+      value: 118.260988
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: alcohol_g
+      value: 25.556183
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: alcohol_g
+      value: 34.945834
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: alcohol_g
+      value: 66.140457
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: alcohol_g
+      value: 99.420717
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: alcohol_g
+      value: 26.845689
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: alcohol_g
+      value: 54.932311
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: alcohol_g
+      value: 11.001975
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: alcohol_g
+      value: 50.52163
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: alcohol_g
+      value: 109.29173
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: alcohol_g
+      value: 57.241212
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: alcohol_g
+      value: 35.465983
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: alcohol_g
+      value: 116.377593
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: alcohol_g
+      value: 65.149584
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: alcohol_g
+      value: 29.565744
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: alcohol_g
+      value: 77.21593
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: alcohol_g
+      value: 101.656172
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: alcohol_g
+      value: 71.515505
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: alcohol_g
+      value: 8.509964
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: alcohol_g
+      value: 103.517877
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: resistance_min
+      value: 1.742447
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: resistance_min
+      value: 13.126862
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: resistance_min
+      value: 38.537662
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: resistance_min
+      value: 43.289064
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: resistance_min
+      value: 18.202111
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: resistance_min
+      value: 2.07155
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: resistance_min
+      value: 42.182446
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: resistance_min
+      value: 31.256305
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: resistance_min
+      value: 58.991263
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: resistance_min
+      value: 46.231388
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: resistance_min
+      value: 34.667688
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: resistance_min
+      value: 47.019314
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: resistance_min
+      value: 33.681472
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: resistance_min
+      value: 30.283228
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: resistance_min
+      value: 36.747148
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: resistance_min
+      value: 51.660532
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: resistance_min
+      value: 40.386812
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: resistance_min
+      value: 6.569318
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: resistance_min
+      value: 10.088697
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: resistance_min
+      value: 1.418075
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: resistance_min
+      value: 30.606959
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: resistance_min
+      value: 8.787704
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: resistance_min
+      value: 13.235985
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: resistance_min
+      value: 23.693881
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: resistance_min
+      value: 58.074199
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: resistance_min
+      value: 44.630527
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: resistance_min
+      value: 49.164847
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: resistance_min
+      value: 42.241389
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: resistance_min
+      value: 25.977007
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: resistance_min
+      value: 19.520739
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: resistance_min
+      value: 59.222983
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: resistance_min
+      value: 55.931248
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: resistance_min
+      value: 14.078426
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: resistance_min
+      value: 45.546971
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: resistance_min
+      value: 52.045189
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: resistance_min
+      value: 6.2565
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: resistance_min
+      value: 20.453848
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: resistance_min
+      value: 4.904596
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: resistance_min
+      value: 16.630966
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: resistance_min
+      value: 6.90615
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: resistance_min
+      value: 6.933491
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: resistance_min
+      value: 22.696636
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: resistance_min
+      value: 6.007749
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: resistance_min
+      value: 35.794239
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: resistance_min
+      value: 58.18779
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: resistance_min
+      value: 41.291388
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: resistance_min
+      value: 4.882126
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: resistance_min
+      value: 56.444071
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: resistance_min
+      value: 53.610015
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: resistance_min
+      value: 14.70588
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: resistance_min
+      value: 4.507788
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: resistance_min
+      value: 9.250776
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: smoking_cigs
+      value: 8.867667
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: smoking_cigs
+      value: 18.384139
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: smoking_cigs
+      value: 7.436251
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: smoking_cigs
+      value: 28.447671
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: smoking_cigs
+      value: 23.503224
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: smoking_cigs
+      value: 9.709599
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: smoking_cigs
+      value: 26.979433
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: smoking_cigs
+      value: 15.730204
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: smoking_cigs
+      value: 23.727349
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: smoking_cigs
+      value: 21.584698
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: smoking_cigs
+      value: 18.365269
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: smoking_cigs
+      value: 32.819436
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: smoking_cigs
+      value: 17.043627
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: smoking_cigs
+      value: 19.397004
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: smoking_cigs
+      value: 18.325872
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: smoking_cigs
+      value: 31.937558
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: smoking_cigs
+      value: 3.329366
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: smoking_cigs
+      value: 24.992083
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: smoking_cigs
+      value: 10.916577
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: smoking_cigs
+      value: 15.462284
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: smoking_cigs
+      value: 8.36364
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: smoking_cigs
+      value: 28.753419
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: smoking_cigs
+      value: 39.023781
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: smoking_cigs
+      value: 23.033839
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: smoking_cigs
+      value: 35.02137
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: smoking_cigs
+      value: 16.646891
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: smoking_cigs
+      value: 38.488045
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: smoking_cigs
+      value: 20.35495
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: smoking_cigs
+      value: 7.764746
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: smoking_cigs
+      value: 34.86486
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: smoking_cigs
+      value: 31.308015
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: smoking_cigs
+      value: 13.753993
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: smoking_cigs
+      value: 29.018607
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: smoking_cigs
+      value: 24.008353
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: smoking_cigs
+      value: 24.159301
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: smoking_cigs
+      value: 1.565512
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: smoking_cigs
+      value: 24.607441
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: smoking_cigs
+      value: 10.668946
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: smoking_cigs
+      value: 31.480587
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: smoking_cigs
+      value: 35.402403
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: smoking_cigs
+      value: 6.695337
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: smoking_cigs
+      value: 38.810561
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: smoking_cigs
+      value: 26.082008
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: smoking_cigs
+      value: 17.993781
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: smoking_cigs
+      value: 4.454492
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: smoking_cigs
+      value: 26.473377
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: smoking_cigs
+      value: 11.231469
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: smoking_cigs
+      value: 15.619142
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: smoking_cigs
+      value: 12.112373
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: smoking_cigs
+      value: 0.814961
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: smoking_cigs
+      value: 25.415284
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: smoking_cigs
+      value: 20.057183
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: sodium_g
+      value: 3.784157
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: sodium_g
+      value: 2.673362
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: sodium_g
+      value: 7.944076
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: sodium_g
+      value: 7.523304
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: sodium_g
+      value: 7.118593
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: sodium_g
+      value: 6.480532
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: sodium_g
+      value: 3.310273
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: sodium_g
+      value: 4.172701
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: sodium_g
+      value: 3.451998
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: sodium_g
+      value: 6.952173
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: sodium_g
+      value: 2.519596
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: sodium_g
+      value: 7.146347
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: sodium_g
+      value: 0.920925
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: sodium_g
+      value: 3.175925
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: sodium_g
+      value: 0.709812
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: sodium_g
+      value: 6.478232
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: sodium_g
+      value: 0.62518
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: sodium_g
+      value: 3.083171
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: sodium_g
+      value: 5.836924
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: sodium_g
+      value: 3.65689
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: sodium_g
+      value: 5.042365
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: sodium_g
+      value: 1.701707
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: sodium_g
+      value: 6.483581
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: sodium_g
+      value: 2.909344
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: sodium_g
+      value: 2.7979
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: sodium_g
+      value: 2.392686
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: sodium_g
+      value: 4.777104
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: sodium_g
+      value: 3.334766
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: sodium_g
+      value: 1.283182
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: sodium_g
+      value: 7.247587
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: sodium_g
+      value: 3.043217
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: sodium_g
+      value: 7.117949
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: sodium_g
+      value: 1.135102
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: sodium_g
+      value: 6.808491
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: sodium_g
+      value: 7.657306
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: sodium_g
+      value: 1.048951
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: sodium_g
+      value: 6.364277
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: sodium_g
+      value: 7.180761
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: sodium_g
+      value: 6.708261
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: sodium_g
+      value: 0.800177
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: sodium_g
+      value: 2.310652
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: sodium_g
+      value: 7.31917
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: sodium_g
+      value: 0.797152
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: sodium_g
+      value: 2.849606
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: sodium_g
+      value: 2.11395
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: sodium_g
+      value: 2.443145
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: sodium_g
+      value: 7.875325
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: sodium_g
+      value: 2.800882
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: sodium_g
+      value: 3.007501
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: sodium_g
+      value: 2.328195
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: sodium_g
+      value: 2.681162
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: sodium_g
+      value: 6.462376
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: water_l
+      value: 2.882411
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: water_l
+      value: 0.890257
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: water_l
+      value: 4.411775
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: water_l
+      value: 2.572849
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: water_l
+      value: 4.354029
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: water_l
+      value: 2.540119
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: water_l
+      value: 2.643639
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: water_l
+      value: 0.924215
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: water_l
+      value: 1.515467
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: water_l
+      value: 1.77514
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: water_l
+      value: 3.101584
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: water_l
+      value: 3.910114
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: water_l
+      value: 4.454043
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: water_l
+      value: 2.253527
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: water_l
+      value: 1.764341
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: water_l
+      value: 4.229037
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: water_l
+      value: 0.861152
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: water_l
+      value: 1.091965
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: water_l
+      value: 2.709747
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: water_l
+      value: 1.589765
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: water_l
+      value: 4.231567
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: water_l
+      value: 3.759344
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: water_l
+      value: 2.969718
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: water_l
+      value: 3.449981
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: water_l
+      value: 4.405761
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: water_l
+      value: 0.835617
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: water_l
+      value: 1.520372
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: water_l
+      value: 2.25711
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: water_l
+      value: 3.597022
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: water_l
+      value: 0.875991
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: water_l
+      value: 1.694725
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: water_l
+      value: 3.685863
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: water_l
+      value: 1.512715
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: water_l
+      value: 2.346054
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: water_l
+      value: 4.526513
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: water_l
+      value: 4.437907
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: water_l
+      value: 2.387766
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: water_l
+      value: 3.170677
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: water_l
+      value: 0.852003
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: water_l
+      value: 1.80646
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: water_l
+      value: 3.924827
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: water_l
+      value: 2.034899
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: water_l
+      value: 0.844126
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: water_l
+      value: 1.064452
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: water_l
+      value: 3.394789
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: water_l
+      value: 3.07473
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: water_l
+      value: 2.681189
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: water_l
+      value: 2.174414
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: water_l
+      value: 3.085747
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: water_l
+      value: 1.103776
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: water_l
+      value: 4.127176
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: water_l
+      value: 1.123849
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+  - id: walk2
+    label: walk2
+    regimens:
+    - variable: aerobic_min
+      value: 113.907354
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: aerobic_min
+      value: 12.825328
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: aerobic_min
+      value: 109.257801
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: aerobic_min
+      value: 100.886223
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: aerobic_min
+      value: 85.778934
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: aerobic_min
+      value: 65.912392
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: aerobic_min
+      value: 30.956291
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: aerobic_min
+      value: 42.593213
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: aerobic_min
+      value: 48.129858
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: aerobic_min
+      value: 77.860751
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: aerobic_min
+      value: 57.459227
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: aerobic_min
+      value: 33.027044
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: aerobic_min
+      value: 19.136128
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: aerobic_min
+      value: 44.59372
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: aerobic_min
+      value: 115.209458
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: aerobic_min
+      value: 90.930014
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: aerobic_min
+      value: 19.775778
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: aerobic_min
+      value: 32.103149
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: aerobic_min
+      value: 79.166083
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: aerobic_min
+      value: 96.325384
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: aerobic_min
+      value: 115.13089
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: aerobic_min
+      value: 29.785965
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: aerobic_min
+      value: 75.303191
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: aerobic_min
+      value: 32.787084
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: aerobic_min
+      value: 116.833933
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: aerobic_min
+      value: 45.990766
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: aerobic_min
+      value: 65.434451
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: aerobic_min
+      value: 68.709394
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: aerobic_min
+      value: 53.07772
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: aerobic_min
+      value: 59.075896
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: aerobic_min
+      value: 71.779704
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: aerobic_min
+      value: 100.151218
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: aerobic_min
+      value: 74.404045
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: aerobic_min
+      value: 48.630249
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: aerobic_min
+      value: 59.124246
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: aerobic_min
+      value: 75.511444
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: aerobic_min
+      value: 97.839103
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: aerobic_min
+      value: 65.309611
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: aerobic_min
+      value: 61.233711
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: aerobic_min
+      value: 60.859632
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: aerobic_min
+      value: 25.066727
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: aerobic_min
+      value: 62.783732
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: aerobic_min
+      value: 85.61244
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: aerobic_min
+      value: 20.683557
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: aerobic_min
+      value: 84.802838
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: aerobic_min
+      value: 51.811875
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: aerobic_min
+      value: 116.76598
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: aerobic_min
+      value: 63.191079
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: aerobic_min
+      value: 28.859232
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: aerobic_min
+      value: 59.08338
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: aerobic_min
+      value: 25.986935
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: aerobic_min
+      value: 41.09318
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: alcohol_g
+      value: 20.789053
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: alcohol_g
+      value: 61.72299
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: alcohol_g
+      value: 3.811194
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: alcohol_g
+      value: 89.542186
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: alcohol_g
+      value: 80.133449
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: alcohol_g
+      value: 64.965318
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: alcohol_g
+      value: 2.92902
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: alcohol_g
+      value: 16.594094
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: alcohol_g
+      value: 73.493391
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: alcohol_g
+      value: 52.598035
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: alcohol_g
+      value: 27.00745
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: alcohol_g
+      value: 77.569821
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: alcohol_g
+      value: 91.923343
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: alcohol_g
+      value: 84.15392
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: alcohol_g
+      value: 68.547923
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: alcohol_g
+      value: 6.255987
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: alcohol_g
+      value: 87.587538
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: alcohol_g
+      value: 109.543547
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: alcohol_g
+      value: 84.048932
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: alcohol_g
+      value: 51.950591
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: alcohol_g
+      value: 14.302408
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: alcohol_g
+      value: 89.949217
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: alcohol_g
+      value: 72.675305
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: alcohol_g
+      value: 70.28857
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: alcohol_g
+      value: 65.44524
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: alcohol_g
+      value: 34.085693
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: alcohol_g
+      value: 115.793439
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: alcohol_g
+      value: 37.350175
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: alcohol_g
+      value: 53.946257
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: alcohol_g
+      value: 77.720189
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: alcohol_g
+      value: 105.799552
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: alcohol_g
+      value: 49.075841
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: alcohol_g
+      value: 63.714742
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: alcohol_g
+      value: 103.349437
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: alcohol_g
+      value: 89.492201
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: alcohol_g
+      value: 76.047901
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: alcohol_g
+      value: 72.655487
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: alcohol_g
+      value: 18.248396
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: alcohol_g
+      value: 89.36972
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: alcohol_g
+      value: 113.535251
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: alcohol_g
+      value: 24.925
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: alcohol_g
+      value: 44.18498
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: alcohol_g
+      value: 97.800413
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: alcohol_g
+      value: 94.772115
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: alcohol_g
+      value: 101.255115
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: alcohol_g
+      value: 91.391159
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: alcohol_g
+      value: 53.229187
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: alcohol_g
+      value: 16.634369
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: alcohol_g
+      value: 86.178977
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: alcohol_g
+      value: 11.996906
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: alcohol_g
+      value: 4.165612
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: alcohol_g
+      value: 100.544234
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: resistance_min
+      value: 46.572539
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: resistance_min
+      value: 55.161416
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: resistance_min
+      value: 18.964121
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: resistance_min
+      value: 41.375711
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: resistance_min
+      value: 15.155184
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: resistance_min
+      value: 51.07756
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: resistance_min
+      value: 38.786331
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: resistance_min
+      value: 7.507741
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: resistance_min
+      value: 14.011779
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: resistance_min
+      value: 41.190788
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: resistance_min
+      value: 24.734768
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: resistance_min
+      value: 2.891841
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: resistance_min
+      value: 52.980574
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: resistance_min
+      value: 44.185087
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: resistance_min
+      value: 10.576554
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: resistance_min
+      value: 40.898187
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: resistance_min
+      value: 2.442521
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: resistance_min
+      value: 57.56633
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: resistance_min
+      value: 26.703524
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: resistance_min
+      value: 9.885253
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: resistance_min
+      value: 36.040745
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: resistance_min
+      value: 0.240537
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: resistance_min
+      value: 50.119941
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: resistance_min
+      value: 15.052934
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: resistance_min
+      value: 29.448557
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: resistance_min
+      value: 6.488353
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: resistance_min
+      value: 45.66394
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: resistance_min
+      value: 30.181949
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: resistance_min
+      value: 18.287951
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: resistance_min
+      value: 22.653493
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: resistance_min
+      value: 49.765275
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: resistance_min
+      value: 44.677837
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: resistance_min
+      value: 21.565322
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: resistance_min
+      value: 35.065682
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: resistance_min
+      value: 38.421324
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: resistance_min
+      value: 56.227078
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: resistance_min
+      value: 20.967005
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: resistance_min
+      value: 49.978517
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: resistance_min
+      value: 25.355869
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: resistance_min
+      value: 41.426856
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: resistance_min
+      value: 53.161517
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: resistance_min
+      value: 30.691135
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: resistance_min
+      value: 16.185638
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: resistance_min
+      value: 52.003072
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: resistance_min
+      value: 1.832068
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: resistance_min
+      value: 47.124717
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: resistance_min
+      value: 54.7887
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: resistance_min
+      value: 8.28588
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: resistance_min
+      value: 43.108616
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: resistance_min
+      value: 11.205676
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: resistance_min
+      value: 42.235416
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: resistance_min
+      value: 7.084026
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: smoking_cigs
+      value: 39.395835
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: smoking_cigs
+      value: 11.73958
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: smoking_cigs
+      value: 36.123531
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: smoking_cigs
+      value: 7.126195
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: smoking_cigs
+      value: 2.576568
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: smoking_cigs
+      value: 18.132387
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: smoking_cigs
+      value: 16.667355
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: smoking_cigs
+      value: 10.364519
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: smoking_cigs
+      value: 0.299087
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: smoking_cigs
+      value: 29.256878
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: smoking_cigs
+      value: 22.416297
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: smoking_cigs
+      value: 2.862056
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: smoking_cigs
+      value: 12.472081
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: smoking_cigs
+      value: 23.783112
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: smoking_cigs
+      value: 10.023816
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: smoking_cigs
+      value: 28.686131
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: smoking_cigs
+      value: 39.248842
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: smoking_cigs
+      value: 5.565046
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: smoking_cigs
+      value: 36.972312
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: smoking_cigs
+      value: 13.018691
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: smoking_cigs
+      value: 16.328964
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: smoking_cigs
+      value: 7.593548
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: smoking_cigs
+      value: 8.264233
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: smoking_cigs
+      value: 27.341086
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: smoking_cigs
+      value: 34.227908
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: smoking_cigs
+      value: 32.301964
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: smoking_cigs
+      value: 38.940791
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: smoking_cigs
+      value: 14.272751
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: smoking_cigs
+      value: 15.97611
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: smoking_cigs
+      value: 8.156562
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: smoking_cigs
+      value: 20.438408
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: smoking_cigs
+      value: 39.503668
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: smoking_cigs
+      value: 0.14077
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: smoking_cigs
+      value: 29.353232
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: smoking_cigs
+      value: 25.949817
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: smoking_cigs
+      value: 31.298947
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: smoking_cigs
+      value: 10.58333
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: smoking_cigs
+      value: 19.381723
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: smoking_cigs
+      value: 14.207093
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: smoking_cigs
+      value: 16.076949
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: smoking_cigs
+      value: 10.762768
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: smoking_cigs
+      value: 29.469028
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: smoking_cigs
+      value: 24.386653
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: smoking_cigs
+      value: 13.185742
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: smoking_cigs
+      value: 35.975732
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: smoking_cigs
+      value: 7.596035
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: smoking_cigs
+      value: 29.129914
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: smoking_cigs
+      value: 28.629991
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: smoking_cigs
+      value: 12.219835
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: smoking_cigs
+      value: 2.213722
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: smoking_cigs
+      value: 32.596422
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: smoking_cigs
+      value: 27.705478
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: sodium_g
+      value: 6.661626
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: sodium_g
+      value: 7.203191
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: sodium_g
+      value: 6.528922
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: sodium_g
+      value: 3.744785
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: sodium_g
+      value: 7.725394
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: sodium_g
+      value: 3.467828
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: sodium_g
+      value: 4.779527
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: sodium_g
+      value: 6.717008
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: sodium_g
+      value: 4.465263
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: sodium_g
+      value: 2.28781
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: sodium_g
+      value: 7.302046
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: sodium_g
+      value: 4.337688
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: sodium_g
+      value: 5.694177
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: sodium_g
+      value: 6.922079
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: sodium_g
+      value: 2.13214
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: sodium_g
+      value: 3.109861
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: sodium_g
+      value: 6.559578
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: sodium_g
+      value: 6.318179
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: sodium_g
+      value: 7.784056
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: sodium_g
+      value: 1.447476
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: sodium_g
+      value: 1.385675
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: sodium_g
+      value: 3.790798
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: sodium_g
+      value: 2.635862
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: sodium_g
+      value: 6.43318
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: sodium_g
+      value: 6.268005
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: sodium_g
+      value: 1.385536
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: sodium_g
+      value: 1.524455
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: sodium_g
+      value: 4.462955
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: sodium_g
+      value: 6.373155
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: sodium_g
+      value: 0.529067
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: sodium_g
+      value: 7.902636
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: sodium_g
+      value: 2.790024
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: sodium_g
+      value: 3.41872
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: sodium_g
+      value: 7.234319
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: sodium_g
+      value: 5.222565
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: sodium_g
+      value: 6.84701
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: sodium_g
+      value: 5.81015
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: sodium_g
+      value: 4.00327
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: sodium_g
+      value: 5.426327
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: sodium_g
+      value: 5.666812
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: sodium_g
+      value: 1.061636
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: sodium_g
+      value: 1.764152
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: sodium_g
+      value: 2.240854
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: sodium_g
+      value: 2.167389
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: sodium_g
+      value: 5.16839
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: sodium_g
+      value: 5.194149
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: sodium_g
+      value: 5.046949
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: sodium_g
+      value: 3.208173
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: sodium_g
+      value: 1.297891
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: sodium_g
+      value: 4.981352
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: sodium_g
+      value: 7.730912
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: sodium_g
+      value: 1.214231
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: water_l
+      value: 2.143093
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: water_l
+      value: 1.395059
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: water_l
+      value: 4.610046
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: water_l
+      value: 1.463167
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: water_l
+      value: 4.194661
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: water_l
+      value: 2.22241
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: water_l
+      value: 1.061751
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: water_l
+      value: 2.470749
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: water_l
+      value: 2.903778
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: water_l
+      value: 2.879303
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: water_l
+      value: 4.654368
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: water_l
+      value: 4.485181
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: water_l
+      value: 4.365763
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: water_l
+      value: 4.565738
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: water_l
+      value: 3.191973
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: water_l
+      value: 2.963234
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: water_l
+      value: 3.439484
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: water_l
+      value: 4.33611
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: water_l
+      value: 2.405884
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: water_l
+      value: 4.617316
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: water_l
+      value: 2.040997
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: water_l
+      value: 0.888346
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: water_l
+      value: 3.077826
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: water_l
+      value: 4.196349
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: water_l
+      value: 3.196287
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: water_l
+      value: 3.938514
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: water_l
+      value: 2.90156
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: water_l
+      value: 0.803548
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: water_l
+      value: 3.670334
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: water_l
+      value: 1.966009
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: water_l
+      value: 2.73864
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: water_l
+      value: 1.515314
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: water_l
+      value: 2.588652
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: water_l
+      value: 3.944849
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: water_l
+      value: 2.509396
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: water_l
+      value: 4.023499
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: water_l
+      value: 4.470557
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: water_l
+      value: 0.99063
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: water_l
+      value: 0.882914
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: water_l
+      value: 3.340974
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: water_l
+      value: 4.288846
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: water_l
+      value: 3.542881
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: water_l
+      value: 3.156388
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: water_l
+      value: 4.847911
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: water_l
+      value: 2.129422
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: water_l
+      value: 1.495644
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: water_l
+      value: 1.900333
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: water_l
+      value: 3.955781
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: water_l
+      value: 2.467433
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: water_l
+      value: 4.53328
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: water_l
+      value: 3.375352
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: water_l
+      value: 2.478764
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']

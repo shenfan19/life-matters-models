@@ -1,0 +1,139 @@
+# The dimensions of the surroundings of a life. Every dimension is defined once here. A dimension is admitted with
+# status active only when it has a default for every cell and every year from 100 to 1900; finer layers (regions,
+# points, stories) may only change the value of a dimension defined here. Effects reach a body only through the LM
+# variables named in writes.
+#
+# category: nature, food, health, people, economy, polity, living
+# kind: yearly (a value per cell and year), background (a value per cell, constant within a century), timeline
+# (discrete items with dates of arrival), rule (derived from other dimensions, not stored)
+# evidence: the level of the default; finer layers carry their own
+
+dimensions:
+  warmth:
+    category: nature
+    kind: yearly
+    unit: standardized anomaly of annual surface air temperature, per cell, years 100 to 1900
+    default: {source: lmr_v2_1, variable: air}
+    input: warmth_z
+    writes: [cold_level, food_delta]
+    via: mechanisms/climate_to_inputs.yaml
+    evidence: estimate
+    status: active
+  dryness:
+    category: nature
+    kind: yearly
+    unit: standardized anomaly of the Palmer drought severity index, per cell, years 100 to 1900
+    default: {source: lmr_v2_1, variable: pdsi}
+    input: dryness_z
+    writes: [food_delta, fluid_delta]
+    via: mechanisms/climate_to_inputs.yaml
+    evidence: estimate
+    status: active
+  plague:
+    category: health
+    kind: yearly
+    unit: plague outbreaks recorded in the cell in the year
+    default: {source: biraben_plague_buntgen_2012}
+    input: plague_outbreaks
+    writes: [epidemic_level]
+    via: mechanisms/plague_to_inputs.yaml
+    evidence: historical where the catalogue covers the cell, otherwise zero for want of a catalogue
+    status: active
+  population:
+    category: people
+    kind: background
+    unit: people in the cell, per century
+    default: {source: hyde_3_2_1}
+    writes: [pathogen_exposure]
+    evidence: estimate
+    status: active
+  urban_population:
+    category: people
+    kind: background
+    unit: people in towns in the cell, per century
+    default: {source: hyde_3_2_1}
+    writes: [pathogen_exposure]
+    evidence: estimate
+    status: active
+  cropland:
+    category: food
+    kind: background
+    unit: square kilometres of cropland in the cell, per century, with rice and grazing land in their own dimensions
+    default: {source: hyde_3_2_1}
+    writes: [staple]
+    evidence: estimate
+    status: active
+  growing_season:
+    category: nature
+    kind: background
+    unit: harvests a year
+    default: {rule: ../../models/history/zones/}
+    writes: [food_<stratum>]
+    evidence: assumption
+    status: active
+  staple:
+    category: food
+    kind: background
+    unit: staple class, one of rice, grain, millet, maize, tubers, animal, fish, or a mixed class of a zone
+    default: {rule: ../../models/history/zones/, refined_by: [hyde_3_2_1 through ../../models/history/rules/background_from_hyde.yaml, ../../models/history/regions/]}
+    writes: [food_<stratum>, exposure_<stratum>]
+    evidence: assumption
+    status: active
+  storage:
+    category: food
+    kind: background
+    unit: share of a yearly shortfall a household can carry from stores
+    default: {rule: ../../models/history/zones/}
+    writes: [food_delta]
+    evidence: assumption
+    status: active
+  pathogen_load:
+    category: health
+    kind: background
+    unit: exposure to pathogens in an ordinary year, 0 to 1
+    default: {rule: ../../models/history/zones/}
+    writes: [pathogen_exposure]
+    evidence: assumption
+    status: active
+  work_load:
+    category: living
+    kind: background
+    unit: work of an adult by stratum, 0 to 1
+    default: {rule: ../../models/history/zones/}
+    writes: [activity_<stratum>]
+    evidence: assumption
+    status: active
+  strata:
+    category: polity
+    kind: background
+    unit: households by stratum, share, food, wealth and exposure to shocks
+    default: {rule: ../../models/history/zones/}
+    writes: [share_<stratum>, food_<stratum>, wealth_<stratum>, exposure_<stratum>]
+    evidence: assumption
+    status: active
+  # Planned or drafted, not yet admitted: each needs a default for every cell and year first. drafted means its data
+  # file exists.
+  crop_arrival: {category: food, kind: timeline, file: ../../models/history/timelines/ (one LM file per crop), writes: [food_<stratum>, storage], status: drafted, note: dated arrivals where recorded; a rule for places without a record is still to come}
+  salt_iodine: {category: food, kind: background, writes: [new channel, to be named], status: planned}
+  micronutrients: {category: food, kind: rule, writes: [new channel, to be named], status: planned}
+  drinking_water: {category: food, kind: background, writes: [pathogen_exposure], status: planned}
+  processing: {category: food, kind: background, writes: [new channel, to be named], status: planned}
+  epidemics: {category: health, kind: yearly, writes: [epidemic_level], status: planned, note: smallpox, cholera and others besides plague}
+  endemic_disease: {category: health, kind: background, writes: [pathogen_exposure], status: planned}
+  medicine: {category: health, kind: timeline, file: ../../models/history/timelines/ (one LM file per medicine), writes: [mortality multipliers by cause, to be named], status: drafted, note: dated arrivals where recorded; the channel into the body is still to be named}
+  public_health: {category: health, kind: timeline, writes: [pathogen_exposure], status: planned}
+  marriage_birth: {category: people, kind: background, writes: [marriage_age_female, marriage_age_male], status: planned}
+  inheritance: {category: people, kind: background, writes: [wealth_<stratum>], status: planned}
+  migration: {category: people, kind: rule, status: planned}
+  prices_wages: {category: economy, kind: yearly, writes: [food_delta, wealth_<stratum>], status: planned}
+  market_access: {category: economy, kind: background, writes: [storage], status: planned}
+  relief: {category: economy, kind: timeline, writes: [food_delta], status: planned}
+  taxes_labour_service: {category: economy, kind: background, writes: [wealth_<stratum>, activity_<stratum>], status: planned}
+  polity: {category: polity, kind: background, status: planned}
+  war_conscription: {category: polity, kind: yearly, writes: [activity_<stratum>, new channel, to be named], status: planned}
+  strain: {category: polity, kind: rule, writes: [strain], status: planned}
+  literacy: {category: polity, kind: background, status: planned}
+  heating_housing: {category: living, kind: background, writes: [exposure to cold, to be named], status: planned}
+  clothing: {category: living, kind: timeline, status: planned}
+  disasters: {category: nature, kind: yearly, writes: [food_delta, injury], status: planned}
+  water_quality: {category: nature, kind: background, writes: [fluid_delta, pathogen_exposure], status: planned}

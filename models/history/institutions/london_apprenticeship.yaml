@@ -1,0 +1,47 @@
+metadata:
+  name: london_apprenticeship
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: Apprenticeship in a London company as a door to a craft. A child was bound to a master for at least seven years on payment of a premium, and was free of the company after the term, in corporate towns not before twenty-four.
+    method: A door per stratum of the London point; it opens for a household that can pay a premium. The least term and the least age of freedom are constants of the Statute of Artificers.
+    limitations: The premium varied widely by company and is a game estimate; girls were bound far more rarely than boys and the share is not known here.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags: [history, institution, england]
+variables:
+  premium_wealth: {type: parameter, value: 0.2, unit: dimensionless, bounds: [0, 1], description: Wealth a household needs to pay a premium, reference: TODO:SOURCE}
+  least_term: {type: parameter, value: 7, unit: year, bounds: [1, 12], description: Least term of an apprenticeship, reference: statute_artificers_1563}
+  least_freedom_age: {type: parameter, value: 24, unit: year, bounds: [14, 30], description: Least age of freedom in a corporate town, reference: statute_artificers_1563}
+  wealth_propertied: {type: parameter, value: 0.8, unit: dimensionless, bounds: [0, 1], description: Wealth of a propertied household, as in the London point, reference: london_point}
+  wealth_craft: {type: parameter, value: 0.35, unit: dimensionless, bounds: [0, 1], description: Wealth of a craft household, as in the London point, reference: london_point}
+  wealth_servant: {type: parameter, value: 0.1, unit: dimensionless, bounds: [0, 1], description: Wealth of a servant household, as in the London point, reference: london_point}
+  wealth_labourer: {type: parameter, value: 0.08, unit: dimensionless, bounds: [0, 1], description: Wealth of a labourer household, as in the London point, reference: london_point}
+  door_apprentice_propertied: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a child of a propertied household can be bound apprentice}
+  door_apprentice_craft: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a child of a craft household can be bound apprentice}
+  door_apprentice_servant: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a child of a servant household can be bound apprentice}
+  door_apprentice_labourer: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a child of a labourer household can be bound apprentice}
+equations:
+  apprenticeship:
+    description: England under the Statute of Artificers, 1563 until its apprenticeship clauses were repealed in 1814; the London point lies in it.
+    condition: in_box(lonlat, [[-6, 2], [50, 56]]) and 1563 <= year <= 1814
+    reference: [statute_artificers_1563, ben_amos1994]
+    dynamics:
+      door_apprentice_propertied: 1 if wealth_propertied >= premium_wealth else 0
+      door_apprentice_craft: 1 if wealth_craft >= premium_wealth else 0
+      door_apprentice_servant: 1 if wealth_servant >= premium_wealth else 0
+      door_apprentice_labourer: 1 if wealth_labourer >= premium_wealth else 0
+references:
+  - id: statute_artificers_1563
+    citation: Statute of Artificers, 5 Eliz. c. 4, 1563, on apprenticeship. to_check
+  - id: ben_amos1994
+    citation: Ben-Amos I. K. 1994, Adolescence and Youth in Early Modern England, Yale University Press. to_check
+  - id: london_point
+    citation: The strata of models/history/points/england/london_1665.yaml

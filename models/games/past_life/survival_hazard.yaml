@@ -1,0 +1,81 @@
+metadata:
+  name: past_life_survival_hazard
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: The game layer that turns a person's age and the body's monthly burdens into a chance of death in Past Life.
+    method: |
+      - The body is stepped by the game's selected core, including its installed LM sim pack when selected.
+      - The age-specific baseline hazard is supplied by the era's Siler mortality curve.
+      - Each body readout raises the baseline hazard exponentially by the coefficient used by the game; maternal and other added risks are supplied separately.
+      - monthly_hazard is the expected hazard before conversion to a probability by the game's event sampler.
+    limitations: |
+      - This is the game's hazard adapter, not a complete human body or population mortality model.
+      - Coefficients and the conversion from readouts to hazard are game assumptions; the LM pack's body readouts have their own limitations.
+  ratings:
+    importance: 0.75 - the game layer connecting monthly body state to survival
+    variable: 0.25 - the readouts and age curve are explicit, with game-chosen coefficients
+    equation: 0.25 - multiplicative hazard adapter
+    simulation: 0.25 - deterministic monthly hazard; the game supplies stochastic outcomes
+    optimization: 0.0 - no decision target
+    confidence: 0.25 - a transparent game rule, not calibrated mortality evidence
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-02'
+  step_size: {value: 1, unit: month}
+  output_variables: [body_log_hazard, hazard_multiplier, monthly_hazard]
+  plans:
+    - id: reference
+      regimens:
+        - {variable: age_years, value: 30, delivery: level}
+        - {variable: siler_a1, value: 0.32, delivery: level}
+        - {variable: siler_b1, value: 0.9, delivery: level}
+        - {variable: siler_a2, value: 0.007, delivery: level}
+        - {variable: siler_a3, value: 0.0004, delivery: level}
+        - {variable: siler_b3, value: 0.085, delivery: level}
+        - {variable: energy_deficit, value: 0, delivery: level}
+        - {variable: hydration_deficit, value: 0, delivery: level}
+        - {variable: nutrient_deficit, value: 0, delivery: level}
+        - {variable: infection_burden, value: 0, delivery: level}
+        - {variable: fatigue, value: 0, delivery: level}
+        - {variable: injury_burden, value: 0, delivery: level}
+        - {variable: frailty, value: 0, delivery: level}
+        - {variable: psychological_strain, value: 0, delivery: level}
+        - {variable: added_hazard, value: 0, delivery: level}
+variables:
+  age_years: {type: input, value: 30, unit: year, description: Age at the start of the month.}
+  siler_a1: {type: input, value: 0.32, unit: 1/year, description: Early-life Siler hazard coefficient supplied by the era.}
+  siler_b1: {type: input, value: 0.9, unit: 1/year, description: Early-life Siler decay coefficient supplied by the era.}
+  siler_a2: {type: input, value: 0.007, unit: 1/year, description: Age-independent Siler hazard coefficient supplied by the era.}
+  siler_a3: {type: input, value: 0.0004, unit: 1/year, description: Late-life Siler hazard coefficient supplied by the era.}
+  siler_b3: {type: input, value: 0.085, unit: 1/year, description: Late-life Siler growth coefficient supplied by the era.}
+  energy_deficit: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means worse energy balance.}
+  hydration_deficit: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means worse hydration.}
+  nutrient_deficit: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means worse nutrition.}
+  infection_burden: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means more infection burden.}
+  fatigue: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means more fatigue.}
+  injury_burden: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means more injury.}
+  frailty: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means more frailty.}
+  psychological_strain: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Body readout; larger means more strain.}
+  added_hazard: {type: input, value: 0, unit: 1/month, description: Added monthly hazards such as the game's maternal mortality event.}
+  baseline_hazard: {type: state, value: 0.01, unit: 1/month, bounds: [0, 1.0e12], description: Monthly Siler baseline hazard at the current age.}
+  coef_energy: {type: parameter, value: 1.4, unit: dimensionless}
+  coef_hydration: {type: parameter, value: 1.2, unit: dimensionless}
+  coef_nutrient: {type: parameter, value: 0.8, unit: dimensionless}
+  coef_infection: {type: parameter, value: 1.8, unit: dimensionless}
+  coef_fatigue: {type: parameter, value: 0.2, unit: dimensionless}
+  coef_injury: {type: parameter, value: 1.2, unit: dimensionless}
+  coef_frailty: {type: parameter, value: 1.2, unit: dimensionless}
+  coef_strain: {type: parameter, value: 0.3, unit: dimensionless}
+  body_log_hazard: {type: state, value: 0, unit: dimensionless, description: Sum of burden readouts weighted by the game's hazard coefficients.}
+  hazard_multiplier: {type: state, value: 1, unit: dimensionless, bounds: [1, 1.0e12], description: Multiplicative hazard increase from body readouts.}
+  monthly_hazard: {type: state, value: 0.01, unit: 1/month, bounds: [0, 1.0e12], description: Baseline hazard multiplied by body burden, plus added hazards.}
+equations:
+  hazard_adapter:
+    description: The Past Life game converts body readouts into log-hazard parts and adds event-specific hazards.
+    priority: 10
+    dynamics:
+      body_log_hazard: coef_energy * energy_deficit + coef_hydration * hydration_deficit + coef_nutrient * nutrient_deficit + coef_infection * infection_burden + coef_fatigue * fatigue + coef_injury * injury_burden + coef_frailty * frailty + coef_strain * psychological_strain
+      hazard_multiplier: exp(body_log_hazard)
+      baseline_hazard: (siler_a1 * exp(0.0 - siler_b1 * age_years) + siler_a2 + siler_a3 * exp(siler_b3 * age_years)) / 12.0
+      monthly_hazard: baseline_hazard * hazard_multiplier + added_hazard

@@ -6,7 +6,7 @@ metadata:
     - name: Fan Shen
       email: shenfan@mail.sysu.edu.cn
   description:
-    problem: "A declarative-layer verification entry for §5.3 of paper `paper/c_paper_s1_cn.md`: imports the general reference component `references/medical/psychology/inactivity_shortsleep_mortality_2026.yaml` to confirm that the physical inactivity plus short sleep to all-cause mortality effect size, RR=1.42, loads correctly within the LM format 1.0 model library and produces a converted result consistent with the value stated in the literature."
+    problem: "A declarative-layer verification entry for §5.3 of the S1 paper: imports the general reference component `references/medical/psychology/inactivity_shortsleep_mortality_2026.yaml` to confirm that the physical inactivity plus short sleep to all-cause mortality effect size, RR=1.42, loads correctly within the LM format 1.0 model library and produces a converted result consistent with the value stated in the literature."
     result: "This file does not duplicate the mechanism; the complete variables, equations, and results are in the description of the imported file."
   tags: [s1, declarative-evidence, rr-family, verification]
 

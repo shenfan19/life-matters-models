@@ -1,0 +1,270 @@
+metadata:
+  name: body_composition_energy
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      体重和体成分的变化由吸收能量与总能量消耗之差决定，但这笔能量差如何在脂肪、瘦组织和糖原之间分配，会随肥胖程度、训练、蛋白摄入和酮症而变化，能量消耗自身又随体重、甲状腺状态、感染发热和自发活动调整。单一的每公斤脂肪 7700 kcal 规则忽略了这些反馈，无法同时描述过量进食后的体重平台、饥饿中的瘦组织丢失和减重后的反弹。
+    method: |
+      - 静息代谢率取瘦体重与脂肪量的线性式，乘以甲状腺代谢因子和发热因子，反馈来自神经内分泌与免疫炎症系统。
+      - 总能量消耗由静息代谢、非运动活动、运动和食物热效应相加，能量平衡为吸收能量减总消耗。
+      - 糖原池随碳水吸收量松弛变化并携带约三倍水分，其能量变化先从能量平衡中扣除，余量再按 Forbes 分配比在脂肪与瘦体重之间拆分，分配比由肌肉骨骼系统提供的乘数修正，能量守恒始终成立。
+      - 内脏脂肪占脂肪量的比例随总脂肪、皮质醇、运动和年龄变化，腰围由体质指数与内脏脂肪估算。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下体重保持稳定，能量平衡接近零。
+    limitations: |
+      - 能量消耗未纳入组织合成成本的分项估计，由热效应和静息代谢的线性项近似。
+      - 瘦体重是无糖原、无额外细胞外液的去脂质量，水分变化由肾脏系统单独提供。
+      - 体成分分配比采用群体横断面关系，参考脂肪、内脏脂肪与体重按性别取值，其余个体差异未区分。
+      - 肌肉占比变化与脂肪按 1800 对 9400 kcal/kg 做等能量交换，脂肪低于 3 kg 时停止增肌，新手抗阻增加瘦体重的幅度取文献区间的量级，没有区分训练经历。
+  ratings:
+    importance: 1.0 - 体重与体成分是肥胖、饥饿、减重反弹等主题的核心状态，也是多数系统的驱动量
+    variable: 0.5 - 能量密度和静息代谢系数有文献值，部分反馈系数为经验取值
+    equation: 0.75 - 能量守恒下的 Forbes 分配结构直接取自 Hall 等的公开模型，非独立复现
+    simulation: 0.5 - 已在全身场景内检查稳态与各方案方向，未与实测减重轨迹逐点比对
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.5 - 体重动力学结构成熟，耦合反馈幅度未校准
+  tags: [physiology, human_body, energy_balance, body_composition, obesity, starvation, component]
+  todo:
+    - type: quality
+      issue: "非运动活动的体重比例系数、能量平衡反馈系数和内脏脂肪占比系数为经验取值"
+      evidence: "neat 反馈按 0.00035 每 kcal 取值，内脏脂肪占比随总脂肪 0.0035 每 kg 上升，均未与独立数据比对"
+      next: "用过量进食和限食干预研究的体重与体成分轨迹校准这两组系数"
+
+variables:
+  height_m:
+    description: 身高，用于计算体质指数。
+    value: 1.75
+    unit: m
+    type: parameter
+    bounds: [1.2, 2.2]
+    reference: "参考成年男性"
+
+  fat_mass:
+    description: 脂肪量，包含内脏与皮下脂肪。
+    value: 17.0
+    unit: kg
+    type: state
+    bounds: [2.0, 200.0]
+    reference: "Hall KD et al. (2011) Lancet 378:826-837"
+    locator: "TODO:LOCATE"
+
+  lean_mass:
+    description: 去脂质量，不含糖原及其结合水和额外细胞外液。
+    value: 57.5
+    unit: kg
+    type: state
+    bounds: [25.0, 120.0]
+    reference: "Hall KD et al. (2011) Lancet 378:826-837"
+    locator: "TODO:LOCATE"
+
+  glycogen_kg:
+    description: 肝糖原与肌糖原总量，每克糖原结合约三克水。
+    value: 0.50
+    unit: kg
+    type: state
+    bounds: [0.05, 1.0]
+    reference: "Hall KD (2010) Am J Physiol Endocrinol Metab 298:E449-E466"
+    locator: "TODO:LOCATE"
+
+  glycogen_delta_kg:
+    description: 当日糖原池的变化量，用于从能量平衡中扣除糖原储能。
+    value: 0.0
+    unit: kg
+    type: state
+    bounds: [-1.0, 1.0]
+    reference: "由糖原松弛方程算出"
+
+  body_weight:
+    description: 体重，等于脂肪量、瘦体重、含水糖原和额外细胞外液之和。
+    value: 76.3
+    unit: kg
+    type: state
+    bounds: [20.0, 350.0]
+    reference: "由各组分求和"
+
+  bmi:
+    description: 体质指数。
+    value: 24.9
+    unit: kg/m2
+    type: state
+    bounds: [8.0, 80.0]
+    reference: "WHO 体质指数定义"
+
+  body_fat_pct:
+    description: 体脂率。
+    value: 22.3
+    unit: percent
+    type: state
+    bounds: [1.0, 80.0]
+    reference: "由 fat_mass 与 body_weight 推出"
+
+  visceral_fat_kg:
+    description: 内脏脂肪量，占脂肪量的比例随总脂肪、皮质醇、运动、胰岛素敏感性和年龄变化。
+    value: 1.9
+    unit: kg
+    type: state
+    bounds: [0.2, 40.0]
+    reference: "Shen W et al. (2004) Am J Clin Nutr 80:271-278，健康成年男性内脏脂肪的磁共振测量"
+
+  waist_cm:
+    description: 腰围，由体质指数和内脏脂肪估算。
+    value: 87.0
+    unit: cm
+    type: state
+    bounds: [50.0, 220.0]
+    reference: "World Health Organization (2011) Waist circumference and waist-hip ratio: report of a WHO expert consultation, Geneva"
+
+  resting_metabolic_rate:
+    description: 静息代谢率，由瘦体重和脂肪量线性决定，再乘甲状腺代谢因子和发热因子。
+    value: 1620.0
+    unit: kcal/day
+    type: state
+    bounds: [500, 5000]
+    reference: "Hall KD (2010) Am J Physiol Endocrinol Metab 298:E449-E466"
+    locator: "TODO:LOCATE"
+
+  neat_kcal:
+    description: 非运动活动消耗，与体重成正比，每公斤体重 7.5 kcal，并随能量平衡和疲劳调整，使体重上升时能量消耗随之上升。
+    value: 486.0
+    unit: kcal/day
+    type: state
+    bounds: [0, 2500]
+    reference: "Levine JA et al. (1999) Science 283:212-214"
+    locator: "TODO:LOCATE"
+
+  exercise_kcal:
+    description: 运动净消耗，有氧按代谢当量 6、抗阻按 4 计，另加百分之六的运动后过量氧耗。
+    value: 153.0
+    unit: kcal/day
+    type: state
+    bounds: [0, 4000]
+    reference: "Ainsworth BE et al. (2011) Med Sci Sports Exerc 43:1575-1581"
+    locator: "TODO:LOCATE"
+
+  tef_kcal:
+    description: 食物热效应，蛋白质约 25 percent、碳水约 7.5 percent、脂肪约 2 percent。
+    value: 208.0
+    unit: kcal/day
+    type: state
+    bounds: [0, 1500]
+    reference: "Westerterp KR (2004) Nutr Metab 1:5"
+    locator: "TODO:LOCATE"
+
+  energy_expenditure:
+    description: 每日总能量消耗。
+    value: 2520.0
+    unit: kcal/day
+    type: state
+    bounds: [500, 9000]
+    reference: "各分项求和"
+
+  energy_balance:
+    description: 每日能量平衡，吸收能量减总消耗，正值为正平衡。
+    value: 0.0
+    unit: kcal/day
+    type: state
+    bounds: [-6000, 6000]
+    reference: "能量守恒"
+
+  tissue_energy_kcal:
+    description: 当日实际进入组织的能量，等于能量平衡减去糖原池储能变化，按步长累积。
+    value: 0.0
+    unit: kcal
+    type: state
+    bounds: [-20000, 20000]
+    reference: "能量守恒"
+
+  lean_partition_fraction:
+    description: 组织能量中分给瘦体重的比例，取 Forbes 关系再乘肌肉骨骼系统给出的乘数。
+    value: 0.10
+    unit: fraction
+    type: state
+    bounds: [0.0, 0.95]
+    reference: "Forbes GB (1987) Human Body Composition; Hall KD et al. (2011) Lancet 378:826-837"
+    locator: "TODO:LOCATE"
+
+  muscle_fraction_seen:
+    description: 上一步看到的肌肉占瘦体重比例，用于把肌肉占比变化折算成瘦体重变化。
+    value: 0.5
+    unit: fraction
+    type: state
+    bounds: [0.30, 0.56]
+    reference: "本模型构造的辅助量"
+
+  recomp_kg:
+    description: 本步肌肉占比变化折算的瘦体重变化，正为增肌。
+    value: 0.0
+    unit: kg
+    type: state
+    bounds: [-1000000.0, 1000000.0]
+    reference: "本模型构造的辅助量"
+
+  recomp_applied_kg:
+    description: 计入脂肪储备限制后实际发生的瘦体重变化，其能量先从组织能量里扣除，剩余能量再按分配比拆给瘦体重与脂肪，因此总组织能量守恒。
+    value: 0.0
+    unit: kg
+    type: state
+    bounds: [-1000000.0, 1000000.0]
+    reference: "本模型构造的辅助量"
+
+  disease_energy_kcal:
+    description: 慢性感染与发热增加的每日能量消耗，默认 0。
+    value: 0.0
+    unit: kcal
+    type: state
+    bounds: [0, 2000]
+    reference: "本模型自定义的钩子状态，默认 0，导入传染病与营养缺乏病组件后由其逐日更新"
+
+equations:
+  glycogen_dynamics:
+    description: 糖原池按碳水吸收量松弛，目标值随碳水摄入饱和上升，运动使目标下降，时间常数 2.5 天。
+    priority: 85
+    step_unit: day
+    reference: "Hall KD (2010) Am J Physiol Endocrinol Metab 298:E449-E466"
+    dynamics:
+      glycogen_delta_kg: "(0.08 + 0.55 * (1.0 - exp(-absorbed_carb_g / 220.0)) - 0.05 * (min(1.0, aerobic_min / 60.0) - 0.33) - glycogen_kg) * (1.0 - exp(-step / 2.5))"
+      glycogen_kg: "glycogen_kg + glycogen_delta_kg"
+
+  energy_expenditure_components:
+    description: 静息代谢、非运动活动、运动和食物热效应各自计算。
+    priority: 80
+    reference: "Hall KD (2010) Am J Physiol Endocrinol Metab 298:E449-E466"
+    dynamics:
+      resting_metabolic_rate: "(205.0 + 22.0 * lean_mass + 3.2 * fat_mass) * thyroid_metabolic_factor * (1.0 + 0.13 * fever_c)"
+      neat_kcal: "7.5 * body_weight * neat_factor"
+      exercise_kcal: "1.06 * (aerobic_min * 5.0 + resistance_min * 3.0) * 3.5 * body_weight / 200.0"
+      tef_kcal: "absorbed_energy * (0.25 * protein_pct + 0.075 * carb_pct + 0.02 * fat_pct)"
+      energy_expenditure: "resting_metabolic_rate + neat_kcal + exercise_kcal + tef_kcal + 6.0 * smoking_cigs + disease_energy_kcal"
+      energy_balance: "absorbed_energy - energy_expenditure"
+
+  tissue_partition:
+    description: 扣除糖原储能和肌肉占比变化折算的瘦体重变化后，组织能量按分配比拆给瘦体重和脂肪，能量守恒，瘦体重能量密度 1800 kcal/kg，脂肪 9400 kcal/kg。
+    priority: 75
+    step_unit: day
+    reference: "Hall KD et al. (2011) Lancet 378:826-837"
+    dynamics:
+      tissue_energy_kcal: "energy_balance * step - 4000.0 * glycogen_delta_kg"
+      lean_partition_fraction: "max(0.0, min(0.95, 1.99 / (1.99 + fat_mass) * lean_partition_multiplier))"
+      recomp_kg: "lean_mass * ((1.0 - muscle_fraction_seen) / (1.0 - muscle_fraction) - 1.0)"
+      recomp_applied_kg: "recomp_kg * min(1.0, max(0.0, (fat_mass - 3.0) / 6.0)) if recomp_kg > 0.0 else recomp_kg"
+      lean_mass: "lean_mass + recomp_applied_kg + lean_partition_fraction * (tissue_energy_kcal - 1800.0 * recomp_applied_kg) / 1800.0"
+      fat_mass: "fat_mass + (1.0 - lean_partition_fraction) * (tissue_energy_kcal - 1800.0 * recomp_applied_kg) / 9400.0"
+      muscle_fraction_seen: "muscle_fraction"
+
+  body_metrics:
+    description: 体重、体质指数、体脂率、腰围由各组分直接算出，内脏脂肪向由总脂肪等决定的目标松弛，时间常数 30 天。
+    priority: 70
+    step_unit: day
+    reference: "World Health Organization 体质指数定义，腰围由体质指数与内脏脂肪估算，估算系数为本模型设定"
+    dynamics:
+      body_weight: "fat_mass + lean_mass + 4.0 * glycogen_kg + ecf_excess_l"
+      bmi: "body_weight / (height_m * height_m)"
+      body_fat_pct: "100.0 * fat_mass / body_weight"
+      visceral_fat_kg: "visceral_fat_kg + (fat_mass * max(0.04, min(0.40, 0.11 - 0.04 * sex_female + 0.015 * meno + 0.0035 * (fat_mass - fat_ref) + 0.05 * (cortisol - 1.0) + 0.003 * (age_years - 35.0) - 0.04 * (min(1.0, aerobic_min / 45.0) - 0.44) + 0.03 * (1.0 - insulin_sensitivity))) - visceral_fat_kg) * (1.0 - exp(-step / 30.0))"
+      waist_cm: "33.0 + 2.1 * bmi + 0.8 * visceral_fat_kg"

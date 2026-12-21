@@ -1,0 +1,118 @@
+metadata:
+  name: daily_needs
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: The everyday body of a family member, hunger, thirst and sleepiness, and how they pull on each other through the day.
+    method: |
+      - Satiety falls at a rate that is lower in sleep and in hospital and higher with sleep debt; a meal raises it by the amount the game gives.
+      - The water deficit grows at a rate that is lower in sleep; a drink lowers it.
+      - Sleep pressure rises while awake, twice as fast at night from 22:00 to 6:00, faster when thirsty or very hungry, and falls in sleep; care that lets the person rest lowers it.
+      - Sleep debt builds while sleep pressure stays above 0.85 awake and is paid back in sleep.
+      - Each relief input is the amount by which the game raised the level of the need in the step, so every action, event or visitor that looks after the need reaches the body.
+    limitations: |
+      - Satiety is one store; what was eaten is not told apart.
+      - The rates are those of the game, chosen so that a day of play has a rhythm of meals and sleep, not calibrated on measurements.
+  ratings:
+    importance: 0.75 - hunger, thirst and sleep set the rhythm of every day of a family
+    variable: 0.25 - coefficients chosen by hand
+    equation: 0.25 - linear accumulation with relief
+    simulation: 0.5 - matched to the rates of the built-in game
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [satiety, water_deficit, sleep_pressure, sleep_debt, hunger_level, thirst_level, rest_level]
+  plans:
+    - id: ordinary_day
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: inpatient, value: 0, delivery: level, label: At home}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '08:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '11:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '14:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '21:30', value: 0.3, label: A drink}
+variables:
+  k_hunger: {type: parameter, value: 0.08, unit: 1/hour}
+  hunger_sleep_factor: {type: parameter, value: 0.4, unit: dimensionless}
+  hunger_sleepdebt_gain: {type: parameter, value: 0.04, unit: dimensionless}
+  k_water_loss: {type: parameter, value: 0.08, unit: 1/hour}
+  water_sleep_factor: {type: parameter, value: 0.4, unit: dimensionless}
+  k_rest: {type: parameter, value: 0.05, unit: 1/hour}
+  rest_night_gain: {type: parameter, value: 1.0, unit: dimensionless}
+  rest_recover: {type: parameter, value: 0.12, unit: 1/hour}
+  rest_thirst_gain: {type: parameter, value: 0.25, unit: dimensionless}
+  debt_up: {type: parameter, value: 0.3, unit: 1/hour}
+  debt_down: {type: parameter, value: 0.1, unit: 1/hour}
+  speed_hunger: {type: parameter, value: 1.0, unit: dimensionless, description: Rate multiplier of the person, from character and traits.}
+  speed_thirst: {type: parameter, value: 1.0, unit: dimensionless}
+  speed_rest: {type: parameter, value: 1.0, unit: dimensionless}
+  relief_hunger: {type: input, value: 0, unit: fraction, description: Rise of the hunger level the game gave in the step, a meal about 0.9.}
+  relief_thirst: {type: input, value: 0, unit: fraction, description: Rise of the thirst level the game gave in the step.}
+  relief_rest: {type: input, value: 0, unit: fraction, description: Rise of the rest level the game gave in the step.}
+  satiety:
+    type: state
+    value: 0.8
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: Fullness, 1 just fed, 0 starving.
+  water_deficit:
+    type: state
+    value: 0.15
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: Water deficit, 1 a whole day of water turnover, thirsty to the extreme.
+  sleep_pressure:
+    type: state
+    value: 0.2
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: Sleepiness, 1 at the extreme.
+  sleep_debt:
+    type: state
+    value: 0.0
+    unit: index
+    bounds: [0.0, 3.0]
+    description: Debt of sleep, built up by staying awake while very sleepy.
+equations:
+  care_given:
+    description: What the game did for the needs in the step.
+    priority: 45
+    dynamics:
+      satiety: satiety + relief_hunger
+      water_deficit: water_deficit - relief_thirst
+      sleep_pressure: sleep_pressure - relief_rest
+  energy_balance:
+    description: Satiety falls, slower in sleep and in hospital, faster with sleep debt.
+    priority: 38
+    step_unit: hour
+    dynamics:
+      satiety: satiety - step * k_hunger * speed_hunger * (1.0 - asleep * (1.0 - hunger_sleep_factor)) * (1.0 - 0.75 * inpatient) * (1.0 + hunger_sleepdebt_gain * sleep_debt)
+  water_balance:
+    description: The water deficit grows, slower in sleep and in hospital.
+    priority: 40
+    step_unit: hour
+    dynamics:
+      water_deficit: water_deficit + step * k_water_loss * speed_thirst * (1.0 - asleep * (1.0 - water_sleep_factor)) * (1.0 - 0.75 * inpatient)
+  sleep_pressure_dynamics:
+    description: Sleepiness rises awake, faster at night, when thirsty or very hungry, and falls in sleep.
+    priority: 36
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * (k_rest * speed_rest * (1.0 + rest_night_gain * (1.0 if (hour >= 22.0 or hour < 6.0) else 0.0)) * (1.0 - asleep) * (1.0 + rest_thirst_gain * water_deficit + 0.2 * max(0.0, 0.3 - satiety)) * (1.0 - 0.75 * inpatient) - asleep * rest_recover * (1.0 + sleep_pressure))
+  sleep_debt_dynamics:
+    description: Sleep debt builds while very sleepy and awake, and is paid back in sleep.
+    priority: 35
+    step_unit: hour
+    dynamics:
+      sleep_debt: sleep_debt + step * (debt_up * max(0.0, sleep_pressure - 0.85) / 0.15 * (1.0 - asleep) - debt_down * asleep)

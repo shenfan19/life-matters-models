@@ -1,0 +1,133 @@
+metadata:
+  name: musculoskeletal
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      肌肉和骨骼对抗阻训练、蛋白质摄入、性激素、皮质醇、炎症和能量不足同时响应，并决定减重或增重时瘦体重的走向。单纯的能量平衡模型不能区分同样的能量赤字在高蛋白加抗阻训练下保留肌肉、在低蛋白饥饿下丢失肌肉这两种情形。
+    method: |
+      - 合成代谢评分由抗阻训练量、蛋白质摄入、睾酮、胰岛素样生长因子和皮质醇偏离参考值的线性项相加得到。
+      - 分配比乘数在能量盈余时随评分升高使更多能量进入瘦体重，在能量赤字时随评分升高使更少能量来自瘦体重，赤字时酮症进一步保护瘦体重，两种情形之间以能量平衡的逻辑斯谛函数连续过渡，过渡宽度约 100 kcal，乘数传给体成分系统。
+      - 肌肉占瘦体重的比例向由训练、蛋白、激素、炎症、年龄、久坐和能量不足决定的目标松弛，时间常数 70 天，肌肉量为瘦体重乘该比例。
+      - 肌力随肌肉量的 0.67 次方和神经适应变化，时间常数 25 天。骨密度向由负重、维生素 D、皮质醇、性激素、能量不足和吸烟酒精决定的目标松弛，时间常数 300 天。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下肌肉占瘦体重约 50 percent，骨密度约 1.2 g/cm2，蛋白摄入约 1.4 g/kg。
+    limitations: |
+      - 肌肉蛋白合成与分解的分时段代谢被压缩为日尺度的分配比乘数。
+      - 骨密度只用一个综合值表示，未区分皮质骨与松质骨。
+      - 未含受伤、制动和关节疾病，各系数为经验取值。
+      - 骨密度读取 sex_female 与 meno，年龄斜率取老年男性股骨颈每年降 0.4 至 0.8 percent 的量级，绝经过渡期加速下降。肌力含年龄质量项。蛋白对肌肉占比的作用在 1.6 g/kg 封顶，依据 Morton 2018。
+  ratings:
+    importance: 0.75 - 瘦体重保留是减重、饥饿和增肌场景的关键判据
+    variable: 0.25 - 系数方向依据文献，幅度为经验取值
+    equation: 0.25 - 自建分配比乘数与目标松弛结构
+    simulation: 0.5 - 已在全身场景内跑通，抗阻与饥饿方案方向合理
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, musculoskeletal, muscle, bone, sarcopenia, resistance_training, component]
+  todo:
+    - type: noref
+      issue: "肌肉比例和骨密度对训练、蛋白与激素的系数缺少直接数值来源"
+      evidence: "抗阻训练量每 30 分钟每日使肌肉占比目标升高 0.035，蛋白每 1 g/kg 升高 0.02，均为经验取值"
+      next: "对照抗阻训练干预与蛋白补充的汇总分析校准，骨密度部分对照负重运动干预的年变化率"
+
+variables:
+  protein_g_per_kg:
+    description: 每日吸收蛋白质相对于体重的克数。
+    value: 1.4
+    unit: g/kg
+    type: state
+    bounds: [0.0, 6.0]
+    reference: "Morton RW et al. (2018) Br J Sports Med 52:376-384"
+    locator: "TODO:LOCATE"
+
+  anabolic_score:
+    description: 合成代谢评分，正值表示有利于肌肉合成，由抗阻训练、蛋白质、睾酮、胰岛素样生长因子和皮质醇综合。
+    value: 0.0
+    unit: score
+    type: state
+    bounds: [-2.0, 2.0]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  lean_partition_multiplier:
+    description: 传给体成分系统的瘦体重分配比乘数，能量盈余时随评分升高，能量赤字时随评分升高而降低，酮症进一步降低赤字期的瘦体重损失。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.1, 3.0]
+    reference: "Cahill GF (1970) N Engl J Med 282:668-675"
+    locator: "TODO:LOCATE"
+
+  muscle_fraction:
+    description: 肌肉占瘦体重的比例，训练和蛋白使其上升，久坐、炎症、衰老和能量不足使其下降。
+    value: 0.50
+    unit: fraction
+    type: state
+    bounds: [0.30, 0.56]
+    reference: "Janssen I et al. (2000) J Appl Physiol 89:81-88，成年男性骨骼肌约占体重的 38 percent"
+
+  muscle_mass:
+    description: 肌肉量，等于瘦体重乘肌肉占比。
+    value: 28.75
+    unit: kg
+    type: state
+    bounds: [8.0, 70.0]
+    reference: "由 lean_mass 与 muscle_fraction 推出"
+
+  muscle_strength:
+    description: 肌力相对值，随肌肉量的 0.67 次方和神经适应变化，疲劳使其降低。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.2, 2.5]
+    reference: "Jaric S (2002) Sports Med 32:615-631，肌力随身体尺寸的异速生长标度"
+
+  bone_density:
+    description: 骨密度，随负重和抗阻训练升高，随皮质醇、能量不足、吸烟酒精和年龄下降，时间常数约 300 天。
+    value: 1.20
+    unit: g/cm2
+    type: state
+    bounds: [0.6, 1.5]
+    reference: "TODO:SOURCE"
+
+  vitamin_d:
+    description: 血清 25 羟维生素 D，随饮食质量上升，随肥胖稀释下降。
+    value: 30.0
+    unit: ng/mL
+    type: state
+    bounds: [5.0, 80.0]
+    reference: "Holick MF et al. (2011) J Clin Endocrinol Metab 96:1911-1930，血清 25 羟维生素 D 充足的下限为 30 ng/mL"
+
+equations:
+  protein_and_anabolic_drive:
+    description: 蛋白摄入按体重折算，合成代谢评分和分配比乘数据此更新。
+    priority: 33
+    reference: "Cahill GF (1970) N Engl J Med 282:668-675"
+    dynamics:
+      protein_g_per_kg: "absorbed_protein_g / body_weight"
+      anabolic_score: "max(-2.0, min(2.0, 0.9 * (min(1.5, resistance_min / 30.0) - 0.167) + 0.35 * (min(1.8, protein_g_per_kg) - 1.4) + 0.5 * (testosterone - 1.0) + 0.3 * (igf1 - 1.0) - 0.5 * (cortisol - 1.0)))"
+      lean_partition_multiplier: "max(0.1, min(3.0, (1.0 + anabolic_score * (2.0 / (1.0 + exp(-energy_balance / 100.0)) - 1.0)) * (1.0 - max(0.0, 1.0 - 2.0 / (1.0 + exp(-energy_balance / 100.0))) * (1.0 - max(0.3, 1.0 - 0.12 * min(3.5, ketone_bodies - 0.1))))))"
+
+  muscle_dynamics:
+    description: 肌肉占比向目标松弛，时间常数 70 天，肌肉量和肌力随之更新。
+    priority: 32
+    step_unit: day
+    reference: "Morton RW et al. (2018) Br J Sports Med 52:376-384，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      muscle_fraction: "muscle_fraction + (max(0.30, min(0.56, 0.50 + 0.035 * (min(1.5, resistance_min / 30.0) - 0.167) + 0.010 * (min(1.6, protein_g_per_kg) - 1.4) + 0.03 * (testosterone - 1.0) + 0.03 * (igf1 - 1.0) - 0.03 * (cortisol - 1.0) - 0.004 * log(max(0.1, crp)) - 0.0007 * (age_years - 35.0) - 0.015 * (max(0.0, 1.0 - (aerobic_min + resistance_min) / 30.0) - 0.167) - 0.03 * max(0.0, -energy_balance_ma - 500.0) / 1500.0)) - muscle_fraction) * (1.0 - exp(-step / 70.0))"
+      muscle_mass: "lean_mass * muscle_fraction"
+      muscle_strength: "muscle_strength + (max(0.2, min(2.5, (muscle_mass / musc_ref) ** 0.67 * (1.0 + 0.25 * (min(1.5, resistance_min / 30.0) - 0.167)) * (1.0 - 0.0045 * max(0.0, age_years - 35.0)) * (1.0 - 0.3 * (fatigue_index - 0.15)))) - muscle_strength) * (1.0 - exp(-step / 25.0))"
+
+  bone_and_vitamin_d:
+    description: 骨密度向由负重、抗阻训练、维生素 D、皮质醇、睾酮、能量不足、吸烟酒精和年龄决定的目标松弛，时间常数 300 天，维生素 D 向由饮食质量和肥胖决定的目标松弛，时间常数 30 天。
+    priority: 31
+    step_unit: day
+    reference: "Weaver CM et al. (2016) Osteoporos Int 27:1281-1386；Holick MF et al. (2011) J Clin Endocrinol Metab 96:1911-1930，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      vitamin_d: "vitamin_d + (max(5.0, min(80.0, 30.0 + 8.0 * (diet_quality_eff - 0.6) - 0.5 * (bmi - 24.9))) - vitamin_d) * (1.0 - exp(-step / 30.0))"
+      bone_density: "bone_density + (max(0.6, min(1.5, 1.20 - 0.12 * sex_female - 0.10 * meno + 0.03 * (min(1.5, resistance_min / 30.0) - 0.167) + 0.02 * (min(1.0, aerobic_min / 60.0) - 0.33) + 0.0020 * (body_weight - wt_ref) + 0.05 * (vitamin_d - 30.0) / 30.0 - 0.05 * (cortisol - 1.0) + 0.08 * (testosterone - 1.0) - 0.06 * max(0.0, -energy_balance_ma - 300.0) / 1500.0 - 0.0008 * min(30.0, smoking_cigs) - 0.0008 * max(0.0, alcohol_g - 30.0) - 0.0030 * (age_years - 35.0))) - bone_density) * (1.0 - exp(-step / 300.0))"

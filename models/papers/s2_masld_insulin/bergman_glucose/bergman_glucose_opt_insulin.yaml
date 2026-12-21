@@ -1,0 +1,126 @@
+metadata:
+  name: bergman_glucose_opt_insulin
+  lm_format_version: "1.0"
+  description:
+    problem: "单目标视角优化：仅最大化26周末insulin_sensitivity，不权衡HbA1c，代表如果只看胰岛素敏感性改善这一项指标，单目标最优会推到什么程度。本文件需要与仅最小化hba1c的 bergman_glucose_opt_hba1c.yaml、联合优化hba1c、insulin_sensitivity、lm_score三个目标的 bergman_glucose_opt_joint.yaml 并列对比，才能体现联合优化揭示的权衡区间。完整物理机制与对比仿真见 imports 的 bergman_glucose_sim。"
+    method: "机制与 bergman_glucose_sim.yaml 相同，完整机制列表见该文件 description.method；本文件只将优化目标收窄为仅最大化 insulin_sensitivity，不权衡 HbA1c。"
+
+imports:
+  - ./bergman_glucose_sim
+
+references:
+  - "见 ./bergman_glucose_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-07-01"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: insulin_sensitivity
+      metric: final
+      direction: maximize
+      description: "单目标：仅最大化26周末胰岛素敏感性，不权衡HbA1c"
+
+  constraints:
+    - variable: fasting_glucose
+      condition: "<= 7.0"
+      description: "不进展为T2DM诊断阈值"
+    - variable: post_meal_peak
+      condition: "<= 10.0"
+      description: "餐后血糖安全上限（mmol/L）"
+
+  startpoint:
+    regimens:
+      # 与 bergman_glucose_opt_hba1c.yaml / bergman_glucose_opt_joint.yaml 完全相同的
+      # 决策变量结构，只换目标函数，这样三个场景的搜索空间一致，结果才可比。
+      - variable: carb_intake_per_meal
+        time_start: "00:00"
+        time_end: "24:00"
+        delivery: level
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "每餐碳水摄入量"
+        optimize:
+          value: [30.0, 80.0]
+
+      # T1+T2: 运动量
+      # 2026-09 修复：原 time_start 搜索维度对应"运动时机（空腹 vs 餐后）"决策轴，
+      # citation review 确认支撑引用 Erickson 2019 查无此文，且三条动力学方程均未
+      # 读取运动发生时刻，数值探测确认改变 time_start 对终值只有浮点噪声级影响；
+      # 已固定 time_start，只保留运动量为决策变量，详见 bergman_glucose_sim.yaml
+      # metadata.todo。
+      - variable: exercise_met_min
+        time_start: "14:00"
+        days: [Mon, Wed, Fri]
+        label: "运动量（T2）"
+        optimize:
+          value: [100.0, 250.0]
+
+      - variable: exercise_met_min
+        time_start: "07:00"
+        time_end: "07:00"
+        label: "运动频率模式（T3）"
+        optimize:
+          value: [120.0, 220.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat]
+          days_n: [3, 5]
+
+      # 2026-07-10 修复：原条目缺 date_range，导致该值全程181天持续生效，与下方 T4
+      # （从搜索到的切换日起额外叠加同一变量的目标值）相加，经验证会产生
+      # fasting_window_hours 之和超过24小时/天的物理不可能值（同 ibs_diet_opt_*.yaml
+      # 的 T1/T4 叠加 bug 同一模式）。终止日 2026-01-14 取自本文件 T4 条目
+      # optimize.date_range 搜索窗起点 "2026-01-15"（前一天结束，不重叠）。
+      - variable: fasting_window_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        delivery: level
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        date_range: ["2026-01-01", "2026-01-14"]
+        label: "间歇性禁食窗口时长"
+        optimize:
+          value: [10.0, 18.0]
+
+      - variable: fasting_window_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        delivery: level
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "间歇性禁食方案起始时机（T4）"
+        optimize:
+          value: [14.0, 17.0]
+          date_range: [["2026-01-15", "2026-03-01"], ["2026-07-01", "2026-07-01"]]
+
+  mc:
+    runs: 5
+    seed: 19
+
+  algorithm:
+    population_size: 80
+    n_generations: 150
+    seed: 19
+
+  results:
+    status: "2026-09-06 三处修复后重新验证：hba1c_dynamics 代数错误、carb/fasting_window
+      regimen 编码、T2 运动时机移除，详见 bergman_glucose_sim.yaml metadata.todo。修复后
+      insulin_sensitivity 报告值 1.3344 已超出方程描述里\"渐近趋向约1.2\"的说法，说明该描述
+      只是近似定性表述，非精确解析上界，具体因为饱和因子仅对若干正向增量项生效、两项衰减
+      项不受该因子约束，尚未进一步推导精确解析上界，已记入 bergman_glucose_sim.yaml
+      metadata.todo。因本环境单次仿真评估耗时约3-4秒，pop=80/gen=150 全预算需十余小时，
+      本次改用 pop=30/gen=20 缩减预算快速验证；旧版基于代数错误公式与未移除T2维度的记录
+      与本次不可比，历史排查过程见 history/2026-08-05_bergman_glucose_opt_insulin.yaml。"
+    generated_at: "2026-09-06"
+    method: nsga2
+    n_solutions: 1
+    algorithm_note: "pop=30/gen=20 缩减预算，非本文件 algorithm 字段记录的官方 pop=80/gen=150"
+    pareto_front:
+      - {x: [31.551101880418503, 188.67504787216183, 174.170304597704, 32.56274756714973, 12.978314452155637, 15.989768669413083, 27.999805104188596], f: [1.334397723348434]}
+    recommended:
+      x: [31.551101880418503, 188.67504787216183, 174.170304597704, 32.56274756714973, 12.978314452155637, 15.989768669413083, 27.999805104188596]
+      f: [1.334397723348434]
+      note: "碳水31.55g/餐；运动T2=188.68 MET-min@14:00（Mon/Wed/Fri）；运动T3=174.17
+        MET-min@07:00，具体星期组合与T4切换日为引擎内部编码值（32.56/28.00），精确解码
+        待官方全预算重跑时一并处理，暂未写入 bergman_glucose_sim.yaml 的 insulin_optimized
+        plan，该 plan 仍是旧修复前数据，见该文件 metadata.todo。"

@@ -1,0 +1,215 @@
+metadata:
+  name: aging_health_summary
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      比较不同饮食与运动方案的长期后果，需要一个把各系统状态汇总成年龄、生物学老化偏差和综合健康评分的顶层视角，而不是逐个系统对比几十个指标。
+    method: |
+      - 年龄按日历时间推进，是各系统年龄项的共同来源。
+      - 生物学老化偏差按年每年累积，速率由炎症、体质指数、吸烟、糖化血红蛋白、血压、稳态负荷和体能的偏离项决定，体能高于参考时可为负。
+      - 综合健康评分从满分 100 出发，按体质指数、血糖、血压、血脂、炎症、体能、肝脂肪、情绪和疲劳各自超出健康范围的部分扣分，仅用于方案间比较。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下综合健康评分接近 100，生物学老化偏差接近 0。
+    limitations: |
+      - 综合评分的权重是经验取值，不是流行病学导出的死亡风险。死亡风险另由死亡风险层给出。
+      - 生物学老化偏差是各风险因子线性叠加的指标，不等同于表观遗传时钟。
+      - 死亡风险层的风险比各项取自队列荟萃，包含睡眠、体能、吸烟记忆、体质指数、收缩压、糖化血红蛋白、酒精、CRP、肾功能和体力活动饱和项。基础风险、年龄斜率、吸烟系数与吸烟记忆时间常数按 Jha 2013 的从不吸烟者与吸烟者存活比例及戒烟获益标定，体力活动项与体能项按 Moore 2012 低剂量与高剂量两个端点联合取定，这些点不构成独立检验。
+      - 队列风险比本身含有经血压与血糖介导的部分，层内同时使用介导量与直接项，已把直接项取小并令肥胖直接项为 0，体质指数 37 左右的风险比仍偏高约 25 percent。久坐肥胖人设在确定性模拟里同时进入血压、糖耐量、滤过率与体能下降四条通路，与不运动联合时期望寿命差约 17 年，Moore 2012 为 7.2 年。
+      - 存活概率只由生活方式与代谢状态推出，不含遗传、既往疾病与社会因素，癌症没有单独建模，不是个体预测。年风险率的年龄斜率与女性乘数 0.67 取群体生命表量级。
+      - 性别层给出参考脂肪、内脏脂肪、最大摄氧量、体重、肌肉、血红蛋白、滤过率的男性与女性参考值，绝经进程由 meno 与 meno_late 按 48 至 54 岁与 52 至 72 岁的线性进程表示，没有儿童与妊娠。
+  ratings:
+    importance: 0.5 - 提供方案间比较用的汇总指标
+    variable: 0.25 - 权重为经验取值
+    equation: 0.0 - 汇总指标为自建
+    simulation: 0.5 - 已在全身场景内跑通
+    optimization: 0.25 - 汇总评分可作为多目标优化的一个目标，但权重未经验证
+    confidence: 0.25 - 只用于相对比较
+  tags: [physiology, human_body, aging, health_score, biological_age, summary, component]
+  todo:
+    - type: quality
+      issue: "综合健康评分与生物学老化偏差的权重为经验取值"
+      evidence: "各项扣分系数按经验设定，未与死亡率或衰弱指数拟合"
+      next: "用队列生存分析或衰弱指数拟合各项权重"
+
+variables:
+  age_years:
+    description: 年龄，随日历时间推进。
+    value: 35.0
+    unit: year
+    type: state
+    bounds: [18.0, 100.0]
+    reference: "日历时间"
+
+  biological_age_delta:
+    description: 生物学年龄相对日历年龄的偏差，炎症、肥胖、吸烟、高血糖、高血压和稳态负荷使其累积上升，高体能使其下降。
+    value: 0.0
+    unit: year
+    type: state
+    bounds: [-30.0, 60.0]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  health_score:
+    description: 综合健康评分，从 100 起按各系统指标超出健康范围的部分扣分，仅用于方案间比较。
+    value: 100.0
+    unit: score
+    type: state
+    bounds: [0.0, 100.0]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  fat_ref:
+    description: 参考脂肪量，男性 17 kg，女性 22 kg
+    value: 17.0
+    unit: kg
+    type: state
+    bounds: [5.0, 60.0]
+    reference: "本模型构造的辅助量"
+
+  visc_ref:
+    description: 参考内脏脂肪，男性 1.9 kg，女性 1.2 kg
+    value: 1.9
+    unit: kg
+    type: state
+    bounds: [0.3, 6.0]
+    reference: "本模型构造的辅助量"
+
+  vo2_ref:
+    description: 参考相对最大摄氧量，男性 39.3，女性 35.5
+    value: 39.3
+    unit: mL/kg/min
+    type: state
+    bounds: [15.0, 60.0]
+    reference: "本模型构造的辅助量"
+
+  wt_ref:
+    description: 参考体重，男性 76.3 kg，女性 64 kg
+    value: 76.3
+    unit: kg
+    type: state
+    bounds: [30.0, 150.0]
+    reference: "本模型构造的辅助量"
+
+  musc_ref:
+    description: 参考肌肉量，男性 28.75 kg，女性 20.5 kg
+    value: 28.75
+    unit: kg
+    type: state
+    bounds: [8.0, 50.0]
+    reference: "本模型构造的辅助量"
+
+  hb_ref:
+    description: 参考血红蛋白，男性 14.8，女性 13.5
+    value: 14.8
+    unit: g/dL
+    type: state
+    bounds: [8.0, 18.0]
+    reference: "本模型构造的辅助量"
+
+  gfr_ref:
+    description: 参考肾小球滤过率，男性 105，女性 98
+    value: 105.0
+    unit: mL/min/1.73m2
+    type: state
+    bounds: [40.0, 140.0]
+    reference: "本模型构造的辅助量"
+
+  meno:
+    description: 绝经进程，女性 48 到 54 岁由 0 线性升到 1，男性恒为 0。
+    value: 0.0
+    unit: fraction
+    type: state
+    bounds: [0.0, 1.0]
+    reference: "本模型构造的辅助量"
+
+  meno_late:
+    description: 绝经后心血管风险追赶进程，女性 52 到 72 岁由 0 线性升到 1，男性恒为 0。
+    value: 0.0
+    unit: fraction
+    type: state
+    bounds: [0.0, 1.0]
+    reference: "本模型构造的辅助量"
+
+  smoke_hist:
+    description: 吸烟暴露记忆，以每天支数计，随时间向当前吸烟量松弛，戒烟后的死亡风险下降由它的衰减表达。
+    value: 0.0
+    unit: cigarettes
+    type: state
+    bounds: [0.0, 60.0]
+    reference: "本模型构造的辅助量"
+
+  mortality_lnhr:
+    description: 全因死亡的对数风险比，相对参考个体，由睡眠、体能、体质指数、吸烟、血压、糖化血红蛋白、酒精、CRP、肾功能共同决定。
+    value: 0.0
+    unit: log
+    type: state
+    bounds: [-3.0, 5.0]
+    reference: "本模型构造的辅助量"
+
+  annual_hazard:
+    description: 年死亡风险率，基础风险按年龄指数上升再乘风险比。
+    value: 0.0017
+    unit: 1/year
+    type: state
+    bounds: [0.0, 5.0]
+    reference: "本模型构造的辅助量"
+
+  survival_prob:
+    description: 从起点存活到当前的概率。
+    value: 1.0
+    unit: probability
+    type: state
+    bounds: [0.0, 1.0]
+    reference: "本模型构造的辅助量"
+
+  disease_hazard:
+    description: 传染病与营养缺乏病增加的年死亡风险率，默认 0。
+    value: 0.0
+    unit: 1/year
+    type: state
+    bounds: [0, 50]
+    reference: "本模型自定义的钩子状态，默认 0，导入传染病与营养缺乏病组件后由其逐日更新"
+
+equations:
+  mortality_layer:
+    description: 全因死亡风险层。年死亡风险率等于按年龄指数上升的基础风险乘生活方式与代谢状态给出的风险比，存活概率按风险率连乘。风险比各项取自队列荟萃分析的量级，基础风险按美国男性生命表标定，女性乘 0.67。
+    step_unit: day
+    priority: 80
+    dynamics:
+      smoke_hist: "smoke_hist + (smoking_cigs - smoke_hist) * (1.0 - exp(-step / 3000.0))"
+      mortality_lnhr: "0.3500 * log(1.0 + 0.06 * max(0.0, 7.0 - sleep_hours)) + 1.0000 * log(1.0 + 0.13 * max(0.0, sleep_hours - 7.0)) - 0.0 - 0.0400 * max(-4.0, min(0.50, (vo2max_rel - vo2_ref) / 3.5)) + 0.0200 * max(0.0, bmi - 25.0) + 0.07 * max(0.0, 20.0 - bmi) + 0.8000 * min(1.0, smoke_hist / 10.0) + 0.0060 * max(0.0, systolic_bp - 115.0) + 0.1800 * max(0.0, min(9.0, hba1c) - 5.7) + 0.0060 * max(0.0, alcohol_g - 25.0) + 0.0600 * log(max(0.1, crp)) + 0.0100 * max(0.0, 90.0 - gfr_effective) - 0.3500 * ((1.0 - exp(-(aerobic_min * 5.0 + resistance_min * 3.0) * 7.0 / 60.0 / 2.00)) - (1.0 - exp(-13.42 / 2.00))) - 0.4000 * sex_female - 0.0299"
+      annual_hazard: "0.001150 * exp(0.06750 * (age_years - 35.0) + mortality_lnhr) + disease_hazard"
+      survival_prob: "survival_prob * exp(-annual_hazard * step / 365.25)"
+  sex_reference:
+    description: 参考个体的性别相关参考值，由 sex_female 与年龄决定，供各系统读取。
+    step_unit: day
+    priority: 5
+    dynamics:
+      fat_ref: "17.0 + 5.0 * sex_female"
+      visc_ref: "1.9 - 0.7 * sex_female"
+      vo2_ref: "39.3 - 3.8 * sex_female"
+      wt_ref: "76.3 - 12.3 * sex_female"
+      musc_ref: "28.75 - 8.25 * sex_female"
+      hb_ref: "14.8 - 1.3 * sex_female"
+      gfr_ref: "105.0 - 7.0 * sex_female"
+      meno: "sex_female * min(1.0, max(0.0, (age_years - 48.0) / 6.0))"
+      meno_late: "sex_female * min(1.0, max(0.0, (age_years - 52.0) / 20.0))"
+  aging_clock:
+    description: 年龄按日历时间推进，生物学老化偏差按各风险因子决定的速率累积，速率以年每年计。
+    priority: 10
+    step_unit: day
+    reference: "年龄按日历时间推进为定义，生物学老化偏差的累积速率为本模型设定的经验取值"
+    dynamics:
+      age_years: "age_years + step / 365.25"
+      biological_age_delta: "biological_age_delta + (0.20 * log(max(0.1, crp)) + 0.05 * (bmi - 24.9) + 0.9 * min(1.0, smoking_cigs / 20.0) + 0.15 * max(0.0, hba1c - 5.4) + 0.01 * (systolic_bp - 120.0) + 0.5 * (allostatic_load - 0.1) - 0.03 * (vo2max_rel - vo2_ref)) * step / 365.25"
+
+  health_score_summary:
+    description: 综合健康评分从 100 出发，按各系统指标超出健康范围的部分扣分。
+    priority: 9
+    reference: "本模型自定义的综合评分，无对应实测量"
+    dynamics:
+      health_score: "max(0.0, 100.0 - 2.0 * max(0.0, abs(bmi - 22.0) - 3.0) - 5.0 * max(0.0, 18.5 - bmi) - 6.0 * max(0.0, hba1c - 5.6) - 0.4 * max(0.0, systolic_bp - 120.0) - 0.08 * max(0.0, ldl_c - 100.0) - 3.0 * max(0.0, log(max(0.1, crp))) - 0.5 * max(0.0, 40.0 - vo2max_rel) - 1.0 * max(0.0, liver_fat - 5.5) - 1.0 * max(0.0, depressive_symptoms - 5.0) - 10.0 * max(0.0, fatigue_index - 0.25))"

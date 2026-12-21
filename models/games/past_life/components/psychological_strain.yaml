@@ -1,0 +1,25 @@
+metadata:
+  name: past_life_psychological_strain
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: Psychological strain follows household loss and daily hardship in the Past Life simulation.
+    method: Strain approaches the current demand gradually and eases when the demand is removed.
+    limitations: The state is a gameplay index, not a psychiatric scale; the relaxation rate is an assumption.
+  ratings:
+    importance: 0.5 - grief and hardship change the body's strain burden
+    variable: 0.25 - uses the game's 0 to 1 demand input
+    equation: 0.25 - bounded first-order response
+    simulation: 0.5 - checked on quiet and sustained demand plans
+    optimization: 0.0 - no decision target
+    confidence: 0.25 - not calibrated against measurements
+variables:
+  strain_rate: {type: parameter, value: 0.5, unit: 1/year}
+  psychological_strain: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Psychological strain burden read by the game.}
+equations:
+  strain_balance:
+    description: Strain follows loss and daily demand, then eases gradually when demands recede.
+    priority: 40
+    step_unit: year
+    dynamics:
+      psychological_strain: psychological_strain + min(1.0, strain_rate * step) * (psychological_demand - psychological_strain)

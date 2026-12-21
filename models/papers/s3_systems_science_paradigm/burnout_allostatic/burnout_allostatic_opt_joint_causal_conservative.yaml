@@ -1,0 +1,53 @@
+metadata:
+  name: burnout_allostatic_opt_joint_causal_conservative
+  lm_format_version: "1.0"
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: >
+      本文件是论文 §5.5 所做的因果可信度敏感性分析：决策变量、约束和算法预算与 burnout_allostatic_opt_joint.yaml 完全相同，仅将证据链上因果可信度较低的两个参数按保守方向重新赋值，用于检验联合优化得到的最优方案，尤其集中休假的时长安排，在朴素关联版与因果保守版之间是否发生实质性偏移。
+    method: >
+      机制与 burnout_allostatic_sim.yaml 相同，完整机制列表见该文件 description.method；本文件在 burnout_allostatic_opt_joint.yaml 联合优化问题基础上，把两个证据链较弱的系数按保守方向重新赋值：cvd_accumulation_rate 按 Kivimäki et al. (2012) 报告的 95% 置信区间下界相对点估计收缩，cognitive_load_dynamics 中恢复行为对认知负荷的缓解系数按 50% 示意性收缩系数下调。其余结构、决策变量与约束不变，用于比较两个版本的最优解是否稳健。
+    result: |
+      待运行：回填 S3 论文 c_paper_s3_cn.md 表7的"因果保守版"一行。
+    limitations: >
+      cvd_accumulation_rate 的收缩比例有明确统计依据，即 Kivimäki 2012 报告的95% CI；恢复行为缓解系数的50%收缩是说明性敏感性边界，不是从文献换算出的精确因果修正量，两者的可信度不应被混同看待。
+
+imports:
+  - ./burnout_allostatic_opt_joint
+
+references:
+  - "见 ./burnout_allostatic_opt_joint.yaml"
+  - citation: "Kivimäki M et al. (2012) Lancet 380(9852):1491-1497"
+    description: "报告 HR=1.23，95% CI 1.10-1.37；本文件 cvd_accumulation_rate 按该区间下界相对点估计收缩重新标定。"
+  - citation: "de Bloom J et al. (2009) J Occup Health 51(1):13-25"
+    description: "本文件用于说明 cognitive_load_dynamics 缓解系数 50% 收缩为示意性敏感性边界，该元分析缺乏对照组，无法给出可换算的置信区间。"
+
+variables:
+  cvd_accumulation_rate:
+    description: >
+      [因果保守版] 按 Kivimäki et al. (2012) 报告的 95% CI 下界（HR 1.10，相对点估计
+      HR 1.23）成比例收缩：(1.10-1)/(1.23-1)≈0.43，0.007×0.43≈0.003。
+    value: 0.003
+    unit: 1/day
+    type: parameter
+    reference: "Kivimäki M et al. (2012), 95% CI 下界"
+
+equations:
+  cognitive_load_dynamics:
+    description: >
+      [因果保守版] 恢复行为（break_recovery_effect）对认知负荷的缓解系数从 0.05 下调至
+      0.025（50% 示意性收缩），因 de Bloom et al. (2009) 元分析本身缺乏对照组、无法给出
+      可换算的置信区间，此处收缩幅度是敏感性边界而非精确因果修正量。方程结构与原始
+      cognitive_load_dynamics 完全一致，仅该系数不同。
+    step_unit: day
+    condition: true
+    priority: 6
+    dynamics:
+      cognitive_load: >
+        cognitive_load
+        + stress_sensitivity * work_pressure * 0.18 * step
+        - cognitive_recovery_rate * (sleep_hours / 8.0) * cognitive_load * step
+        - 0.025 * (break_recovery_effect / 30) * cognitive_load * step
+    reference: "Maslach C et al. (2001); Sonnentag & Fritz (2007); de Bloom et al. (2009) 保守化"

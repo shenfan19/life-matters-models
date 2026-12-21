@@ -1,0 +1,724 @@
+metadata:
+  name: danseong_1695
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: 'Danseong county, Gyeongsang province, Joseon: the Eulbyeong famine of 1695 to 1699 and the two decades after it. The household registers of Danseong survive for many census years and record each person''s status, so the strata are those of the registers: yangban, commoners, and slaves living apart from or within the owner''s household. Commoner men of 16 to 60 were on the military rolls and paid cloth in place of service. Inputs are deltas from an ordinary year in units of a person''s yearly need, scaled by the exposure of each stratum. The game era data/eras/danseong_1695.yaml tells the same years. Shares are of registered people, not of households, because resident slaves were registered inside the owner''s household.'
+    result: 'A point of the surroundings: what the people of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it. The strands record the world of the years by strand and enter no equation.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The registers served taxation and military rolls, so they undercount children, women and people who avoided registration, and the counts of households track the work of registration as well as the population. The numbers are marked as sources, estimates or assumptions; they do not represent the position of any state, people or faith, and corrections are welcome.
+    place: Danseong county, Gyeongsang province, Joseon
+    strata:
+    - yangban
+    - commoner
+    - nobi_out
+    - nobi_in
+    strata_source:
+      evidence_level: estimate
+      reference: 'Peterson and Phillips 2004, Cross-Status Marriage Patterns in Late 17th Century Korea: Statistical Analysis of the Tansong Household Registers for 1678, MPRA Paper 23554: the 1678 register lists 4,149 men and 4,147 women by status; yangban owned most slaves; non-resident slaves lived apart and paid their owners a share of their harvest. Shares are of registered men in 1678. Food, wealth, work and exposure are game assumptions.'
+  ratings:
+    variable: 0.25 - The famine years and the status shares are recorded; the sizes of the shock are assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - joseon
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 1690
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1720
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1695
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1699
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: Rice and dry-field villages in the hills of southern Gyeongsang; a game assumption.
+  marriage_age_female:
+    type: parameter
+    value: 17.5
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: estimate
+    reference: 'Kim Kuen-tae 2005, Eighteenth-century Korean marriage customs: the Tansong census registers, Continuity and Change 20(2): 193-209: mean age of women at first marriage 17.5, most between 15 and 20, from the registers of 1678 to 1789. Abstract only. to_check'
+  marriage_age_male:
+    type: parameter
+    value: 18
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: estimate
+    reference: 'Kim Kuen-tae 2005, same article: husbands on average around 18 at marriage. Abstract only. Peterson and Phillips 2004 find instead that half of registered men are married by 25, commoners and slaves, and by 30, yangban, which the reading of the registers must settle. to_check'
+  share_yangban:
+    type: parameter
+    value: 0.13
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of registered people in this stratum: yangban households, with the small middle group of local clerks and sons of secondary wives'
+    evidence_level: estimate
+    reference: 'Peterson and Phillips 2004, Cross-Status Marriage Patterns in Late 17th Century Korea: Statistical Analysis of the Tansong Household Registers for 1678, MPRA Paper 23554, Table 4: of 4,149 registered men in 1678, yangban 8.3% and the middle group 3.8%; shares here leave out the 4.6% of other men and round. The window starts twelve years later.'
+  food_yangban:
+    type: parameter
+    value: 1.3
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: yangban households, with the small middle group of local clerks and sons of secondary wives'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  wealth_yangban:
+    type: parameter
+    value: 0.6
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: yangban households, with the small middle group of local clerks and sons of secondary wives'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  activity_yangban:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: yangban households, with the small middle group of local clerks and sons of secondary wives'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  exposure_yangban:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: yangban households, with the small middle group of local clerks and sons of secondary wives'
+    evidence_level: assumption
+    reference: 'Assumption: yangban held most land and slaves; non-resident slaves paid dues and fed themselves; resident slaves ate from the owner''s stores while these lasted.'
+  share_commoner:
+    type: parameter
+    value: 0.34
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of registered people in this stratum: commoner households (yangin), farmers, craftsmen, soldiers and men on other duties'
+    evidence_level: estimate
+    reference: 'Peterson and Phillips 2004, Cross-Status Marriage Patterns in Late 17th Century Korea: Statistical Analysis of the Tansong Household Registers for 1678, MPRA Paper 23554, Table 4: commoners 31.6% of registered men in 1678; rounded after leaving out other men.'
+  food_commoner:
+    type: parameter
+    value: 1.05
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: commoner households (yangin), farmers, craftsmen, soldiers and men on other duties'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  wealth_commoner:
+    type: parameter
+    value: 0.2
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: commoner households (yangin), farmers, craftsmen, soldiers and men on other duties'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  activity_commoner:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: commoner households (yangin), farmers, craftsmen, soldiers and men on other duties'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  exposure_commoner:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: commoner households (yangin), farmers, craftsmen, soldiers and men on other duties'
+    evidence_level: assumption
+    reference: 'Assumption: yangban held most land and slaves; non-resident slaves paid dues and fed themselves; resident slaves ate from the owner''s stores while these lasted.'
+  share_nobi_out:
+    type: parameter
+    value: 0.38
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of registered people in this stratum: slaves (nobi) living in their own households apart from the owner, paying the owner a due'
+    evidence_level: estimate
+    reference: 'Peterson and Phillips 2004, Cross-Status Marriage Patterns in Late 17th Century Korea: Statistical Analysis of the Tansong Household Registers for 1678, MPRA Paper 23554, Table 4: slaves 51.7% of registered men in 1678, of them 36.9% non-resident; rounded after leaving out other men.'
+  food_nobi_out:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: slaves (nobi) living in their own households apart from the owner, paying the owner a due'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  wealth_nobi_out:
+    type: parameter
+    value: 0.08
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: slaves (nobi) living in their own households apart from the owner, paying the owner a due'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  activity_nobi_out:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: slaves (nobi) living in their own households apart from the owner, paying the owner a due'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  exposure_nobi_out:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: slaves (nobi) living in their own households apart from the owner, paying the owner a due'
+    evidence_level: assumption
+    reference: 'Assumption: yangban held most land and slaves; non-resident slaves paid dues and fed themselves; resident slaves ate from the owner''s stores while these lasted.'
+  share_nobi_in:
+    type: parameter
+    value: 0.15
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of registered people in this stratum: slaves (nobi) living in the owner''s household and fed by it'
+    evidence_level: estimate
+    reference: 'Peterson and Phillips 2004, Cross-Status Marriage Patterns in Late 17th Century Korea: Statistical Analysis of the Tansong Household Registers for 1678, MPRA Paper 23554, Table 4: resident slaves 14.8% of registered men in 1678; rounded after leaving out other men.'
+  food_nobi_in:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: slaves (nobi) living in the owner''s household and fed by it'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  wealth_nobi_in:
+    type: parameter
+    value: 0.03
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: slaves (nobi) living in the owner''s household and fed by it'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  activity_nobi_in:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: slaves (nobi) living in the owner''s household and fed by it'
+    evidence_level: assumption
+    reference: Food of an ordinary year by stratum is a game assumption; no ration or harvest series for Danseong was found.
+  exposure_nobi_in:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: slaves (nobi) living in the owner''s household and fed by it'
+    evidence_level: assumption
+    reference: 'Assumption: yangban held most land and slaves; non-resident slaves paid dues and fed themselves; resident slaves ate from the owner''s stores while these lasted.'
+  usable_food_yangban:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the yangban stratum has in the year, after the shock reaches the household
+  usable_food_commoner:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the commoner stratum has in the year, after the shock reaches the household
+  usable_food_nobi_out:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the nobi_out stratum has in the year, after the shock reaches the household
+  usable_food_nobi_in:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the nobi_in stratum has in the year, after the shock reaches the household
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1695
+        food_delta: -0.25
+        evidence_level: historical
+        reference: Kim Dong-jin et al. 2014 date the great Eulbyeong famine to 1695 and 1696 across the kingdom. No Danseong or Gyeongsang record of the 1695 harvest was found; the sizes and the cold are assumptions. to_check
+      - year: 1696
+        food_delta: -0.4
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: the famine of 1695 and 1696, with the greatest losses of people between 1696 and 1699. Sizes are assumptions. to_check'
+      - year: 1697
+        food_delta: -0.3
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, Appendix, citing the Royal Secretariat Diary: cattle plague in many places in the fourth month of 1697, in Gyeongsang around Yeongdeok and at Dongnae and Heunghae, so fewer oxen for ploughing. Sizes are assumptions.'
+      - year: 1698
+        food_delta: -0.2
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 24, eleventh month: after four years of bad harvests epidemics were spreading. Sizes are assumptions.'
+      - year: 1699
+        food_delta: -0.1
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: losses ran on into 1699. Sizes are assumptions.'
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1695
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: Kim Dong-jin et al. 2014 date the great Eulbyeong famine to 1695 and 1696 across the kingdom. No Danseong or Gyeongsang record of the 1695 harvest was found; the sizes and the cold are assumptions. to_check
+      - year: 1696
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: the famine of 1695 and 1696, with the greatest losses of people between 1696 and 1699. Sizes are assumptions. to_check'
+      - year: 1697
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, Appendix, citing the Royal Secretariat Diary: cattle plague in many places in the fourth month of 1697, in Gyeongsang around Yeongdeok and at Dongnae and Heunghae, so fewer oxen for ploughing. Sizes are assumptions.'
+      - year: 1698
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 24, eleventh month: after four years of bad harvests epidemics were spreading. Sizes are assumptions.'
+      - year: 1699
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: losses ran on into 1699. Sizes are assumptions.'
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1695
+        cold_level: 0.3
+        evidence_level: historical
+        reference: Kim Dong-jin et al. 2014 date the great Eulbyeong famine to 1695 and 1696 across the kingdom. No Danseong or Gyeongsang record of the 1695 harvest was found; the sizes and the cold are assumptions. to_check
+      - year: 1696
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: the famine of 1695 and 1696, with the greatest losses of people between 1696 and 1699. Sizes are assumptions. to_check'
+      - year: 1697
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, Appendix, citing the Royal Secretariat Diary: cattle plague in many places in the fourth month of 1697, in Gyeongsang around Yeongdeok and at Dongnae and Heunghae, so fewer oxen for ploughing. Sizes are assumptions.'
+      - year: 1698
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 24, eleventh month: after four years of bad harvests epidemics were spreading. Sizes are assumptions.'
+      - year: 1699
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: losses ran on into 1699. Sizes are assumptions.'
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1695
+        epidemic_level: 0.0
+        evidence_level: historical
+        reference: Kim Dong-jin et al. 2014 date the great Eulbyeong famine to 1695 and 1696 across the kingdom. No Danseong or Gyeongsang record of the 1695 harvest was found; the sizes and the cold are assumptions. to_check
+      - year: 1696
+        epidemic_level: 0.2
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: the famine of 1695 and 1696, with the greatest losses of people between 1696 and 1699. Sizes are assumptions. to_check'
+      - year: 1697
+        epidemic_level: 0.2
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, Appendix, citing the Royal Secretariat Diary: cattle plague in many places in the fourth month of 1697, in Gyeongsang around Yeongdeok and at Dongnae and Heunghae, so fewer oxen for ploughing. Sizes are assumptions.'
+      - year: 1698
+        epidemic_level: 0.5
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 24, eleventh month: after four years of bad harvests epidemics were spreading. Sizes are assumptions.'
+      - year: 1699
+        epidemic_level: 0.4
+        evidence_level: historical
+        reference: 'Kim Dong-jin et al. 2014: losses ran on into 1699. Sizes are assumptions.'
+  usable_food_yangban:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the yangban stratum
+    dynamics:
+      usable_food_yangban: max(0, food_yangban + food_delta * exposure_yangban)
+  usable_food_commoner:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the commoner stratum
+    dynamics:
+      usable_food_commoner: max(0, food_commoner + food_delta * exposure_commoner)
+  usable_food_nobi_out:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the nobi_out stratum
+    dynamics:
+      usable_food_nobi_out: max(0, food_nobi_out + food_delta * exposure_nobi_out)
+  usable_food_nobi_in:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the nobi_in stratum
+    dynamics:
+      usable_food_nobi_in: max(0, food_nobi_in + food_delta * exposure_nobi_in)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1690-01-01'
+  end_date: '1720-12-31'
+  output_variables:
+  - usable_food_yangban
+  - usable_food_commoner
+  - usable_food_nobi_out
+  - usable_food_nobi_in
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: 'Mark A. Peterson and Kerk L. Phillips 2004, Cross-Status Marriage Patterns in Late 17th Century Korea: Statistical Analysis of the Tansong Household Registers for 1678, MPRA Paper 23554'
+  contributes: Status shares of registered men in 1678, Tables 1 and 4; registered households of 1717 and 1720, Table 3; soldiers among registered men; cross-status marriages; ages at which half of men are married
+  side: modern_study
+  read: full
+- citation: 'Kim Kuen-tae 2005, Eighteenth-century Korean marriage customs: the Tansong census registers, Continuity and Change 20(2): 193-209'
+  contributes: Usual ages at first marriage
+  side: modern_study
+  read: summary
+- citation: 'Kim Dong-jin, Yoo Han-sang and Lee Hang 2014, Effects of the Periodical Spread of Rinderpest on Famine, Epidemic, and Tiger Disasters in the late 17th Century, Ui Sahak 23(1): 1-56'
+  contributes: Years of the famine and the epidemics, the cattle plague of 1697, the registered population before and after, the deaths reported in 1698
+  side: modern_study
+  read: full
+- citation: Annals of King Sukjong, book 32, year 24, eleventh and twelfth months; book 33, year 25, eleventh month; Royal Secretariat Diary, 1697
+  contributes: Bad harvests, epidemics, reported deaths and the census of 1699, through Kim Dong-jin et al. 2014
+  side: contemporary
+  read: summary
+- citation: Encyclopedia of Korean Culture, Academy of Korean Studies, entries Gunpo (military cloth) and Gyunyeokbeop, 2022, revised 2023 and 2025
+  contributes: The military rolls, the ages of service, the turn of duty, the cloth paid in place of service
+  side: modern_study
+  read: full
+- citation: Baek Seung-jong 2012, the lives of slaves seen through the Danseong registers, Seoul Shinmun series
+  contributes: Sale and flight of slaves, the runaway of 1719, military duties of non-resident slaves
+  side: modern_study
+  read: full
+- strand: economy
+  years:
+  - 1695
+  - 1696
+  fact: The great Eulbyeong famine across the kingdom. No record of the harvest in Danseong or Gyeongsang was found.
+  evidence_level: historical
+  reference: Kim Dong-jin, Yoo Han-sang and Lee Hang 2014, Ui Sahak 23(1) 1-56. to_check
+- strand: economy
+  years:
+  - 1697
+  - 1697
+  fact: Cattle plague in many places in the fourth month, in Gyeongsang around Yeongdeok and at Dongnae and Heunghae; fewer oxen for ploughing.
+  evidence_level: historical
+  reference: Kim Dong-jin et al. 2014, Appendix, citing the Royal Secretariat Diary.
+- strand: economy
+  years:
+  - 1698
+  - 1698
+  fact: The court records four years of bad harvests in a row.
+  evidence_level: historical
+  reference: Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 24, eleventh month. to_check
+- strand: polity
+  years:
+  - 1690
+  - 1720
+  fact: Households declared their members every third year, in the census years 1690, 1693, 1696 and so on; each person is entered with a status, and the registers served taxation and the military rolls.
+  evidence_level: historical
+  reference: 'Peterson and Phillips 2004, MPRA Paper 23554: the Danseong registers and how they were compiled.'
+- strand: polity
+  years:
+  - 1699
+  - 1699
+  fact: The census of 1699 counts 5,772,300 registered people in 1,293,083 households in the kingdom, against 7,188,574 people in 1,546,474 households at the earlier count. Registered counts, not deaths.
+  value: -0.197
+  unit: share of registered people
+  evidence_level: historical
+  reference: Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 25, eleventh month. The year of the earlier count is to_check
+- strand: polity
+  years:
+  - 1717
+  - 1717
+  fact: The Danseong register of this year survives and counts 2,278 households.
+  value: 2278
+  unit: household
+  evidence_level: historical
+  reference: Peterson and Phillips 2004, MPRA Paper 23554, Table 3. to_check
+- strand: polity
+  years:
+  - 1720
+  - 1720
+  fact: The Danseong register of this year survives and counts 2,514 households.
+  value: 2514
+  unit: household
+  evidence_level: historical
+  reference: Peterson and Phillips 2004, MPRA Paper 23554, Table 3. to_check
+- strand: military
+  id: system
+  years:
+  - 1690
+  - 1720
+  fact: Commoner men were on the military rolls as soldiers on duty or as support men (boin); each soldier on duty had two support men who paid cotton cloth toward his service. Most men on the rolls paid cloth in place of serving.
+  evidence_level: historical
+  reference: Encyclopedia of Korean Culture, Academy of Korean Studies, entry Gunpo (military cloth), 2022, revised 2025.
+- strand: military
+  id: soldier_share
+  years:
+  - 1678
+  - 1678
+  fact: Men registered as soldiers among the registered men of Danseong in 1678.
+  value: 0.089
+  unit: share of registered men
+  evidence_level: historical
+  reference: Peterson and Phillips 2004, MPRA Paper 23554, Table 4.
+- strand: military
+  id: service_age_start
+  years:
+  - 1690
+  - 1720
+  fact: Age from which a commoner man is entered on the military rolls.
+  value: 16
+  unit: year
+  evidence_level: historical
+  reference: 'Encyclopedia of Korean Culture, entry Gunpo: commoner men of 16 to 60 liable to military service paid cloth instead of serving.'
+- strand: military
+  id: service_age_end
+  years:
+  - 1690
+  - 1720
+  fact: Age at which a commoner man leaves the military rolls.
+  value: 60
+  unit: year
+  evidence_level: historical
+  reference: 'Encyclopedia of Korean Culture, entry Gunpo: commoner men of 16 to 60 liable to military service paid cloth instead of serving.'
+- strand: military
+  id: rotation_months
+  years:
+  - 1690
+  - 1720
+  fact: Length of one turn of duty for a soldier called up to serve in person. How often a turn came was not found.
+  value: 2
+  unit: month
+  evidence_level: historical
+  reference: Encyclopedia of Korean Culture, entry Gunpo. How often a turn came is to_check
+- strand: military
+  id: military_cloth
+  years:
+  - 1704
+  - 1720
+  fact: The payment in place of service to the garrisons is unified at two bolts of cotton cloth of 6 seung and 40 cheok. The reform of 1750 lowered it to one bolt.
+  value: 2
+  unit: bolt per year
+  evidence_level: historical
+  reference: Encyclopedia of Korean Culture, entries Gunpo and Gyunyeokbeop. That the two bolts are a yearly sum is to_check
+- strand: military
+  id: nobi_service
+  years:
+  - 1690
+  - 1720
+  fact: In the late seventeenth century non-resident slaves also bore military and labour duties, the same as commoners in the village of Muntae-ri.
+  evidence_level: historical
+  reference: Baek Seung-jong 2012, Seoul Shinmun series on the Danseong registers. Which corps is to_check
+- strand: health
+  years:
+  - 1696
+  - 1699
+  fact: The greatest losses of people of the famine years.
+  evidence_level: historical
+  reference: Kim Dong-jin et al. 2014. to_check
+- strand: health
+  years:
+  - 1698
+  - 1698
+  fact: Epidemics spreading after four bad harvests; by the end of the year the deaths reported to the court number 23,128.
+  value: 23128
+  unit: person
+  evidence_level: historical
+  reference: Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 24, eleventh and twelfth months. to_check
+- strand: daily
+  years:
+  - 1678
+  - 1678
+  fact: Of the identified marriages in the register, 336, about 17%, join a commoner and a slave.
+  value: 0.17
+  unit: share of marriages
+  evidence_level: historical
+  reference: Peterson and Phillips 2004, MPRA Paper 23554.
+- strand: daily
+  years:
+  - 1690
+  - 1720
+  fact: Slaves could be sold, exchanged and given away; flight grew more common through the eighteenth century, and an owner needed the county office to bring a runaway back.
+  evidence_level: historical
+  reference: Baek Seung-jong 2012, Seoul Shinmun series on the Danseong registers.
+- strand: local
+  year: 1697
+  fact: Cattle plague reaches the coast and the north of Gyeongsang; oxen die in Yeongdeok, Dongnae and Heunghae. No record for Danseong itself.
+  evidence_level: historical
+  reference: Kim Dong-jin et al. 2014, Appendix, citing the Royal Secretariat Diary.
+- strand: local
+  year: 1699
+  fact: The census year after the famine; the kingdom registers a fifth fewer people than at the earlier count.
+  evidence_level: historical
+  reference: Kim Dong-jin et al. 2014, citing Annals of King Sukjong, year 25, eleventh month. to_check
+- strand: local
+  year: 1704
+  fact: The cloth paid in place of military service is unified at two bolts.
+  evidence_level: historical
+  reference: Encyclopedia of Korean Culture, entry Gunpo. to_check
+- strand: local
+  year: 1717
+  fact: A census year whose Danseong register survives; each household declares its members and their status.
+  evidence_level: historical
+  reference: Peterson and Phillips 2004, MPRA Paper 23554, Table 3.
+- strand: local
+  year: 1719
+  fact: A slave of Danseong flees to Namwon and is not brought back.
+  evidence_level: historical
+  reference: Baek Seung-jong 2012, Seoul Shinmun series on the Danseong registers.

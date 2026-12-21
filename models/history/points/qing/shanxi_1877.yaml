@@ -1,0 +1,742 @@
+metadata:
+  name: shanxi_1877
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: 'Countryside of southern and central Shanxi, Qing: the drought of 1876 to 1878 and the famine of 1877 to 1879, known in Chinese as the Dingwu famine. Rain failed over three years, the autumn crop of 1877 was lost and winter wheat was not sown in many counties, grain sold at three to four times its usual price in early 1878, and famine fever followed. Inputs are deltas from an ordinary year in units of a person''s yearly need, net of the relief that reached the villages, scaled by the exposure of each household. Accounts of Qing officials, of the provincial gazetteer and of foreign relief workers are given side by side; the deaths they report differ and are kept as anchors for checking only. Migration out of the province is not modelled.'
+    result: 'A point of the surroundings: what the households of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The numbers are marked as historical record, estimate or assumption and represent the position of no state, people or faith; corrections are welcome.
+    place: countryside of southern and central Shanxi, Qing
+    strata:
+    - landed
+    - owner
+    - tenant
+    - landless
+    strata_source:
+      evidence_level: estimate
+      reference: 'Farm households of Shanxi in a survey of the Ministry of Agriculture and Commerce of the late 1910s: owners 1,078,697, tenants 238,698, owners who also rented 212,151, about 70, 16 and 14 percent; landlords and hired labourers are not counted there and their shares are assumptions. The 1870s shares are taken from these later counts. to_check'
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - qing
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 1870
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1885
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1875
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1879
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.35
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: dry loess uplands and river basins, villages of a few hundred people, water from wells
+  marriage_age_female:
+    type: parameter
+    value: 17
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: estimate
+    reference: 'Lee and Wang 1999, One Quarter of Humanity: women in late imperial China married early and almost universally; the Shanxi figure is an estimate. to_check'
+  marriage_age_male:
+    type: parameter
+    value: 21
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: estimate
+    reference: 'Lee and Wang 1999, One Quarter of Humanity: men married later than women and a share of poor men never married; the Shanxi figure is an estimate. to_check'
+  share_landed:
+    type: parameter
+    value: 0.05
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: landlord and wealthy households'
+    evidence_level: assumption
+    reference: not counted in the late 1910s survey; Shanxi land was held mostly in small plots
+  food_landed:
+    type: parameter
+    value: 1.35
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: landlord and wealthy households'
+    evidence_level: assumption
+    reference: rent in grain and stored grain
+  wealth_landed:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: landlord and wealthy households'
+    evidence_level: assumption
+    reference: land, stores and trade income
+  activity_landed:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: landlord and wealthy households'
+    evidence_level: assumption
+    reference: managing land and tenants, little field work
+  exposure_landed:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: landlord and wealthy households'
+    evidence_level: assumption
+    reference: stores and silver to buy grain at famine prices
+  share_owner:
+    type: parameter
+    value: 0.62
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: owner-cultivator households'
+    evidence_level: estimate
+    reference: about 70 percent of farm households in the late 1910s survey, reduced to make room for landlords and labourers. to_check
+  food_owner:
+    type: parameter
+    value: 1.1
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: owner-cultivator households'
+    evidence_level: estimate
+    reference: millet, wheat and sorghum from their own small plots
+  wealth_owner:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: owner-cultivator households'
+    evidence_level: estimate
+    reference: a few mu of land, a draught animal, tools
+  activity_owner:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: owner-cultivator households'
+    evidence_level: estimate
+    reference: dry farming of millet and wheat
+  exposure_owner:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: owner-cultivator households'
+    evidence_level: estimate
+    reference: small stores; in the famine families killed plough oxen, pawned tools and clothing and sold their fields, as described in Edgerton-Tarpley, Tears from Iron 2008. to_check
+  share_tenant:
+    type: parameter
+    value: 0.23
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: tenant and part-tenant households'
+    evidence_level: estimate
+    reference: tenants about 16 percent and owners who also rented about 14 percent of farm households in the late 1910s survey, part of the latter counted with owners. to_check
+  food_tenant:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: tenant and part-tenant households'
+    evidence_level: estimate
+    reference: harvest after rent
+  wealth_tenant:
+    type: parameter
+    value: 0.15
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: tenant and part-tenant households'
+    evidence_level: estimate
+    reference: tools, little or no land
+  activity_tenant:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: tenant and part-tenant households'
+    evidence_level: estimate
+    reference: field work on rented land
+  exposure_tenant:
+    type: parameter
+    value: 0.95
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: tenant and part-tenant households'
+    evidence_level: estimate
+    reference: almost no stores and no land to sell
+  share_landless:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: hired labourer and landless households'
+    evidence_level: assumption
+    reference: not counted in the late 1910s survey
+  food_landless:
+    type: parameter
+    value: 0.9
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: hired labourer and landless households'
+    evidence_level: assumption
+    reference: wages in grain and cash, work by the year or by the season
+  wealth_landless:
+    type: parameter
+    value: 0.05
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: hired labourer and landless households'
+    evidence_level: assumption
+    reference: no land, few tools
+  activity_landless:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: hired labourer and landless households'
+    evidence_level: assumption
+    reference: field and carrying work for others
+  exposure_landless:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: hired labourer and landless households'
+    evidence_level: assumption
+    reference: work disappears with the harvest and food must be bought at famine prices
+  usable_food_landed:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a landlord or wealthy household has in the year, after the shock reaches the household
+  usable_food_owner:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of an owner-cultivator household has in the year, after the shock reaches the household
+  usable_food_tenant:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a tenant or part-tenant household has in the year, after the shock reaches the household
+  usable_food_landless:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a hired labourer or landless household has in the year, after the shock reaches the household
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1875
+        food_delta: -0.05
+        evidence_level: estimate
+        reference: Drought in 18 departments and counties of Shanxi in Guangxu 1 (1875), from the Qing tongjian as quoted in Huyan Yun, Thepaper.cn, 29 August 2020. The size of the shortfall is an assumption. to_check
+      - year: 1876
+        food_delta: -0.2
+        evidence_level: estimate
+        reference: Drought in 39 counties of Shanxi in Guangxu 2 (1876), mean share of the harvest lost 38.61 percent, as given without its source in Huyan Yun, Thepaper.cn 2020; Hao Ping 2012, Dingwu qihuang, is the study to check against. The size of the shortfall is an estimate. to_check
+      - year: 1877
+        food_delta: -0.6
+        evidence_level: estimate
+        reference: 'Almost total failure of rain in 1877 (Edgerton-Tarpley, DisasterHistory.org); 92 counties struck, mean share of the harvest lost 91.09 percent (Huyan Yun, Thepaper.cn 2020, source not given); no autumn crop on the uplands of Wuxiang and Qinzhou (report of the relief commissioner Yan Jingming, North China Daily News, 18 February 1878, enclosed in FRUS 1878, document 89). The shortfall is net of relief: relief grain of two to three ounces a person a day where given (Timothy Richard, Taiyuan, 14 February 1878, same enclosure). The size is an estimate. to_check'
+      - year: 1878
+        food_delta: -0.55
+        evidence_level: estimate
+        reference: Grain at three to four times its usual price and winter wheat not sown in much of the south (Timothy Richard, Taiyuan, 14 February 1878, a foreign relief worker); flour at Lu'an at 60 to 70 cash a catty, three to four times the ordinary price, and winter wheat not planted there (Yan Jingming, North China Daily News, 18 February 1878); the governor's memorial of January 1878 in the Peking Gazette reported five to six million people in distress and about a thousand dying a day; the worst months were the spring and summer of 1878. All enclosed in FRUS 1878, document 89. The shortfall is net of relief and its size is an estimate. to_check
+      - year: 1879
+        food_delta: -0.25
+        evidence_level: estimate
+        reference: Relief in Shanxi ran from 1877 to 1879 and conditions began to stabilise in 1879 (Edgerton-Tarpley, DisasterHistory.org); heavy rain from June 1879 and the autumn harvest ended the worst. The first half of the year still had no harvest; the size is an estimate. to_check
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1877
+        fluid_delta: -0.1
+        evidence_level: assumption
+        reference: Wells and streams low in a year without rain; no recorded figure. The size is an assumption.
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1878
+        cold_level: 0.2
+        evidence_level: assumption
+        reference: No snow in the winter of 1877 to 1878, and people pulled down their houses to sell the timber (Timothy Richard, 1 January and 14 February 1878, FRUS 1878, document 89). The level stands for the loss of shelter and fuel and is an assumption. to_check
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1876
+        epidemic_level: 0.1
+        evidence_level: assumption
+        reference: An epidemic at Qinzhou in 1876, as given without its source in Huyan Yun, Thepaper.cn 2020. The level is an assumption. to_check
+      - year: 1877
+        epidemic_level: 0.1
+        evidence_level: assumption
+        reference: Sickness among the starving before the fever of early 1878; no recorded figure. The level is an assumption.
+      - year: 1878
+        epidemic_level: 0.6
+        evidence_level: estimate
+        reference: Famine fever from early January 1878 (Timothy Richard, 14 February 1878, FRUS 1878, document 89); typhus fever and dysentery named among the causes of death by the Committee of the China Famine Relief Fund, 1879; Governor Zeng Guoquan wrote that deaths went on with the arrival of epidemic disease (both as cited in Edgerton-Tarpley, DisasterHistory.org). The level is an estimate. to_check
+      - year: 1879
+        epidemic_level: 0.3
+        evidence_level: assumption
+        reference: Fever lingering into the year after the worst famine; no recorded figure. The level is an assumption.
+  usable_food_landed:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of landlord and wealthy households
+    dynamics:
+      usable_food_landed: max(0, food_landed + food_delta * exposure_landed)
+  usable_food_owner:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of owner-cultivator households
+    dynamics:
+      usable_food_owner: max(0, food_owner + food_delta * exposure_owner)
+  usable_food_tenant:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of tenant and part-tenant households
+    dynamics:
+      usable_food_tenant: max(0, food_tenant + food_delta * exposure_tenant)
+  usable_food_landless:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of hired labourer and landless households
+    dynamics:
+      usable_food_landless: max(0, food_landless + food_delta * exposure_landless)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1870-01-01'
+  end_date: '1885-12-31'
+  output_variables:
+  - usable_food_landed
+  - usable_food_owner
+  - usable_food_tenant
+  - usable_food_landless
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- id: richard1878
+  citation: Timothy Richard, letters from Taiyuan of 1 January 1878 (North China Daily News, 26 January 1878) and 14 February 1878; enclosed in Papers relating to the Foreign Relations of the United States 1878, document 89, Seward to Evarts no. 84, 14 March 1878
+  contributes: Grain prices, winter wheat not sown, relief rations, gruel kitchens at Taiyuan, houses pulled down for timber, famine fever, sale of wives and daughters, reports of people eating human flesh
+  side: outsider
+  read: full
+- id: yan1878
+  citation: Report of the relief commissioner Yan Jingming, in English in the North China Daily News, 18 February 1878; enclosed in FRUS 1878, document 89
+  contributes: No autumn crop at Wuxiang and Qinzhou, flour prices at Lu'an, people drawing relief at Fengtai and Yangcheng
+  side: contemporary
+  read: full
+- id: memorial1878
+  citation: Memorial of the governor of Shanxi, Peking Gazette, in English in the North China Daily News, 26 January 1878; enclosed in FRUS 1878, document 89
+  contributes: People in distress and deaths a day reported by the province
+  side: contemporary
+  read: full
+- id: edgerton_tarpley_dh
+  citation: Kathryn Edgerton-Tarpley, North China famine, 1876-79, DisasterHistory.org
+  contributes: The course of the drought, remission of tax, official and private relief, the accounts of deaths side by side, the causes of death
+  side: modern_study
+  read: full
+- id: edgerton_tarpley2008
+  citation: Kathryn Edgerton-Tarpley, Tears from Iron, Cultural Responses to Famine in Nineteenth-Century China, University of California Press (2008)
+  contributes: Oxen killed, tools pawned and land sold; gazetteer and newspaper records; read only in reviews and the publisher's summary
+  side: modern_study
+  read: summary
+- id: liu2001
+  citation: Liu Rentuan, Guangxu dazai dui beifang renkou de yingxiang, in Cao Shuji ed., Zhongguo renkou shi, volume 5 (2001), pp. 601, 677, 687-689
+  contributes: Population of Shanxi in 1876 and 1880, as cited in Edgerton-Tarpley, DisasterHistory.org
+  side: modern_study
+  read: summary
+- id: relief_committee1879
+  citation: Committee of the China Famine Relief Fund, Shanghai, The Great Famine, Report of the Committee (1879)
+  contributes: Deaths in Shanxi and their causes, as cited in Edgerton-Tarpley, DisasterHistory.org
+  side: outsider
+  read: summary
+- id: shanxi_tongzhi1892
+  citation: Shanxi tongzhi, provincial gazetteer of the Guangxu reign (1892), juan 82, famine relief
+  contributes: Deaths in the province and the totals of official relief, as cited in Edgerton-Tarpley, DisasterHistory.org
+  side: contemporary
+  read: summary
+- id: ho1980
+  citation: Ho Hon-wai, Guangxu chunian (1876-79) Huabei de dahanzai, Chinese University of Hong Kong Press (1980)
+  contributes: Grain prices and official relief in five provinces; the study to check the yearly sizes against; not read
+  side: modern_study
+  read: summary
+- id: hao2012
+  citation: Hao Ping, Dingwu qihuang, Guangxu chunian Shanxi zaihuang yu jiuji yanjiu, Peking University Press (2012)
+  contributes: The study of Shanxi to check the counties struck year by year against; not read
+  side: modern_study
+  read: summary
+- id: huyan2020
+  citation: Huyan Yun, a popular article on details of the Dingwu famine, Thepaper.cn, 29 August 2020
+  contributes: Counties struck in 1875 to 1877 and shares of the harvest lost, the epidemic at Qinzhou, paraphrases of memorials; most figures given without their source
+  side: modern_study
+  read: full
+- id: janku2018
+  citation: Andrea Janku, Drought and famine in Northwest China, a Late Victorian tragedy?, Journal of Chinese History 2(2), 373-391 (2018)
+  contributes: The provincial gazetteer compiled after the famine
+  side: modern_study
+  read: full
+- id: survey1910s
+  citation: Ministry of Agriculture and Commerce, farm statistics, owners, tenants and owners who also rented in Shanxi, late 1910s
+  contributes: Shares of owner and tenant households; seen only in a garbled reprint, year and table not confirmed
+  side: contemporary
+  read: summary
+- id: lee_wang1999
+  citation: James Lee and Wang Feng, One Quarter of Humanity, Malthusian Mythology and Chinese Realities, Harvard University Press (1999)
+  contributes: Ages at marriage in late imperial China in general
+  side: modern_study
+  read: summary
+- strand: economy
+  years:
+  - 1875
+  - 1875
+  fact: Drought in 18 departments and counties of Shanxi.
+  value: 18
+  unit: departments and counties
+  evidence_level: historical
+  reference: Qing tongjian, as quoted in Huyan Yun, Thepaper.cn, 29 August 2020. to_check
+- strand: economy
+  years:
+  - 1876
+  - 1876
+  fact: Drought in 39 counties, with a mean share of the harvest lost of 38.61 percent.
+  value: 0.3861
+  unit: share of the harvest lost, mean of the counties struck
+  evidence_level: historical
+  reference: Huyan Yun, Thepaper.cn 2020, source not given; Hao Ping 2012 is the study to check against. to_check
+- strand: economy
+  years:
+  - 1877
+  - 1877
+  fact: Almost no rain all year; 92 counties struck, with a mean share of the harvest lost of 91.09 percent. The uplands of Wuxiang and Qinzhou had no autumn crop.
+  value: 0.9109
+  unit: share of the harvest lost, mean of the counties struck
+  evidence_level: historical
+  reference: Edgerton-Tarpley, DisasterHistory.org; Huyan Yun, Thepaper.cn 2020, source not given; Yan Jingming, North China Daily News, 18 February 1878, in FRUS 1878, document 89. to_check
+- strand: economy
+  years:
+  - 1878
+  - 1878
+  fact: Grain at three to four times its usual price; flour at Lu'an 60 to 70 cash a catty. Winter wheat was not sown in much of the south.
+  value:
+  - 3
+  - 4
+  unit: ratio to the usual price
+  evidence_level: historical
+  reference: Timothy Richard, Taiyuan, 14 February 1878, and Yan Jingming, North China Daily News, 18 February 1878, both in FRUS 1878, document 89.
+- strand: economy
+  years:
+  - 1879
+  - 1879
+  fact: Heavy rain from June and the autumn harvest ended the worst of the famine.
+  evidence_level: historical
+  reference: Edgerton-Tarpley, DisasterHistory.org, on conditions stabilising in 1879; the month of the rain from a secondary account, original source not identified. to_check
+- strand: polity
+  years:
+  - 1876
+  - 1878
+  fact: Land tax remitted for the drought; in the five provinces together more than 18 million taels.
+  value: 18000000
+  unit: taels, five provinces, at least
+  evidence_level: historical
+  reference: Edgerton-Tarpley, DisasterHistory.org.
+- strand: polity
+  years:
+  - 1877
+  - 1877
+  fact: Governor Zeng Guoquan asked that 200,000 taels owed to the capital for the first half of the year be kept as relief.
+  value: 200000
+  unit: taels
+  evidence_level: historical
+  reference: Huyan Yun, Thepaper.cn 2020, paraphrasing the memorial. to_check
+- strand: polity
+  years:
+  - 1878
+  - 1878
+  fact: The governor's memorial reported five to six million people in distress and about a thousand dying a day.
+  evidence_level: historical
+  reference: Memorial of the governor of Shanxi, Peking Gazette, in English in the North China Daily News, 26 January 1878, in FRUS 1878, document 89. Whether the five to six million are the people in distress or the whole province is unclear in the translation. to_check
+- strand: polity
+  years:
+  - 1878
+  - 1878
+  fact: Relief bureaus gave two to three ounces of grain a person a day, or 100 to 300 cash a person a month. At Fengtai 250,000 people and at Yangcheng 180,000 drew relief.
+  evidence_level: historical
+  reference: Timothy Richard, Taiyuan, 14 February 1878; Yan Jingming, North China Daily News, 18 February 1878; both in FRUS 1878, document 89.
+- strand: polity
+  years:
+  - 1877
+  - 1879
+  fact: Official relief in Shanxi came to about 10.7 million taels of silver and about one million shi of grain, given to 3,402,833 people.
+  value: 3402833
+  unit: people relieved
+  evidence_level: historical
+  reference: Shanxi provincial gazetteer of 1892, juan 82, as cited in Edgerton-Tarpley, DisasterHistory.org. to_check
+- strand: polity
+  years:
+  - 1877
+  - 1881
+  fact: Gentry and merchants of Jiangnan raised more than a million taels over three years; the foreign relief committee gave 204,560 taels.
+  evidence_level: historical
+  reference: Edgerton-Tarpley, DisasterHistory.org.
+- strand: polity
+  years:
+  - 1880
+  - 1892
+  fact: Zeng Guoquan asked for the provincial gazetteer to be compiled anew; it appeared in 1892 with a chapter on famine relief.
+  evidence_level: historical
+  reference: Janku 2018, Journal of Chinese History 2(2); Edgerton-Tarpley, DisasterHistory.org.
+- strand: health
+  years:
+  - 1876
+  - 1876
+  fact: An epidemic at Qinzhou.
+  evidence_level: historical
+  reference: Huyan Yun, Thepaper.cn 2020, source not given. to_check
+- strand: health
+  years:
+  - 1878
+  - 1878
+  fact: Famine fever from early January 1878; typhus fever and dysentery were named among the main causes of death, and the governor wrote that deaths went on as epidemic disease came.
+  evidence_level: historical
+  reference: Timothy Richard, Taiyuan, 14 February 1878, FRUS 1878, document 89; Committee of the China Famine Relief Fund 1879 and Zeng Guoquan, as cited in Edgerton-Tarpley, DisasterHistory.org.
+- strand: daily
+  years:
+  - 1870
+  - 1885
+  fact: Women married early and almost all married; men married later, and a share of poor men never married.
+  evidence_level: estimate
+  reference: Lee and Wang 1999, One Quarter of Humanity, on late imperial China in general. to_check
+- strand: daily
+  years:
+  - 1877
+  - 1878
+  fact: Families killed their plough oxen, pawned tools and clothing, and sold their fields; those who sold their land fell to tenancy or to hired work.
+  evidence_level: historical
+  reference: Edgerton-Tarpley 2008, Tears from Iron, as described in reviews of the book. to_check
+- strand: daily
+  years:
+  - 1877
+  - 1878
+  fact: The hungry ate bark and grass roots and dug white clay to fill their stomachs.
+  evidence_level: historical
+  reference: Memorial of the governor of Shanxi, paraphrased in Huyan Yun, Thepaper.cn 2020. to_check
+- strand: daily
+  years:
+  - 1878
+  - 1878
+  fact: No snow in the winter of 1877 to 1878; people pulled down their houses to sell the timber for grain.
+  evidence_level: historical
+  reference: Timothy Richard, 1 January and 14 February 1878, FRUS 1878, document 89.
+- strand: daily
+  years:
+  - 1877
+  - 1878
+  fact: Families sold wives and daughters to stay alive.
+  evidence_level: historical
+  reference: Timothy Richard, 14 February 1878, FRUS 1878, document 89; memorial of Bao Yuanshen, as quoted in Huyan Yun, Thepaper.cn 2020. to_check
+- strand: daily
+  years:
+  - 1877
+  - 1878
+  fact: Timothy Richard recorded reports from several places that people ate human flesh; local gazetteers and the Shenbao also recorded it.
+  evidence_level: historical
+  reference: Timothy Richard, 14 February 1878, FRUS 1878, document 89, as reports he heard; Edgerton-Tarpley 2008, Tears from Iron, as described in reviews of the book. to_check
+- strand: local
+  year: 1877
+  fact: No rain and no autumn crop; the household kills the ox, pawns tools and clothing, and sells land.
+  evidence_level: historical
+  reference: Edgerton-Tarpley, DisasterHistory.org; Edgerton-Tarpley 2008, Tears from Iron, as described in reviews. to_check
+- strand: local
+  year: 1878
+  fact: The relief bureau gives two to three ounces of grain a person a day, or 100 to 300 cash a month.
+  evidence_level: historical
+  reference: Timothy Richard, Taiyuan, 14 February 1878, FRUS 1878, document 89.
+- strand: local
+  year: 1878
+  fact: Three gruel kitchens outside Taiyuan feed about 20,000 people.
+  evidence_level: historical
+  reference: Timothy Richard, Taiyuan, 14 February 1878, FRUS 1878, document 89.
+- strand: local
+  year: 1878
+  fact: In a winter without snow, the family pulls down part of the house and sells the timber for grain.
+  evidence_level: historical
+  reference: Timothy Richard, 1 January and 14 February 1878, FRUS 1878, document 89.
+- strand: local
+  year: 1878
+  fact: Famine fever from January; an innkeeper asks the foreign relief workers for medicine.
+  evidence_level: historical
+  reference: Timothy Richard, Taiyuan, 14 February 1878, FRUS 1878, document 89.
+- strand: local
+  year: 1879
+  fact: Rain from June, and an autumn harvest at last.
+  evidence_level: historical
+  reference: Edgerton-Tarpley, DisasterHistory.org; the month from a secondary account. to_check

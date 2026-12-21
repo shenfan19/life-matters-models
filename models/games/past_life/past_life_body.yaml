@@ -1,0 +1,58 @@
+metadata:
+  name: past_life_body
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: A monthly body model for Past Life that carries food, water, work, pathogen exposure, injury and loss through the same eight burdens used by the game's survival hazard.
+    method: |
+      - The food and water channels use the game's annual need units and update monthly, so a short shock can leave depleted reserves after the event passes.
+      - Pathogen exposure, low nutrition, hydration and frailty feed into infection and recovery; work and injury feed fatigue and damage.
+      - Age-related vulnerability begins after age 60 inside the body, while the game's Siler curve continues to provide the separate baseline age hazard.
+    limitations: |
+      - This is a transparent gameplay body model ported from the Past Life middle-state core, not a clinically calibrated human body model.
+      - The index states and rates are assumptions and the historical environment cards remain uncertain.
+      - Plague events and maternal mortality continue to add their own hazards in the Past Life game layer.
+  ratings:
+    importance: 0.75 - the Past Life game uses body burdens to shape survival
+    variable: 0.25 - monthly inputs preserve the game's annual need scale
+    equation: 0.25 - coupled reserve, infection, injury and stress channels
+    simulation: 0.5 - basic baseline, famine and epidemic scenarios added
+    optimization: 0.0 - no decision search in this model
+    confidence: 0.25 - game assumptions, not independent validation
+imports:
+  - ./components/body_inputs
+  - ./components/reserves_and_fatigue
+  - ./components/infection_injury_frailty
+  - ./components/psychological_strain
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2036-01-01'
+  step_size: {value: 43800, unit: minute}
+  output_variables: [age_years, body_reserves, age_vulnerability, energy_deficit, nutrient_deficit, hydration_deficit, infection_burden, fatigue, injury_burden, frailty, psychological_strain]
+  plans:
+    - id: ordinary_adult
+      regimens:
+        - {variable: food_intake, value: 0.0916666667, delivery: level, label: Annual food share 1.10}
+        - {variable: fluid_intake, value: 0.0833333333, delivery: level, label: Annual fluid share 1.00}
+        - {variable: activity_load, value: 0.5, delivery: level, label: Moderate yearly work}
+        - {variable: injury_exposure, value: 0.025, delivery: level, label: Ordinary work injury exposure}
+        - {variable: psychological_demand, value: 0.1, delivery: level, label: Quiet yearly demand}
+        - {variable: pathogen_exposure, value: 0.35, delivery: level, label: Background pathogen exposure}
+    - id: famine_recovery
+      regimens:
+        - {variable: food_intake, time_start: '00:00', time_end: '24:00', date_range: ['2026-01-01', '2028-01-01'], value: 0.0583333333, delivery: level, label: Two years at 0.70 annual food share}
+        - {variable: food_intake, time_start: '00:00', time_end: '24:00', date_range: ['2028-02-01', '2036-01-01'], value: 0.0916666667, delivery: level, label: Food recovers to 1.10 annual share}
+        - {variable: fluid_intake, value: 0.0833333333, delivery: level, label: Annual fluid share 1.00}
+        - {variable: activity_load, value: 0.5, delivery: level, label: Moderate yearly work}
+        - {variable: injury_exposure, value: 0.025, delivery: level, label: Ordinary work injury exposure}
+        - {variable: psychological_demand, value: 0.1, delivery: level, label: Quiet yearly demand}
+        - {variable: pathogen_exposure, value: 0.35, delivery: level, label: Background pathogen exposure}
+    - id: epidemic_recovery
+      regimens:
+        - {variable: food_intake, value: 0.0916666667, delivery: level, label: Annual food share 1.10}
+        - {variable: fluid_intake, value: 0.0833333333, delivery: level, label: Annual fluid share 1.00}
+        - {variable: activity_load, value: 0.5, delivery: level, label: Moderate yearly work}
+        - {variable: injury_exposure, value: 0.025, delivery: level, label: Ordinary work injury exposure}
+        - {variable: psychological_demand, value: 0.1, delivery: level, label: Quiet yearly demand}
+        - {variable: pathogen_exposure, time_start: '00:00', time_end: '24:00', date_range: ['2029-01-01', '2030-01-01'], value: 0.85, delivery: level, label: High pathogen pressure for one year}
+        - {variable: pathogen_exposure, time_start: '00:00', time_end: '24:00', date_range: ['2030-02-01', '2036-01-01'], value: 0.35, delivery: level, label: Background pathogen exposure after the epidemic}

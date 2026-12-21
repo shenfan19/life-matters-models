@@ -1,0 +1,619 @@
+metadata:
+  name: mandan_1770
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: Mandan villages on the upper Missouri River, from the Heart River to the Knife River in present North Dakota, 1770 to 1840. Food came from gardens of corn, beans, squash and sunflowers worked by women and from bison hunts by men; corn was traded to neighbouring peoples and to traders. The inputs are the smallpox of 1781 and 1782 and of 1837, the meat shortages of the winters of 1804 to 1805 and 1833 to 1834, and the hungry winter after the epidemic of 1837. Estimates of the deaths in each epidemic differ and are given side by side in the references. The records of trading posts, of Lewis and Clark, and of travellers and painters are outsider records and are marked so; the history published by the Mandan, Hidatsa and Arikara Nation is cited beside them. Raids between the villages and Lakota and Yankton bands are recorded in these years, among them the burning of the village of Nuptadi around 1785 and of the emptied village of Mitutanka on 9 January 1839; they are not written
+      as inputs. Inputs are deltas from an ordinary year in units of a person's yearly need, scaled by the exposure of the household.
+    result: 'A point of the surroundings: what the households of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The numbers are marked as records, estimates or assumptions and represent the position of no state, people or faith; corrections are welcome.
+    place: Mandan villages on the upper Missouri River, at the Heart River and from the 1780s near the Knife River, present North Dakota
+    strata:
+    - lodge
+    strata_source:
+      evidence_level: estimate
+      reference: One stratum, the lodge household. Related women, usually sisters, built and occupied an earth lodge with their families (Schneider, Mandans, Encyclopedia of the Great Plains, University of Nebraska); Lewis and Clark, an outsider record of the winter 1804 to 1805, saw two, three and four families in a lodge and the meat that was killed held in common; about ten persons to a lodge (Ronda 1984). The women owned the lodges, the gardens and their produce, the men hunted (Bowers, Mandan Social and Ceremonial Organization, 1950, as summarised in the DICE Siouan profile of the University of Missouri). No difference of food between households is recorded. to_check
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - mandan
+  status: draft
+  visibility: dev
+variables:
+  first_year:
+    type: parameter
+    value: 1770
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1840
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1781
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1838
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: Compact villages of earth lodges of about ten persons each, visited by traders and neighbouring peoples; the size is an assumption.
+  marriage_age_female:
+    type: parameter
+    value: 16
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: assumption
+    reference: No recorded age at first marriage was found; the DICE Siouan profile lists it as unavailable. The value is an assumption.
+  marriage_age_male:
+    type: parameter
+    value: 20
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: assumption
+    reference: No recorded age at first marriage was found; the DICE Siouan profile lists it as unavailable. The value is an assumption.
+  share_lodge:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: lodge households'
+    evidence_level: estimate
+    reference: One stratum holds all households.
+  food_lodge:
+    type: parameter
+    value: 1.2
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: lodge households'
+    evidence_level: estimate
+    reference: Corn was grown beyond the needs of the villages and traded to neighbouring peoples and to traders; Lewis and Clark bought corn through the winter of 1804 to 1805 (Ronda 1984). The size is an estimate.
+  wealth_lodge:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: lodge households'
+    evidence_level: assumption
+    reference: Horses, robes, stored corn and trade goods; the size is an assumption.
+  activity_lodge:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: lodge households'
+    evidence_level: estimate
+    reference: Women cleared and worked the gardens and built the lodges; men hunted in summer and winter hunts (Schneider, Encyclopedia of the Great Plains). The size is an estimate.
+  exposure_lodge:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: lodge households'
+    evidence_level: assumption
+    reference: Meat was shared through the village and corn was kept in cache pits as a reserve, so a shortfall reached all households; the size is an assumption.
+  usable_food_lodge:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a lodge household has in the year, after the shock reaches the household
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1781
+        food_delta: 0.0
+        evidence_level: historical
+        reference: 'Smallpox reached the Mandan villages near the mouth of the Heart River. The year is 1781 in Wood and Irwin, Mandan, Handbook of North American Indians vol. 13 (2001), and on the National Park Service pages of Knife River Indian Villages; 1782 on the history page of the Mandan, Hidatsa and Arikara Nation (mhanation.com/history) and in the North Dakota Studies timeline. Estimates of the deaths differ and are given side by side: Wood and Irwin, from about 4,400 people to 1,000 to 1,500; Fenn, Pox Americana (2001), at least 13,000 deaths among the Mandan, Hidatsa and Arikara together; Fenn, Encounters at the Heart of the World (2014), up to about 80 percent of the Mandan as reported in reviews. The size of the level is an assumption. to_check'
+      - year: 1782
+        food_delta: 0.0
+        evidence_level: historical
+        reference: The same epidemic in the year given by the Mandan, Hidatsa and Arikara Nation history page and the North Dakota Studies timeline. The survivors left the Heart River villages and moved north to two villages a few miles below the Hidatsa villages at the Knife River (National Park Service, Knife River Indian Villages). The size of the level is an assumption. to_check
+      - year: 1805
+        food_delta: -0.1
+        evidence_level: historical
+        reference: 'Outsider record: Lewis and Clark journals at Fort Mandan, 10 and 13 January 1805, University of Nebraska online edition. The mercury stood at 40 degrees below zero Fahrenheit and a boy out on the hunt lost his toes; about half the Mandan went down the river to hunt; meat was shared through the village, which left the people without meat for much of the time, while corn and beans were kept for the summer and as a reserve. Ronda, Lewis and Clark among the Indians (1984), chapter 4: meat became very scarce in mid-January. The sizes are assumptions.'
+      - year: 1834
+        food_delta: -0.15
+        evidence_level: historical
+        reference: 'Outsider record: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, winter at Fort Clark, January to February 1834, Thwaites reprint, Project Gutenberg 48235. Game grew scarcer and the people of the villages were often reduced to want of food; at 30 degrees below zero Fahrenheit hunters spent the night on the prairie; provisions were extremely scarce that winter on the Missouri from Fort Clark upwards, while maize was still on hand at Fort Clark. The sizes are assumptions.'
+      - year: 1837
+        food_delta: 0.0
+        evidence_level: historical
+        reference: 'Smallpox came up the Missouri on the steamboat St. Peter''s, which reached Fort Clark on 18 June 1837; Chardon''s journal at Fort Clark, an outsider record, notes the first Mandan death on 14 July and on 31 August that the Mandan were all cut off except 23 young and old men. Counts of the survivors differ and are given side by side: 125 on the Mandan, Hidatsa and Arikara Nation history page and on the National Park Service page; 138 in October of about 2,000 in the spring, about 90 percent dead, in North Dakota Studies, Smallpox Epidemic of 1837. The size of the level is an assumption. to_check'
+      - year: 1838
+        food_delta: -0.25
+        evidence_level: historical
+        reference: 'North Dakota Studies, Smallpox Epidemic of 1837, from Chardon''s journal, an outsider record: the survivors needed meat and crops for the winter, but few were well enough to do the work. In 1838 the remaining Mandan moved to their winter villages in the bottomlands, joined by Hidatsa, and Arikara moved into the emptied village (North Dakota Studies, MHA timeline). The size of the shortfall is an assumption. to_check'
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1781
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Smallpox reached the Mandan villages near the mouth of the Heart River. The year is 1781 in Wood and Irwin, Mandan, Handbook of North American Indians vol. 13 (2001), and on the National Park Service pages of Knife River Indian Villages; 1782 on the history page of the Mandan, Hidatsa and Arikara Nation (mhanation.com/history) and in the North Dakota Studies timeline. Estimates of the deaths differ and are given side by side: Wood and Irwin, from about 4,400 people to 1,000 to 1,500; Fenn, Pox Americana (2001), at least 13,000 deaths among the Mandan, Hidatsa and Arikara together; Fenn, Encounters at the Heart of the World (2014), up to about 80 percent of the Mandan as reported in reviews. The size of the level is an assumption. to_check'
+      - year: 1782
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: The same epidemic in the year given by the Mandan, Hidatsa and Arikara Nation history page and the North Dakota Studies timeline. The survivors left the Heart River villages and moved north to two villages a few miles below the Hidatsa villages at the Knife River (National Park Service, Knife River Indian Villages). The size of the level is an assumption. to_check
+      - year: 1805
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Outsider record: Lewis and Clark journals at Fort Mandan, 10 and 13 January 1805, University of Nebraska online edition. The mercury stood at 40 degrees below zero Fahrenheit and a boy out on the hunt lost his toes; about half the Mandan went down the river to hunt; meat was shared through the village, which left the people without meat for much of the time, while corn and beans were kept for the summer and as a reserve. Ronda, Lewis and Clark among the Indians (1984), chapter 4: meat became very scarce in mid-January. The sizes are assumptions.'
+      - year: 1834
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Outsider record: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, winter at Fort Clark, January to February 1834, Thwaites reprint, Project Gutenberg 48235. Game grew scarcer and the people of the villages were often reduced to want of food; at 30 degrees below zero Fahrenheit hunters spent the night on the prairie; provisions were extremely scarce that winter on the Missouri from Fort Clark upwards, while maize was still on hand at Fort Clark. The sizes are assumptions.'
+      - year: 1837
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Smallpox came up the Missouri on the steamboat St. Peter''s, which reached Fort Clark on 18 June 1837; Chardon''s journal at Fort Clark, an outsider record, notes the first Mandan death on 14 July and on 31 August that the Mandan were all cut off except 23 young and old men. Counts of the survivors differ and are given side by side: 125 on the Mandan, Hidatsa and Arikara Nation history page and on the National Park Service page; 138 in October of about 2,000 in the spring, about 90 percent dead, in North Dakota Studies, Smallpox Epidemic of 1837. The size of the level is an assumption. to_check'
+      - year: 1838
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'North Dakota Studies, Smallpox Epidemic of 1837, from Chardon''s journal, an outsider record: the survivors needed meat and crops for the winter, but few were well enough to do the work. In 1838 the remaining Mandan moved to their winter villages in the bottomlands, joined by Hidatsa, and Arikara moved into the emptied village (North Dakota Studies, MHA timeline). The size of the shortfall is an assumption. to_check'
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1781
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Smallpox reached the Mandan villages near the mouth of the Heart River. The year is 1781 in Wood and Irwin, Mandan, Handbook of North American Indians vol. 13 (2001), and on the National Park Service pages of Knife River Indian Villages; 1782 on the history page of the Mandan, Hidatsa and Arikara Nation (mhanation.com/history) and in the North Dakota Studies timeline. Estimates of the deaths differ and are given side by side: Wood and Irwin, from about 4,400 people to 1,000 to 1,500; Fenn, Pox Americana (2001), at least 13,000 deaths among the Mandan, Hidatsa and Arikara together; Fenn, Encounters at the Heart of the World (2014), up to about 80 percent of the Mandan as reported in reviews. The size of the level is an assumption. to_check'
+      - year: 1782
+        cold_level: 0.0
+        evidence_level: historical
+        reference: The same epidemic in the year given by the Mandan, Hidatsa and Arikara Nation history page and the North Dakota Studies timeline. The survivors left the Heart River villages and moved north to two villages a few miles below the Hidatsa villages at the Knife River (National Park Service, Knife River Indian Villages). The size of the level is an assumption. to_check
+      - year: 1805
+        cold_level: 0.2
+        evidence_level: historical
+        reference: 'Outsider record: Lewis and Clark journals at Fort Mandan, 10 and 13 January 1805, University of Nebraska online edition. The mercury stood at 40 degrees below zero Fahrenheit and a boy out on the hunt lost his toes; about half the Mandan went down the river to hunt; meat was shared through the village, which left the people without meat for much of the time, while corn and beans were kept for the summer and as a reserve. Ronda, Lewis and Clark among the Indians (1984), chapter 4: meat became very scarce in mid-January. The sizes are assumptions.'
+      - year: 1834
+        cold_level: 0.2
+        evidence_level: historical
+        reference: 'Outsider record: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, winter at Fort Clark, January to February 1834, Thwaites reprint, Project Gutenberg 48235. Game grew scarcer and the people of the villages were often reduced to want of food; at 30 degrees below zero Fahrenheit hunters spent the night on the prairie; provisions were extremely scarce that winter on the Missouri from Fort Clark upwards, while maize was still on hand at Fort Clark. The sizes are assumptions.'
+      - year: 1837
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Smallpox came up the Missouri on the steamboat St. Peter''s, which reached Fort Clark on 18 June 1837; Chardon''s journal at Fort Clark, an outsider record, notes the first Mandan death on 14 July and on 31 August that the Mandan were all cut off except 23 young and old men. Counts of the survivors differ and are given side by side: 125 on the Mandan, Hidatsa and Arikara Nation history page and on the National Park Service page; 138 in October of about 2,000 in the spring, about 90 percent dead, in North Dakota Studies, Smallpox Epidemic of 1837. The size of the level is an assumption. to_check'
+      - year: 1838
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'North Dakota Studies, Smallpox Epidemic of 1837, from Chardon''s journal, an outsider record: the survivors needed meat and crops for the winter, but few were well enough to do the work. In 1838 the remaining Mandan moved to their winter villages in the bottomlands, joined by Hidatsa, and Arikara moved into the emptied village (North Dakota Studies, MHA timeline). The size of the shortfall is an assumption. to_check'
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1781
+        epidemic_level: 0.8
+        evidence_level: historical
+        reference: 'Smallpox reached the Mandan villages near the mouth of the Heart River. The year is 1781 in Wood and Irwin, Mandan, Handbook of North American Indians vol. 13 (2001), and on the National Park Service pages of Knife River Indian Villages; 1782 on the history page of the Mandan, Hidatsa and Arikara Nation (mhanation.com/history) and in the North Dakota Studies timeline. Estimates of the deaths differ and are given side by side: Wood and Irwin, from about 4,400 people to 1,000 to 1,500; Fenn, Pox Americana (2001), at least 13,000 deaths among the Mandan, Hidatsa and Arikara together; Fenn, Encounters at the Heart of the World (2014), up to about 80 percent of the Mandan as reported in reviews. The size of the level is an assumption. to_check'
+      - year: 1782
+        epidemic_level: 0.5
+        evidence_level: historical
+        reference: The same epidemic in the year given by the Mandan, Hidatsa and Arikara Nation history page and the North Dakota Studies timeline. The survivors left the Heart River villages and moved north to two villages a few miles below the Hidatsa villages at the Knife River (National Park Service, Knife River Indian Villages). The size of the level is an assumption. to_check
+      - year: 1805
+        epidemic_level: 0.0
+        evidence_level: historical
+        reference: 'Outsider record: Lewis and Clark journals at Fort Mandan, 10 and 13 January 1805, University of Nebraska online edition. The mercury stood at 40 degrees below zero Fahrenheit and a boy out on the hunt lost his toes; about half the Mandan went down the river to hunt; meat was shared through the village, which left the people without meat for much of the time, while corn and beans were kept for the summer and as a reserve. Ronda, Lewis and Clark among the Indians (1984), chapter 4: meat became very scarce in mid-January. The sizes are assumptions.'
+      - year: 1834
+        epidemic_level: 0.0
+        evidence_level: historical
+        reference: 'Outsider record: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, winter at Fort Clark, January to February 1834, Thwaites reprint, Project Gutenberg 48235. Game grew scarcer and the people of the villages were often reduced to want of food; at 30 degrees below zero Fahrenheit hunters spent the night on the prairie; provisions were extremely scarce that winter on the Missouri from Fort Clark upwards, while maize was still on hand at Fort Clark. The sizes are assumptions.'
+      - year: 1837
+        epidemic_level: 1.0
+        evidence_level: historical
+        reference: 'Smallpox came up the Missouri on the steamboat St. Peter''s, which reached Fort Clark on 18 June 1837; Chardon''s journal at Fort Clark, an outsider record, notes the first Mandan death on 14 July and on 31 August that the Mandan were all cut off except 23 young and old men. Counts of the survivors differ and are given side by side: 125 on the Mandan, Hidatsa and Arikara Nation history page and on the National Park Service page; 138 in October of about 2,000 in the spring, about 90 percent dead, in North Dakota Studies, Smallpox Epidemic of 1837. The size of the level is an assumption. to_check'
+      - year: 1838
+        epidemic_level: 0.0
+        evidence_level: historical
+        reference: 'North Dakota Studies, Smallpox Epidemic of 1837, from Chardon''s journal, an outsider record: the survivors needed meat and crops for the winter, but few were well enough to do the work. In 1838 the remaining Mandan moved to their winter villages in the bottomlands, joined by Hidatsa, and Arikara moved into the emptied village (North Dakota Studies, MHA timeline). The size of the shortfall is an assumption. to_check'
+  usable_food_lodge:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of lodge households
+    dynamics:
+      usable_food_lodge: max(0, food_lodge + food_delta * exposure_lodge)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1770-01-01'
+  end_date: '1840-12-31'
+  output_variables:
+  - usable_food_lodge
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: Mandan, Hidatsa and Arikara Nation, History page, mhanation.com/history
+  contributes: The villages and the corn trade, the year 1782 of the first smallpox, 125 survivors of 1837, Thompson's count of 1797
+  side: own_people
+  read: full
+- citation: Lewis and Clark journals, University of Nebraska online edition, 10, 13 and 16 January 1805; William Clark, Estimate of the Eastern Indians, Fort Mandan, winter 1804 to 1805
+  contributes: The lodges, the shared meat, the winter hunt and the cold of January 1805, the count of 1804
+  side: outsider
+  read: full
+- citation: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, part 3, English translation 1843, reprinted by Thwaites 1906, Project Gutenberg 48235
+  contributes: The scarce game and the cold of the winter 1833 to 1834
+  side: outsider
+  read: full
+- citation: F. A. Chardon, Chardon's Journal at Fort Clark 1834-1839, edited by Annie Heloise Abel, 1932
+  contributes: The rats in the corn stores, the course of the smallpox of 1837, the burning of Mitutanka in 1839
+  side: outsider
+  read: summary
+- citation: North Dakota Studies, State Historical Society of North Dakota, Smallpox Epidemic of 1837 and MHA timeline
+  contributes: The smallpox of 1837 and its survivors, the hungry winter of 1838, the move to the winter villages, the timeline of epidemics
+  side: modern_study
+  read: full
+- citation: National Park Service, Knife River Indian Villages National Historic Site, Mandan page
+  contributes: The villages, the year 1781 of the first smallpox, the move to the Knife River, 125 survivors of 1837
+  side: modern_study
+  read: full
+- citation: James P. Ronda 1984, Lewis and Clark among the Indians, University of Nebraska Press, chapter 4, The Mandan Winter
+  contributes: The lodges, the trade of corn for smith work, the attack of 30 November 1804, the winter without war parties
+  side: modern_study
+  read: full
+- citation: Mary Jane Schneider, Mandans, Encyclopedia of the Great Plains, University of Nebraska
+  contributes: The lodge household and the gardens of the women
+  side: modern_study
+  read: full
+- citation: DICE Siouan profile, Mandan, University of Missouri, 2013
+  contributes: Summaries of Wood and Irwin 2001 and of Bowers 1950
+  side: modern_study
+  read: full
+- citation: Prairie Public, Dakota Datebook, Rats at Fort Clark, 2021
+  contributes: The rats in the corn stores in 1835, from Chardon's journal
+  side: modern_study
+  read: full
+- citation: W. Raymond Wood and Lee Irwin 2001, Mandan, in Handbook of North American Indians vol. 13, Plains, Smithsonian Institution
+  contributes: The population before 1781 and the deaths of 1781
+  side: modern_study
+  read: summary
+- citation: Alfred W. Bowers 1950, Mandan Social and Ceremonial Organization, University of Chicago Press, from the accounts of Mandan elders
+  contributes: The ownership of lodges and gardens, the leaders of the villages, the men's societies, the burning of Nuptadi
+  side: modern_study
+  read: summary
+- citation: Elizabeth A. Fenn 2001, Pox Americana, The Great Smallpox Epidemic of 1775-82, Hill and Wang
+  contributes: The deaths of 1781 among the Mandan, Hidatsa and Arikara together
+  side: modern_study
+  read: summary
+- citation: Elizabeth A. Fenn 2014, Encounters at the Heart of the World, A History of the Mandan People, Hill and Wang
+  contributes: The deaths of 1781 among the Mandan, the hunger of the 1830s
+  side: modern_study
+  read: summary
+- citation: W. Raymond Wood and Thomas D. Thiessen 1987, Early Fur Trade on the Northern Plains, University of Oklahoma Press
+  contributes: The trading parties of 1794 to 1800
+  side: modern_study
+  read: summary
+- strand: economy
+  years:
+  - 1770
+  - 1781
+  fact: Six to nine villages near the mouth of the Heart River were a centre of the corn trade on the upper Missouri.
+  evidence_level: historical
+  reference: Mandan, Hidatsa and Arikara Nation, History page (mhanation.com/history); National Park Service, Knife River Indian Villages, Mandan page.
+- strand: economy
+  years:
+  - 1770
+  - 1840
+  fact: Women worked gardens of corn, beans, squash and sunflowers and owned the gardens and their produce; men hunted bison in summer and winter. Corn beyond the needs of the household was traded to neighbouring peoples and to traders.
+  evidence_level: historical
+  reference: Schneider, Mandans, Encyclopedia of the Great Plains, University of Nebraska; Bowers 1950, as summarised in the DICE Siouan profile, University of Missouri. to_check
+- strand: economy
+  years:
+  - 1794
+  - 1800
+  fact: More than twenty parties of traders came down to the villages from the north.
+  evidence_level: historical
+  reference: Wood and Thiessen 1987, Early Fur Trade on the Northern Plains, as cited in a general encyclopedia. to_check
+- strand: economy
+  years:
+  - 1804
+  - 1805
+  fact: Over the winter at Fort Mandan the expedition of Lewis and Clark traded smith work and small goods for corn from the villages.
+  evidence_level: historical
+  reference: Ronda 1984, Lewis and Clark among the Indians, chapter 4, The Mandan Winter, from the journals, an outsider record.
+- strand: economy
+  years:
+  - 1805
+  - 1805
+  fact: In the middle of January meat was very short and about half of the Mandan went down the river to hunt. Corn and beans were kept for the summer and as a reserve in case of attack.
+  evidence_level: historical
+  reference: Lewis and Clark journals, University of Nebraska online edition, 10, 13 and 16 January 1805, an outsider record; Ronda 1984, chapter 4.
+- strand: economy
+  years:
+  - 1834
+  - 1834
+  fact: In January and February game was scarce and the villagers were often short of food; winter food was very short along the whole river above Fort Clark, while the fort still had corn.
+  evidence_level: historical
+  reference: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, part 3, Project Gutenberg 48235, an outsider record.
+- strand: economy
+  years:
+  - 1835
+  - 1837
+  fact: Norway rats reached Fort Clark and ate stored corn; Chardon recorded 110 rats killed in March 1835 and 130 in April. One study reads this as the start of serious hunger in the 1830s.
+  evidence_level: historical
+  reference: Prairie Public, Dakota Datebook, Rats at Fort Clark, 2021, from Chardon's journal, an outsider record; Fenn 2014, Encounters at the Heart of the World, as reported in reviews. to_check
+- strand: economy
+  years:
+  - 1838
+  - 1838
+  fact: The survivors of the epidemic needed meat and crops for the winter, but few were well enough to do the work.
+  evidence_level: historical
+  reference: North Dakota Studies, Smallpox Epidemic of 1837, from Chardon's journal, an outsider record.
+- strand: polity
+  years:
+  - 1770
+  - 1840
+  fact: Each village governed itself; village leaders came from men who held inherited ceremonial rights within their clans.
+  evidence_level: historical
+  reference: National Park Service, Knife River Indian Villages, Mandan page; Bowers 1950, as summarised in the DICE Siouan profile. to_check
+- strand: military
+  years:
+  - 1770
+  - 1840
+  fact: There was no standing force and no levy. Grown men defended the villages and went on war parties, organised through age-graded men's societies.
+  evidence_level: historical
+  reference: Bowers 1950, as summarised in the DICE Siouan profile and a general encyclopedia. to_check
+- strand: military
+  years:
+  - 1785
+  - 1785
+  fact: About 1785 the village of Nuptadi was attacked and burned by a band of the Oceti Sakowin, the peoples often called Sioux.
+  evidence_level: historical
+  reference: Bowers 1950, as cited in a general encyclopedia. to_check
+- strand: military
+  years:
+  - 1804
+  - 1804
+  fact: On 30 November villagers away from the village were attacked; one was killed, two were wounded and horses were taken.
+  evidence_level: historical
+  reference: Ronda 1984, Lewis and Clark among the Indians, chapter 4, from the journals, an outsider record.
+- strand: military
+  years:
+  - 1805
+  - 1805
+  fact: No war parties went out in winter, because of the deep snow and the cold.
+  evidence_level: historical
+  reference: Ronda 1984, Lewis and Clark among the Indians, chapter 4.
+- strand: military
+  years:
+  - 1839
+  - 1839
+  fact: On 9 January the emptied village of Mitutanka was burned by Yankton.
+  evidence_level: historical
+  reference: Chardon's journal at Fort Clark, an outsider record, as cited in a general encyclopedia. to_check
+- strand: health
+  years:
+  - 1781
+  - 1782
+  fact: Smallpox reached the villages at the Heart River. The year is 1781 in Wood and Irwin 2001 and on the National Park Service pages, and 1782 on the history page of the Mandan, Hidatsa and Arikara Nation and in the North Dakota Studies timeline. Estimates of the deaths are given side by side in the anchors.
+  evidence_level: historical
+  reference: Wood and Irwin 2001, Mandan, Handbook of North American Indians vol. 13, as summarised in the DICE Siouan profile; National Park Service, Knife River Indian Villages; Mandan, Hidatsa and Arikara Nation, History page; North Dakota Studies, MHA timeline. to_check
+- strand: health
+  years:
+  - 1792
+  - 1801
+  fact: The North Dakota Studies timeline records smallpox in 1801 and the history page of the Mandan, Hidatsa and Arikara Nation mentions 1792; whether these reached the Mandan villages is not settled, and they are not written as inputs.
+  evidence_level: historical
+  reference: North Dakota Studies, MHA timeline; Mandan, Hidatsa and Arikara Nation, History page. to_check
+- strand: health
+  years:
+  - 1837
+  - 1837
+  fact: Smallpox came up the Missouri on the steamboat St. Peter's, which reached Fort Clark on 18 June; the first Mandan death was noted on 14 July. Counts of the survivors differ and are given side by side in the anchors.
+  evidence_level: historical
+  reference: North Dakota Studies, Smallpox Epidemic of 1837, from Chardon's journal, an outsider record; Mandan, Hidatsa and Arikara Nation, History page; National Park Service, Knife River Indian Villages. to_check
+- strand: daily
+  years:
+  - 1770
+  - 1780
+  fact: About 4,400 Mandan lived in the villages before the epidemic.
+  value: 4400
+  unit: persons
+  evidence_level: estimate
+  reference: Wood and Irwin 2001, Mandan, Handbook of North American Indians vol. 13, as summarised in the DICE Siouan profile. to_check
+- strand: daily
+  years:
+  - 1770
+  - 1840
+  fact: Related women, usually sisters, built and lived in an earth lodge with their families, about ten persons to a lodge; meat that was killed was shared in the village.
+  value: 10
+  unit: persons to a lodge
+  evidence_level: historical
+  reference: Schneider, Mandans, Encyclopedia of the Great Plains; Ronda 1984, chapter 4; Lewis and Clark journals, 13 January 1805, an outsider record.
+- strand: daily
+  years:
+  - 1782
+  - 1782
+  fact: The survivors of the epidemic left the Heart River and built two villages a few miles below the Hidatsa villages at the Knife River.
+  evidence_level: historical
+  reference: National Park Service, Knife River Indian Villages, Mandan page.
+- strand: daily
+  years:
+  - 1805
+  - 1805
+  fact: On 10 January it was 40 degrees below zero Fahrenheit; a boy of about 13 out hunting spent the night in the open and lost toes to frost, and lived.
+  evidence_level: historical
+  reference: Lewis and Clark journals, University of Nebraska online edition, 10 January 1805, an outsider record.
+- strand: daily
+  years:
+  - 1834
+  - 1834
+  fact: On 21 January it was 30 degrees below zero Fahrenheit, and hunters camped on the open prairie.
+  evidence_level: historical
+  reference: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, part 3, an outsider record.
+- strand: daily
+  years:
+  - 1838
+  - 1838
+  fact: The remaining Mandan moved to their winter villages in the bottomlands and lived with Hidatsa; Arikara moved into the emptied village.
+  evidence_level: historical
+  reference: North Dakota Studies, Smallpox Epidemic of 1837 and MHA timeline.
+- strand: local
+  year: 1782
+  fact: After the smallpox, the survivors left the Heart River and built two new villages near the Knife River.
+  evidence_level: historical
+  reference: National Park Service, Knife River Indian Villages, Mandan page.
+- strand: local
+  year: 1797
+  fact: David Thompson of the North West Company came to the villages and counted the people.
+  evidence_level: historical
+  reference: Mandan, Hidatsa and Arikara Nation, History page. to_check
+- strand: local
+  year: 1804
+  fact: On 30 November villagers away from the village were attacked; one was killed and horses were taken.
+  evidence_level: historical
+  reference: Ronda 1984, Lewis and Clark among the Indians, chapter 4.
+- strand: local
+  year: 1805
+  fact: Over the winter the women of the villages brought corn to Fort Mandan and took back axes made and tools mended by the expedition's smiths.
+  evidence_level: historical
+  reference: Ronda 1984, Lewis and Clark among the Indians, chapter 4.
+- strand: local
+  year: 1805
+  fact: On 13 January about half of the Mandan went down the river to hunt, as meat had run out.
+  evidence_level: historical
+  reference: Lewis and Clark journals, 13 January 1805, an outsider record; Ronda 1984, chapter 4.
+- strand: local
+  year: 1834
+  fact: A winter of scarce game; the villages lived on stored corn.
+  evidence_level: historical
+  reference: Maximilian, Prince of Wied, Travels in the Interior of North America 1832-1834, part 3, an outsider record.
+- strand: local
+  year: 1835
+  fact: Rats got into the corn stores.
+  evidence_level: historical
+  reference: Prairie Public, Dakota Datebook, Rats at Fort Clark, 2021, from Chardon's journal, an outsider record.
+- strand: local
+  year: 1837
+  fact: A steamboat reached Fort Clark in June, and smallpox came into the villages in July.
+  evidence_level: historical
+  reference: North Dakota Studies, Smallpox Epidemic of 1837.
+- strand: local
+  year: 1838
+  fact: The survivors moved to the winter villages and lived with Hidatsa.
+  evidence_level: historical
+  reference: North Dakota Studies, MHA timeline.
+- strand: local
+  year: 1839
+  fact: On 9 January the emptied old village was burned.
+  evidence_level: historical
+  reference: Chardon's journal at Fort Clark, an outsider record, as cited in a general encyclopedia. to_check

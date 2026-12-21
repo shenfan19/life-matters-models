@@ -13,6 +13,7 @@ The directory is named `authoring` rather than `model` to keep it distinct from 
 - [variables_and_equations.md](variables_and_equations.md): The three variable types and the `evidence_type` conversion rules, and the execution details of equations such as `step_unit`/`priority` and Euler discrete integration, going into more detail than the specification's own field definitions and including design rationale and known pitfalls.
 - [regimens_and_optimization.md](regimens_and_optimization.md): The complete usage of `simulation.plans[*].regimens` and `optimization`, including positive and negative examples, the `lm_score` healthy-duration core metric, the T1-T4 decision-variable tiers, and the embedded format of `optimization.results`.
 - [imports_and_organization.md](imports_and_organization.md): The `imports` merge rules and the model classification directory conventions.
+- [stability_verification.md](stability_verification.md): The stability ladder for coupled component sets, which verifies self stability and closure for each system alone, then every pair, then progressively larger subsets, with the plan battery, the variable classes and the criteria. Read this before adding a coupling between components.
 
 ## Division of labor with LM_format_1.0.md
 

@@ -1,0 +1,22 @@
+metadata:
+  name: fenfei_aheng
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Adult fictional character in Buneng Fenfei: Palace maid Aheng. Values are game assumptions.'
+imports:
+  - ../palace_life
+variables:
+  age_years:
+    value: 24
+  wealth:
+    value: 6
+  appearance:
+    value: 0.48
+  ambition:
+    value: 0.42
+  cycle_day:
+    value: 22
+  rank_level:
+    value: 0.08
+  trust:
+    value: 0.63

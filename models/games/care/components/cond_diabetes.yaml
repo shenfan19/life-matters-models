@@ -1,0 +1,231 @@
+metadata:
+  name: cond_diabetes
+  version: '3'
+  lm_format_version: '1.1'
+  description:
+    problem: A family member with type 2 diabetes. Meals push the blood glucose up, insulin sensitivity and medicine bring it back down. A carer can keep the medicine on time, check the glucose and help choose dinner.
+    method: |
+      - Glucose dm_glucose is raised by the carbohydrate eaten and falls back toward a baseline at a rate set by insulin sensitivity times the effect of the medicine; the baseline includes the hepatic output of each hour.
+      - The medicine effect dm_med rises by the dose taken and decays with a time constant of fourteen hours; a higher effect raises the sensitivity.
+      - The three-day average dm_avg follows the glucose with a time constant of 72 hours, the glycated index on the time scale of the game.
+      - The long-term strain dm_strain accumulates while the average stays above 150 and recovers slowly.
+      - The wish to check the glucose dm_check_debt rises faster when the average is high and slower in sleep; a check, given as the rise of the level of the need, sets it back.
+      - The carbohydrate of a step, dm_carbs_in, is the meal carbohydrate plus the change a choice of dish makes; a body that knows what was eaten replaces this equation.
+      - Every equation runs only while has_diabetes is 1, so the file can sit in the body of a person without diabetes.
+    limitations: |
+      - Insulin secretion has no dynamics of its own; a secretion defect and a loss of sensitivity are one parameter.
+      - There is no hypoglycaemia: the medicine does not push the glucose below 70.
+      - Time runs on the scale of the game, not of real months and years; complications are the single index dm_strain.
+  ratings:
+    importance: 0.75 - diabetes is among the most common chronic diseases a family member helps with
+    variable: 0.25 - coefficients chosen by hand
+    equation: 0.25 - one compartment with linear clearance and meal inputs
+    simulation: 0.5 - post-meal peaks and fasting baseline fall in the common clinical range
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+
+imports:
+  - ./day
+
+variables:
+  has_diabetes:
+    type: parameter
+    value: 1
+    unit: dimensionless
+    description: 1 when the person has diabetes.
+  speed_sugar:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    description: Rate multiplier of the person for the wish to check.
+  dm_sens:
+    type: parameter
+    value: 0.45
+    unit: dimensionless
+    description: Insulin sensitivity, the secretion defect folded in; 0.7 mild, 0.45 moderate, 0.3 advanced.
+  dm_g0:
+    type: parameter
+    value: 95.0
+    unit: mg/dL
+    description: Glucose the clearance returns to.
+  dm_hgp:
+    type: parameter
+    value: 12.0
+    unit: mg/dL/hour
+    description: Hepatic glucose output.
+  dm_k_carb:
+    type: parameter
+    value: 1.0
+    unit: mg/dL/g
+    description: Rise of the glucose per gram of carbohydrate reaching the blood after the meal.
+  dm_k_clear:
+    type: parameter
+    value: 0.6
+    unit: 1/hour
+    description: Clearance rate at full sensitivity.
+  dm_med_gain:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    description: Rise of the sensitivity at a full medicine effect.
+  dm_tau_med_h:
+    type: parameter
+    value: 14.0
+    unit: hour
+  dm_tau_avg_h:
+    type: parameter
+    value: 72.0
+    unit: hour
+  dm_strain_thr:
+    type: parameter
+    value: 150.0
+    unit: mg/dL
+  dm_k_strain:
+    type: parameter
+    value: 0.004
+    unit: 1/hour
+  dm_k_heal:
+    type: parameter
+    value: 0.002
+    unit: 1/hour
+  dm_k_check:
+    type: parameter
+    value: 0.05
+    unit: 1/hour
+  dm_carbs:
+    type: input
+    value: 0.0
+    unit: g
+    description: Carbohydrate of the meals eaten in the step.
+  extra_carbs:
+    type: input
+    value: 0.0
+    unit: g
+    description: Carbohydrate added to or taken from a regular meal by a choice of dish, negative for a lighter meal.
+  medication_dose:
+    type: input
+    value: 0.0
+    unit: dose
+    description: Doses of the medicine taken in the step.
+  relief_sugar:
+    type: input
+    value: 0.0
+    unit: fraction
+    description: Rise of the level of the need to check the glucose the game gave in the step, 1 a full check.
+  dm_carbs_in:
+    type: state
+    value: 0.0
+    unit: g
+    description: Carbohydrate that reaches the blood in the step.
+  dm_sens_eff:
+    type: state
+    value: 0.45
+    unit: dimensionless
+    description: Sensitivity with the medicine effect.
+  dm_glucose:
+    type: state
+    value: 140.0
+    unit: mg/dL
+    bounds: [70.0, 400.0]
+    description: Blood glucose.
+  dm_med:
+    type: state
+    value: 0.5
+    unit: index
+    bounds: [0.0, 1.5]
+    description: Medicine effect, a dose adds one.
+  dm_avg:
+    type: state
+    value: 140.0
+    unit: mg/dL
+    bounds: [70.0, 400.0]
+    description: Average glucose of the last three days.
+  dm_strain:
+    type: state
+    value: 0.0
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: Long-term strain, 0 to 1.
+  dm_check_debt:
+    type: state
+    value: 0.2
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: How much the person wants the glucose checked.
+
+equations:
+  dm_carbs_eaten:
+    description: Carbohydrate of the step, the meals and the change a choice of dish makes.
+    priority: 42
+    condition: has_diabetes == 1
+    dynamics:
+      dm_carbs_in: dm_carbs + extra_carbs
+  dm_med_dynamics:
+    description: The medicine effect decays and rises by the doses taken.
+    priority: 41
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      dm_med: dm_med * exp(-step / dm_tau_med_h) + medication_dose
+  dm_sensitivity:
+    description: Sensitivity raised by the medicine effect.
+    priority: 40.5
+    condition: has_diabetes == 1
+    dynamics:
+      dm_sens_eff: dm_sens * (1.0 + dm_med_gain * min(1.0, dm_med))
+  dm_glucose_dynamics:
+    description: Carbohydrate raises the glucose, sensitivity with the medicine sets how fast it falls back.
+    priority: 40
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      dm_glucose: dm_glucose + dm_k_carb * dm_carbs_in + step * (dm_hgp - dm_k_clear * dm_sens_eff * (dm_glucose - dm_g0))
+  dm_avg_dynamics:
+    description: Average glucose of the last three days.
+    priority: 39
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      dm_avg: dm_avg + (dm_glucose - dm_avg) * (1.0 - exp(-step / dm_tau_avg_h))
+  dm_strain_dynamics:
+    description: Strain accumulates while the average stays above the threshold and recovers slowly.
+    priority: 38
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      dm_strain: dm_strain + step * (dm_k_strain * max(0.0, dm_avg - dm_strain_thr) / 100.0 - dm_k_heal * dm_strain)
+  dm_check_dynamics:
+    description: The wish to check rises, slower in sleep and faster when the average is high.
+    priority: 37
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      dm_check_debt: dm_check_debt + step * dm_k_check * speed_sugar * (1.0 + 1.5 * min(1.0, max(0.0, (dm_avg - 140.0) / 100.0))) * (1.0 - 0.7 * asleep)
+  dm_check_done:
+    description: A check of the glucose sets the wish back.
+    priority: 36
+    condition: has_diabetes == 1
+    dynamics:
+      dm_check_debt: dm_check_debt - relief_sugar
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [dm_glucose, dm_avg, dm_med, dm_strain, dm_check_debt]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}
+        - {variable: medication_dose, time_start: '08:00', value: 1, label: Scheduled medicine input for the model scenario}
+        - {variable: relief_sugar, time_start: '10:00', value: 1, label: Daily glucose check}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}

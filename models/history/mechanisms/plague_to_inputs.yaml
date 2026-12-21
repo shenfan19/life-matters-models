@@ -1,0 +1,58 @@
+metadata:
+  name: plague_to_inputs
+  lm_format_version: '1.0'
+  updated: '2026-12-05'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: The surroundings give each cell and year the number of plague outbreaks recorded in its towns. A body takes the epidemic of the year.
+    result: The epidemic level of the year rises with the outbreaks recorded in the cell, up to the worst.
+    limitations: The catalogue covers Europe and the Mediterranean from 1347 to 1900 and has gaps; elsewhere the input is zero because nothing is recorded. The size of an outbreak is not recorded; the gain is an assumption to be calibrated.
+  ratings:
+    variable: 0.5 - Recorded outbreaks, sizes not recorded
+    equation: 0.25 - Linear and capped
+    simulation: 0.5 - Runs over a demonstration plan
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - Plague in Europe and the Mediterranean
+    innovation: 0.25 - A plain transfer from a catalogue to an input of a body
+    confidence: 0.25 - Not yet calibrated
+  tags: [surroundings, epidemics, history]
+variables:
+  plague_outbreaks:
+    type: input
+    value: 0.0
+    unit: outbreaks recorded in the cell in the year
+    bounds: [0, 127]
+    description: Plague outbreaks recorded in the towns of the cell in the year
+  plague_gain:
+    type: parameter
+    value: 0.3
+    unit: per outbreak
+    bounds: [0, 1]
+    description: Epidemic level per recorded outbreak in the cell
+    evidence_level: assumption
+    reference: to be calibrated against the burials of plague years, such as London 1665
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds: [0, 1]
+    io_role: output
+    description: Epidemic of the year, 0 none to 1 the worst
+equations:
+  epidemic_level:
+    description: The epidemic level rises with the recorded outbreaks, up to 1
+    dynamics:
+      epidemic_level: min(1, plague_gain * plague_outbreaks)
+simulation:
+  step_size: {value: 1, unit: day}
+  start_date: '1900-01-01'
+  end_date: '1901-12-31'
+  output_variables: [epidemic_level]
+  plans:
+  - id: demonstration
+    label: An ordinary year and a year with two recorded outbreaks
+    regimens:
+    - {variable: plague_outbreaks, time_start: '00:00', time_end: '24:00', value: 2, delivery: level, date_range: ['1901-01-01', '1901-12-31'], label: plague year}

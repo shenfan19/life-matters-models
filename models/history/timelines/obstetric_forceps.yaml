@@ -1,0 +1,94 @@
+metadata:
+  name: obstetric_forceps
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of treatment against obstructed childbirth: dated arrivals by region, years 100 to 1900.'
+    origin: England, 1600 to 1630. Invented in the Chamberlen family and kept as a family secret for about a century.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: treatment
+    target: obstructed childbirth
+    origin_reference: obstetric_forceps_4
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  obstetric_forceps_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far treatment against obstructed childbirth has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  obstetric_forceps_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  obstetric_forceps_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      obstetric_forceps_stage: '0'
+      obstetric_forceps_reach: '0'
+  obstetric_forceps_england_used_by_some:
+    description: 'England: used by some, years 1600 to 1720, taken from 1600. Used only by the Chamberlens and their clients. Evidence estimate.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1600
+    priority: 10
+    reference: obstetric_forceps_1
+    dynamics:
+      obstetric_forceps_stage: max(obstetric_forceps_stage, 2)
+  obstetric_forceps_england_known:
+    description: 'England: known, years 1733, taken from 1733. Edmund Chapman published a description of the forceps. Evidence historical.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1733
+    priority: 10
+    reference: obstetric_forceps_2
+    dynamics:
+      obstetric_forceps_stage: max(obstetric_forceps_stage, 1)
+  obstetric_forceps_england_and_scotland_used_by_some:
+    description: 'England and Scotland: used by some, years 1750 to 1800, taken from 1750. William Smellie taught forceps delivery to men-midwives in London from the 1740s and published his Treatise in 1752. Evidence estimate.'
+    condition: (in_box(lonlat, [[-8, 2], [50, 59]])) and year >= 1750
+    priority: 10
+    reference: obstetric_forceps_3
+    dynamics:
+      obstetric_forceps_stage: max(obstetric_forceps_stage, 2)
+  obstetric_forceps_reach_england:
+    description: 'England, from 1720: wealthy households able to call a man-midwife.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1720
+    priority: 10
+    dynamics:
+      obstetric_forceps_reach: '1'
+  obstetric_forceps_reach_england_and_scotland:
+    description: 'England and Scotland, from 1750: city households with a trained accoucheur.'
+    condition: (in_box(lonlat, [[-8, 2], [50, 59]])) and year >= 1750
+    priority: 10
+    dynamics:
+      obstetric_forceps_reach: '1'
+references:
+- id: obstetric_forceps_1
+  citation: Drife J. 2002, Postgraduate Medical Journal 78, 311-315, to_check
+- id: obstetric_forceps_2
+  citation: Chapman E. 1733, An Essay on the Improvement of Midwifery; Drife J. 2002, to_check
+- id: obstetric_forceps_3
+  citation: Smellie W. 1752, A Treatise on the Theory and Practice of Midwifery; Drife J. 2002, to_check
+- id: obstetric_forceps_4
+  citation: 'Drife J. 2002, The start of life: a history of obstetrics, Postgraduate Medical Journal 78, 311-315, to_check'

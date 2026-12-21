@@ -1,0 +1,78 @@
+metadata:
+  name: opinion_critical_mass_so_historical
+  lm_format_version: "1.0"
+  version: "1.0.0"
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: >
+      本文件用一个真实、长跨度的全国性民意变迁案例，检验 opinion_critical_mass 参考组件里
+      跨尺度直接复用的临界质量阈值，即Centola et al. (2018)在数十人规模受控实验中测得的
+      约25%阈值，能否在国家尺度的态度扩散过程中同样成立。案例为美国民众对同性婚姻合法化
+      的支持率，1996年Gallup追踪调查测得的27%已经略高于25%的阈值，如果双稳态机制在这一
+      尺度上同样成立，模型应当预测支持率在此后迅速被推向饱和。
+    method: >
+      opinion_support_share初始值取1996年Gallup实测值27，不额外施加advocacy_push，即
+      advocacy_push全程为0，纯粹检验双稳态机制本身在零外源推动下的自由演化，这是对
+      跨尺度复用假设最宽松、对模型最有利的检验条件：如果连零推动力下的自由演化都不吻合
+      真实轨迹，加入推动力只会让预测的饱和更快，不会缓解，见下方limitations。
+    result: >
+      --sim实测：opinion_support_share在第232天，约合1996年8月，跨过50分，第457天，
+      约合1997年4月，跨过99.9分并在此后维持满值直至2015年末。真实Gallup轨迹用了约15年
+      才从1996年的27%缓慢爬升到2011年首次过半的53%，模型预测同样的1996年起点在不到16个
+      月内就会跨过半数并饱和到接近全体一致，存在数量级上的时间尺度错配。进一步的诊断性
+      k_diffusion_rate扫描显示，这一错配不是单一取值不当导致的偶然结果：能让2004年
+      检查点接近42%的取值区间，如0.002对应31.6%，同一取值下2015年检查点已达75.9%，
+      远超真实的60%；能让2015年检查点不严重超调的更低取值，如0.001对应34.1%，2004年
+      检查点又降到28.6%，明显低于真实的42%。测试范围内不存在任何单一k_diffusion_rate
+      取值能同时接近1996/2004/2011/2015四个真实锚点，说明双稳态机制内生的先慢后快后趋缓
+      的S形加速结构，与真实民调呈现的相对平稳、接近线性的多年爬升形状本身不匹配，而不只是
+      速度参数未标定准确的问题。
+    limitations: >
+      本案例只使用单一聚合状态变量代表全国民意，不含任何人口分群、世代结构或人际连接
+      拓扑，无法表达真实态度变迁研究中已确立的另一条机制：世代更替，即年长、支持率较低
+      的世代被年轻、支持率较高的世代逐步替代，而非同一批人的个体态度发生转化，这条机制
+      与个体层面的社会传染/临界质量机制是两种不同的因果路径，本模型的聚合状态变量结构
+      无法区分二者，只能报告聚合轨迹本身是否吻合，不能判断吻合或不吻合的具体成因。
+      advocacy_push全程取0是刻意简化，真实历史上媒体能见度、精英表态、法院裁决等推动
+      因素并非恒为零，但由于这些因素没有可直接文献标定的量化强度指数，加入非零推动力
+      需要标定选择，会削弱本案例作为"最宽松检验"的干净性，故本文件不引入。
+  ratings:
+    importance: 0.5 - 跨尺度理论迁移的方法论价值真实，但本文件是参考组件的验证案例而非框架核心模型
+    variable: 1.0 - 初始值与四个校准检查点(1996/2004/2011/2015)均为Gallup官方实测民调数据，非估算或转写
+    equation: 0.5 - 核心双稳态机制来自Centola et al.(2018)单篇Science实验研究，非独立复现多次的标准形式
+    simulation: 1.0 - 对四个独立Gallup数据点逐点比对，并用系统性k_diffusion_rate参数扫描排除单纯标定不准的可能
+    optimization: 0.0 - 本文件不含optimization，advocacy_push刻意固定为0作为最宽松检验条件
+    innovation: 0.5 - 核心机制沿用Centola已知路径，用系统参数扫描证伪跨尺度迁移假设是该案例的方法论贡献
+    confidence: 0.25 - 系统扫描确认双稳态S形机制与真实民调近线性多年爬升形状存在数量级时间尺度错配，非标定问题
+  tags: [opinion-dynamics, social-physics, critical-mass, same-sex-marriage, historical-calibration, so]
+
+imports:
+  - ../../../references/social/psychology/opinion/opinion_critical_mass_2026
+
+references:
+  - citation: "Gallup (2015) Record-High 60% of Americans Support Same-Sex Marriage."
+    description: "1996年27%、2004年42%、2011年53%(首次过半)、2015年60%四个民调实测锚点。"
+  - citation: "Centola D, Becker J, Brackbill D, Baronchelli A (2018) Experimental evidence for tipping points in social convention. Science 360(6393):1116-1119."
+    description: "被检验的临界质量阈值来源，见 opinion_critical_mass 参考组件。"
+
+variables:
+  opinion_support_share:
+    value: 27
+    description: "1996年初始值，Gallup追踪调查实测美国同性婚姻合法化支持率"
+    reference: "Gallup (2015) Record-High 60% of Americans Support Same-Sex Marriage"
+
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: "1996-01-01"
+  end_date: "2016-12-31"
+  output_variables: [opinion_support_share, polarization_backlash]
+  plans:
+    - id: "us_marriage_equality_opinion"
+      label: "美国同性婚姻合法化民意支持率，1996-2015，零外源推动力的自由演化"
+      regimens: []
+  mc:
+    runs: 1

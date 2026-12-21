@@ -1,0 +1,88 @@
+metadata:
+  name: strata_foraging
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: Households of a foraging, herding or fishing society, one stratum.
+    strata:
+    - household
+    limitations: Every number an assumption of the first phase.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - strata
+variables:
+  share_household:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Share of households, household
+    reference: background_rules
+  food_household:
+    type: parameter
+    value: 1.1
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: Food in an ordinary year, household
+    reference: background_rules
+  wealth_household:
+    type: parameter
+    value: 0.2
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Wealth, household
+    reference: background_rules
+  activity_household:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Share of the day spent in hard work, household
+    reference: background_rules
+  exposure_household:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Share of a shortfall that reaches the household, household
+    reference: background_rules
+  marriage_age_female:
+    type: parameter
+    value: 18
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    reference: background_rules
+  marriage_age_male:
+    type: parameter
+    value: 22
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    reference: background_rules
+references:
+- id: background_rules
+  citation: Assumptions of the first phase for the template foraging, to be replaced by HYDE, D-PLACE and Seshat where they give a value.

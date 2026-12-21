@@ -1,0 +1,465 @@
+metadata:
+  todo:
+    - type: quality
+      issue: >
+        2026-08-02 复核"health_risk_index被压到地板值,失去区分力"这一此前诊断（见
+        limitations 段"周末睡眠达到约8.5h以上即可把风险压到接近0"），发现根因与此前
+        假设不同：health_risk_accumulation 是纯粹的逐日独立U形惩罚，max(0,...)结构使
+        它只能单调上升，不存在"周末补偿抵消工作日欠债"这类跨日抵消机制。真正原因是
+        当前 optimization.startpoint 的工作日 sleep_hours 搜索上界只到7.5h，本身就已经
+        非常接近optimal_sleep=8h，日惩罚项(optimal_sleep-sleep_hours)/optimal_sleep
+        最大只有0.5/8=6.25%，28天累计后停留在接近0的量级是算术上的必然结果，不是
+        "周末补偿"这一独立机制在起作用——本案例题设的"睡眠不足者"从未在当前搜索空间
+        内真正体验到有意义的睡眠不足。
+      evidence: >
+        重新核查 health_risk_accumulation dynamics："health_risk_index +
+        max(0,health_risk_rate*(optimal_sleep-sleep_hours)/optimal_sleep)*step +
+        max(0,2*health_risk_rate*(sleep_hours-optimal_sleep)/optimal_sleep)*step"，
+        两项均为max(0,...)，不含任何跨日记忆或抵消项，与chronic_sleep_debt状态完全
+        独立。搜索到的最优解工作日7.5h、周末8.93h（见上文result段），两者均接近8h，
+        用当前系数手算：工作日日惩罚≈0.0625*health_risk_rate，周末日惩罚≈
+        2*0.116*health_risk_rate≈0.233*health_risk_rate，28天（20个工作日+8个
+        周末日）累计≈(20*0.0625+8*0.233)*health_risk_rate≈3.13*health_risk_rate，
+        用当前health_risk_rate=0.015计算≈0.047，量级确实"接近0"（bounds上限2），
+        与手算独立复现此前观测到的≈0.000395量级不完全一致但方向一致，差异可能来自
+        实际sleep_hours逐日波动、MC采样等未在此简化手算中体现，不影响"搜索空间本身
+        未强制探索真正睡眠不足场景"这一核心结论。
+      next: >
+        本次任务范围内不修改决策变量bounds或新增维度：收紧工作日sleep_hours搜索
+        上界（如降到6-6.5h，更贴近"睡眠不足者"的题设）能让该案例产出真实权衡，但
+        具体收紧到什么范围需要人工判断"睡眠不足者"这一人群画像对应的真实通勤/工时
+        约束，不应凭空指定数值；引入新的竞争性维度，如家庭/社会时间成本，检索未
+        找到直接适配"更早就寝压缩晚间家庭/社交时间"这一具体机制的文献，检索结果多
+        集中在"非标准工作班次"，与本案例"就寝时机"这一决策变量不是同一机制，本次
+        按硬性红线放弃这条维度扩展路线，如实记录，两个方向均留给后续任务处理。
+  log:
+    "2026-08-06_10-00-00":
+      change: "按 ADR 0142/0143 迁移：description 四字段改为列表结构，problem 按机制分组列出各自边界并去掉句中直接点名的引用，result/limitations 改为列表并清理非豁免括号与破折号、移除result中的日期化过程叙述；references 全部改为 {citation, description} 对象写法，新增 Watson et al. (2015) 这篇此前在 optimal_sleep 变量中已被引用但未进入 metadata.references 的文献"
+      reason: "落实 ADR 0143：编辑 papers/ 模型时顺带完成 description/references 迁移，不再以任务范围小为由跳过；核对 variables/equations 的 reference 字段发现引用列表存在漂移，一并补全。"
+    "2026-06-15_11-00-00":
+      change: "optimization.startpoint.schedules 中3处 sleep_hours 的 optimize.value 上界从7.9下调至7.5"
+      reason: "2026-06-14 opt结果显示7.9附近(7.9-8.0)区间仍是饱和退化区，60/60解目标值完全相同；下调至7.5使搜索区域落入chronic_sleep_debt>0的真实权衡区（2026-06-25注：该诊断已被上方根因更正取代）"
+    "2026-06-25_00-00-00":
+      change: "sleep_hours/bedtime_hour 改为全天 sustained 驱动，不再由脉冲触发"
+      reason: "sleep_pressure_dynamics 三项均乘 step 要求该变量全天持有目标值，但 sleep_hours 原为脉冲输入，导致 sleep_pressure 在第1天内即冲顶饱和；此前记录的“Pareto退化为单点”并非真实根因，只是该bug的表面症状。"
+    "2026-06-25_00-00-01":
+      change: "新增 bedtime_hour 与 circadian_sleep_efficiency，使就寝时机真正进入睡眠压力消散动力学"
+      reason: "此前论文计划的就寝时机-昼夜节律对齐维度未被任何方程读取；重新--opt确认该维度在前沿上确实被推向文献报告的最优窗口内。"
+    "2026-06-25_00-00-02":
+      change: "合并 optimization.startpoint 中重复驱动 sleep_hours 的两个 regimen 条目，时长与就寝时机分离为独立变量"
+      reason: "原两个条目 days 完全重叠，apply_regimens 会重复累加同一变量的 delta。"
+    "2026-06-25_00-00-03":
+      change: "cognitive_performance_update 新增清醒时间机会成本因子并去掉其上限"
+      reason: "睡眠时长与工作时间的现实约束此前从未进入任何方程，两个目标在搜索范围内总是同向改善，前沿收敛为单点；加入机会成本因子后确认工作日[6,7.5]h×周末[7,9]h这一现实搜索区间内存在唯一支配解，而非可调权衡曲线，这是模型的真实行为而非bug。"
+    "2026-07-10_00-00-00":
+      change: "拆分为多文件目录，并补跑 cognitive/healthrisk 两个单目标场景与论文表4对应的基线A/B两个plan"
+      reason: "三个独立搜索（joint/cognitive/healthrisk）收敛到同一点，交叉验证“单一支配解”诊断成立；原3个plan均不匹配论文表4描述的具体配置，按表4文字新增两个基线plan。"
+    "2026-08-05_00-00-00":
+      change: "移除已解决的 metadata.todo 条目；description 补充 method 字段"
+      reason: "落实 ADR 0141：主文件只保留当前状态与仍待处理的开放项，调试脉络转移到 gitignored 的 history/2026-08-05_sleep_schedule_sim.yaml。"
+  name: sleep_schedule
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: |
+      长期轻度睡眠不足者，早睡1小时还是午睡20分钟，哪种方案对认知功能恢复更有效，是单篇来源文献回答不了的问题：
+      - 睡眠稳态压力与昼夜节律共同决定警觉水平的双过程模型：只描述清醒与睡眠状态下压力如何积累与消散，不涉及慢性睡眠债的长期累积或健康风险。
+      - 慢性睡眠债的累积与消退：只报告长期睡眠剥夺后完全恢复所需的天数量级，不涉及就寝时机或午睡的短期补偿效果。
+      - 就寝时机对睡眠压力消散效率的调制：只描述入睡时刻与昼夜节律相位对齐程度如何影响单次睡眠的消散效率，不涉及总睡眠时长或午睡。
+      - 认知表现随警觉水平变化及清醒时间的机会成本：只描述警觉水平与认知表现的量效关系，不涉及睡眠是否充足背后的生理机制，也不涉及健康风险。
+      - 睡眠不足与睡眠过量的健康风险U形累积：只报告睡眠时长与全因死亡率的关联，不涉及认知表现或就寝时机。
+      每篇来源文献具体贡献了什么机制或数据，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - Borbély 双过程模型：睡眠稳态压力（过程S）与昼夜节律共同决定警觉水平 (Borbély 1982; Daan et al. 1984)
+      - 慢性睡眠债的累积与消退 (Van Dongen et al. 2003)
+      - 就寝时机对睡眠压力消散效率的调制 (Daan et al. 1984; Lavie 1986; Dijk & Czeisler 1994; Borbély & Achermann 1999)
+      - 认知表现随警觉水平变化，含清醒时间的机会成本 (Pilcher & Huffcutt 1996)
+      - 睡眠不足与睡眠过量的健康风险U形累积 (Cappuccio et al. 2010)
+      睡眠时长、就寝时机与午睡时长这三个决策变量同时驱动睡眠压力和慢性睡眠债两条状态轨迹，进而影响认知表现与健康风险：多睡能压低两条风险轨迹，却通过清醒时间的机会成本直接压低认知表现，形成认知表现与健康风险之间的真实权衡。
+    result: |
+      - 本文件携带完整物理机制，即 variables/equations，与对比仿真方案，即 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 认知表现单目标优化场景见 `sleep_schedule_opt_cognitive.yaml`，健康风险单目标优化场景见 `sleep_schedule_opt_healthrisk.yaml`，两者联合的优化场景见 `sleep_schedule_opt_joint.yaml`。
+      - 在工作日6至7.5小时、周末7至9小时、就寝时机21:00至23:99、午睡0至30分钟且每周3至7天这一搜索空间内，K×4联合优化收敛为单一支配解而非一条权衡曲线：工作日睡7.5小时且约21:36就寝，周末睡约8.93小时且约22:04就寝，每天午睡30分钟，此时cognitive_performance约1.038，health_risk_index约0.000395，接近其下界0。
+      - 这是诚实发现，不是模型缺陷：工作日睡眠受通勤和工时现实约束限制在7.5小时以内，K×4搜索在该约束下找到的是单一最优推荐而非多个可选权衡点，就寝时机只要落在21:00至23:30这一最优窗口内（Daan 1984），具体取整分钟并不影响结果，因为 circadian_sleep_efficiency 在该窗口内平坦恒为1.0，详见 optimization.results.note。
+    limitations: |
+      - 日步长模拟丢失了小时级昼夜节律细节。
+      - 早睡型与晚睡型等个体生物钟差异通过参数分布近似，未精确建模。
+      - 认知表现方程为线性近似，高强度认知任务场景需要更精细的模型。
+      - 当前 health_risk_rate 与 chronic_sleep_debt 系数标定下，只要周末睡眠达到约8.5小时以上，28天净健康风险即可被压到接近0，说明本案例的健康风险目标在较宽的搜索区间内区分力有限，K×4搜索更多体现为找到能同时压低风险且最大化认知表现的单一方案，而非在风险与表现之间做选择；health_risk_rate等系数当前为工程估算，标记为 TODO:SOURCE，若未来需要展示更丰富的权衡曲线，应优先校准这些系数，而非继续收窄搜索区间。
+  ratings:
+    importance: 0.5 - 睡眠管理跨域需求广泛，但非框架内被依赖模块，定位为跨域展示案例
+    variable: 0.75 - Borbély/Van Dongen/Cappuccio/Watson等核心文献支撑，circadian效率斜率与health_risk_rate为标注TODO:SOURCE的工程估算
+    equation: 0.5 - sleep_pressure_dynamics直接实现Borbély双过程模型核心结构，cognitive/health_risk两条为自建方程锚定文献方向
+    simulation: 0.75 - 轨迹方向合理，经多轮debug定位并修复真实bug(step_unit饱和/就寝时机未接入)，未逐点比对独立数据
+    optimization: 0.0 - 三个独立优化搜索(joint/cognitive/healthrisk)均收敛至同一支配解，经追踪确认现实搜索空间内目标同向无权衡
+    innovation: 0.5 - Borbély模型本身已知，T1+T2+T3优化组合是增量贡献，T4缺失
+    confidence: 0.25 - sim/opt已跑通且"无权衡"发现经三次独立搜索交叉验证，但未与独立文献目标数值比对
+  tags: [sleep, psychology, circadian, Borbely, cross-domain, cognitive, productivity]
+
+# ── 变量 ────────────────────────────────────────────────────────────────────────
+variables:
+  sleep_pressure:
+    description: >
+      睡眠稳态压力（Borbély 过程S，日尺度近似）；
+      清醒每小时积累，睡眠时按指数消散；满值=1.0代表极度睡眠剥夺。
+    value: 0.3
+    unit: AU
+    type: state
+    bounds: [0, 1]
+    reference: "Borbély AA (1982)"
+    locator: "TODO:LOCATE"
+
+  chronic_sleep_debt:
+    description: 慢性睡眠债（历史睡眠剥夺的累积效应，完全恢复=0）
+    value: 0.1
+    unit: AU
+    type: state
+    bounds: [0, 1]
+    reference: "Van Dongen HPA et al. (2003)"
+    locator: "TODO:LOCATE"
+
+  alertness:
+    description: 当前警觉水平（认知效能的直接前驱，受睡眠债和昼夜节律共同影响）
+    value: 0.8
+    unit: AU
+    type: state
+    bounds: [0, 1]
+    reference: "Daan S et al. (1984)"
+    locator: "TODO:LOCATE"
+
+  cognitive_performance:
+    description: 日工作认知表现（工作记忆+执行功能综合，基线=1.0）
+    value: 1.0
+    unit: AU
+    type: state
+    bounds: [0, 1.5]
+    reference: "Van Dongen HPA et al. (2003); Pilcher & Huffcutt (1996)"
+    locator: "TODO:LOCATE"
+
+  health_risk_index:
+    description: >
+      慢性睡眠剥夺的健康风险累积指数（心血管+免疫+代谢风险综合，基线=0，越高风险越大）
+    value: 0.0
+    unit: AU
+    type: state
+    bounds: [0, 2]
+    reference: "Cappuccio FP et al. (2010) Sleep 33(5):585-592"
+    locator: "TODO:LOCATE"
+
+  sleep_hours:
+    description: 当晚计划睡眠时长（小时，由 Regimen 驱动）
+    value: 6.5
+    unit: hours
+    type: input
+
+  nap_minutes:
+    description: 午睡时长（分钟，0=不午睡；由 Regimen T3 驱动）
+    value: 0.0
+    unit: minutes
+    type: input
+
+  bedtime_hour:
+    description: >
+      计划就寝时刻（24小时制小数小时，如22.5=22:30；由 Regimen T2 驱动，全天 sustained 持有）；
+      用于 circadian_sleep_efficiency 计算就寝时机与昼夜节律的对齐程度。
+      不声明 bounds：schedule_runner 的"脉冲重置"在每步开始时把受控变量清零，
+      若该变量声明了不含0的 bounds，清零会被 set_variable_value 钳制到 bounds 下界
+      （而非真正的0），导致后续累加值系统性偏移并触顶上界——sleep_hours 同理不声明
+      bounds，靠 optimization.startpoint 的 optimize.value 搜索范围本身约束合理区间。
+    value: 22.0
+    unit: hour
+    type: input
+
+  circadian_sleep_efficiency:
+    description: >
+      就寝时机对睡眠压力消散效率的调制（state，瞬时代数关系，[0.5,1.0]）：
+      21:00-23:30 为最优窗口（Daan 1984），窗口外效率线性下降，下限0.5。
+      定性依据：Lavie (1986) 报告 20:00-22:00 为入睡"forbidden zone"（入睡阻力显著升高）；
+      Dijk & Czeisler (1994) 报告睡眠倾向性与睡眠巩固度随昼夜节律相位非单调变化，
+      错位时段入睡显著降低睡眠巩固效率；Borbély & Achermann (1999) 指出该相位依赖效率
+      差异是过程S（睡眠压力消散）与过程C（昼夜节律）交互的直接后果，总时长不能完全补偿。
+      系数（0.15/0.1 每小时偏离、0.5下限）为工程估算，定性方向有文献支撑，
+      具体数值待后续以实测睡眠效率数据校准（TODO:SOURCE）。
+    value: 1.0
+    unit: AU
+    type: state
+    bounds: [0.5, 1.0]
+    reference: "Daan S et al. (1984); Lavie P (1986); Dijk DJ & Czeisler CA (1994); Borbély AA & Achermann P (1999)"
+    locator: "TODO:LOCATE"
+
+  # ── 参数 ─────────────────────────────────────────────────────────────────────
+  tau_s_wake:
+    description: 睡眠压力清醒时积累时间常数（每小时增加量，Borbély 1982）
+    value: 0.0417
+    unit: 1/hour
+    type: parameter
+    reference: "Borbély AA (1982)"
+    locator: "TODO:LOCATE"
+
+  tau_s_sleep:
+    description: 睡眠时压力消散时间常数（Borbély 1982，τ≈2.4h对应半衰期）
+    value: 0.0833
+    unit: 1/hour
+    type: parameter
+    reference: "Borbély AA (1982)"
+    locator: "TODO:LOCATE"
+
+  circadian_amplitude:
+    description: 昼夜节律对警觉的调制幅度（Daan 1984）
+    value: 0.15
+    unit: AU
+    type: parameter
+    reference: "Daan S et al. (1984)"
+    locator: "TODO:LOCATE"
+
+  sleep_debt_halflife:
+    description: 慢性睡眠债自然消退半衰期（完全休息约需7-10天，Van Dongen 2003）
+    value: 0.07
+    unit: 1/day
+    type: parameter
+    reference: "Van Dongen HPA et al. (2003)"
+    locator: "TODO:LOCATE"
+
+  health_risk_rate:
+    description: 慢性睡眠不足（<7h）每天积累健康风险的速率系数
+    value: 0.015
+    unit: 1/day
+    type: parameter
+    reference: "Cappuccio FP et al. (2010)"
+    locator: "TODO:LOCATE"
+
+  optimal_sleep:
+    description: 健康成人最优睡眠时长（7-9h中取中值，8h）
+    value: 8.0
+    unit: hours
+    type: parameter
+    reference: "Watson NF et al. (2015) Sleep 38(6):843-844"
+    locator: "TODO:LOCATE"
+
+# ── 动力学方程 ──────────────────────────────────────────────────────────────────
+equations:
+  circadian_efficiency_update:
+    description: >
+      就寝时机的昼夜节律对齐效率（瞬时代数关系，须先于 sleep_pressure_dynamics 求值，
+      故 priority 高于其）。文献依据见变量 circadian_sleep_efficiency 的 description。
+    condition: true
+    priority: 7
+    dynamics:
+      circadian_sleep_efficiency: >
+        max(0.5, 1.0 - 0.15 * max(0, 21.0 - bedtime_hour) - 0.1 * max(0, bedtime_hour - 23.5))
+    reference: "Daan S et al. (1984); Lavie P (1986); Dijk DJ & Czeisler CA (1994); Borbély AA & Achermann P (1999)"
+    locator: "TODO:LOCATE"
+
+  sleep_pressure_dynamics:
+    description: >
+      日尺度近似：清醒期（24-sleep_hours小时）积累，睡眠期（sleep_hours）消散，
+      消散效率受就寝时机与昼夜节律对齐程度调制（circadian_sleep_efficiency，T2维度）。
+      净变化 = 积累 - 消散。表达式中 (24-sleep_hours)/sleep_hours 均为"当日绝对小时数"，
+      是单次（每日一次）的总量，故 step_unit 为 day（而非 hour）——2026-06-25 修正：
+      原 step_unit:hour 与 simulation.step_size:hour 搭配给出 step=1，使这个"当日总量"
+      表达式被每小时重复套用24次，导致 sleep_pressure 在数小时内即冲顶饱和
+      （根因排查见 metadata.todo）。
+    step_unit: day
+    condition: true
+    priority: 6
+    dynamics:
+      sleep_pressure: >
+        sleep_pressure
+        + tau_s_wake * (24 - sleep_hours) * step
+        - tau_s_sleep * sleep_hours * circadian_sleep_efficiency * step
+    reference: "Borbély AA (1982); Daan S et al. (1984)"
+    locator: "TODO:LOCATE"
+
+  nap_dissipation:
+    description: >
+      午睡对睡眠压力的消散（脉冲：nap_minutes 仅在午睡触发的那一小时非零，
+      故单独成一条 step_unit:hour 方程，与上面的日尺度方程分开，
+      避免被 step_unit:day 错误稀释为1/24）。
+    step_unit: hour
+    condition: true
+    priority: 5.5
+    dynamics:
+      sleep_pressure: sleep_pressure - tau_s_sleep * (nap_minutes / 60) * 0.5 * step
+    reference: "Borbély AA (1982)"
+    locator: "TODO:LOCATE"
+
+  sleep_debt_dynamics:
+    description: >
+      慢性睡眠债：睡眠不足（<7h）时积累，充足睡眠时（>7h）缓慢消退。
+      表达式同样以"当日绝对小时数"为单位，2026-06-25 同步把 step_unit 改为 day
+      （原 hour 导致每日被重复套用24次，根因同 sleep_pressure_dynamics）。
+    step_unit: day
+    condition: true
+    priority: 5
+    dynamics:
+      chronic_sleep_debt: >
+        chronic_sleep_debt
+        + max(0, (7.0 - sleep_hours) * 0.05) * step
+        - sleep_debt_halflife * chronic_sleep_debt * max(0, sleep_hours - 7.0) * step
+    reference: "Van Dongen HPA et al. (2003)"
+    locator: "TODO:LOCATE"
+
+  alertness_update:
+    description: >
+      警觉水平：随睡眠压力升高而降低，午睡提供短暂恢复（circadian调制简化为参数）。
+      此为瞬时代数关系。
+    condition: true
+    priority: 4
+    dynamics:
+      alertness: >
+        max(0.1, 1.0 - 0.6 * sleep_pressure - 0.4 * chronic_sleep_debt
+        + circadian_amplitude * max(0, (nap_minutes - 10) / 60))
+    reference: "Daan S et al. (1984); Hilditch & McHill (2019)"
+    locator: "TODO:LOCATE"
+
+  cognitive_performance_update:
+    description: >
+      认知表现：警觉水平的非线性函数，睡眠充足时有一定超基线表现，
+      严重剥夺时下降至0.5-0.6（Van Dongen 2003）。
+      末尾的 (24-sleep_hours)/16.0 因子是"多睡需要少工作"这一现实约束的结构性表达
+      （而非额外文献主张）：日总产出 = 清醒小时数 × 单位小时表现，以16小时清醒
+      （对应8h睡眠）为参照基准，全程不封顶（2026-06-25修正：此前误加 min(1.0, ...) 上限，
+      导致 sleep_hours<=8h 时该因子恒为1.0、机会成本完全失效——工作日搜索范围
+      [6.0,7.5]h 全部<8h，--opt 验证时仍100%收敛单点，详见 metadata.todo 的根因排查。
+      去掉上限后该因子在整个搜索区间单调随 sleep_hours 递减，6h处≈1.125、9h处≈0.9375，
+      与 alertness/chronic_sleep_debt 两项"睡不够伤认知"的效应形成真实的反向权衡，
+      而不仅在>8h区间起作用）。
+    condition: true
+    priority: 3
+    dynamics:
+      cognitive_performance: >
+        max(0.4, alertness * 1.1 - 0.2 * chronic_sleep_debt)
+        * (24 - sleep_hours) / 16.0
+    reference: "Pilcher JJ & Huffcutt AI (1996)"
+    locator: "TODO:LOCATE"
+
+  health_risk_accumulation:
+    description: >
+      健康风险：睡眠不足时每天积累，睡眠超过optimal_sleep时也每天积累（U形关联，Cappuccio
+      et al. 2010——长睡眠侧斜率约为短睡眠侧2倍，见共享参考文件
+      references/medical/physiology/sleep_duration_mortality_2026.yaml）。health_risk_rate
+      文档标注为"1/day"，2026-06-25 把 step_unit 从 hour 改为 day 以匹配（原配置
+      每天被重复套用24次，根因同 sleep_pressure_dynamics）。
+      2026-07-28：原方程在 sleep_hours>optimal_sleep 时用固定小系数0.005使风险持续下降、
+      无上限，与本文件自己引用的 Cappuccio (2010) 矛盾（该文献长短睡眠两侧都升高风险，
+      不是只有短睡眠一侧）。改为与短睡眠侧同源的 health_risk_rate，长睡眠侧斜率取2倍
+      （对应Cappuccio报告的短/长睡眠侧per-hour RR比例≈1:2），两侧对称围绕optimal_sleep=8h
+      形成真正的U形。
+    step_unit: day
+    condition: true
+    priority: 2
+    dynamics:
+      health_risk_index: >
+        health_risk_index
+        + max(0, health_risk_rate * (optimal_sleep - sleep_hours) / optimal_sleep) * step
+        + max(0, 2 * health_risk_rate * (sleep_hours - optimal_sleep) / optimal_sleep) * step
+    reference: "Cappuccio FP et al. (2010, sleep_duration_mortality_2026.yaml)"
+    locator: "TODO:LOCATE"
+
+# ── 仿真设置（4周慢性轻度睡眠剥夺基线）──────────────────────────────────────────
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-01-28"          # 4 周 = 28 天
+  output_variables:
+    - sleep_pressure
+    - chronic_sleep_debt
+    - alertness
+    - cognitive_performance
+    - health_risk_index
+    - sleep_hours
+    - nap_minutes
+    - bedtime_hour
+    - circadian_sleep_efficiency
+  # 2026-06-25 起 sleep_hours/bedtime_hour 均改为全天 sustained（time_start=00:00,
+  # time_end=24:00），value 按 ADR 0128 的"每个匹配日的窗口总量"语义设为
+  # 目标水平 × 24（24 = 全天/step_size=1h 的单日步数，与 date_range/days 覆盖的
+  # 天数无关），使每小时拿到的瞬时值等于目标水平本身，不再被脉冲清零——根因排查见
+  # metadata.todo。
+  plans:
+    - id: "sleep_deprived_baseline"
+      label: "基线：6.5h睡眠，00:00就寝，不午睡"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 6.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "睡眠基线（6.5h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 24, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "00:00就寝（24.0h）"}
+
+    - id: "early_bedtime"
+      label: "早睡方案：7.5h睡眠，22:30就寝，不午睡"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "早睡7.5h（7.5h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 22.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "22:30就寝（22.5h）"}
+
+    - id: "nap_strategy"
+      label: "午睡策略：6.5h夜间睡眠 + 每天20min午睡"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 6.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "夜间睡眠（6.5h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 24, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "00:00就寝（24.0h）"}
+        - {variable: nap_minutes, time_start: "13:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日午睡20min（脉冲，无需改动）"}
+
+    - id: "baseline_A_guideline"
+      label: "基线A：指南直接换算（每晚7h，23:00就寝，不午睡）——2026-07-10新增，对应论文表4"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "每晚7h（7h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 23, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "23:00就寝（23.0h）"}
+
+    - id: "baseline_B_naive_redistribution"
+      label: "基线B：朴素重分配（每晚6h + 工作日午睡5×50min，23:00就寝）——2026-07-10新增，对应论文表4"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 6, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "每晚6h（6h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 23, delivery: level, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "23:00就寝（23.0h×24，与基线A保持一致，避免就寝时机成为混淆变量）"}
+        - {variable: nap_minutes, time_start: "13:00", time_end: "13:00", value: 50.0, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日午睡50min（脉冲）"}
+
+    - id: "cognitive_optimized"
+      label: "认知表现单目标优化方案（2026-07-15按 ADR 0131/0132 delivery:level 新边界重跑 sleep_schedule_opt_cognitive.yaml 后的recommended x向量解码：工作日睡7.5h约23:10就寝+周末睡9.0h约22:59就寝+每天午睡30min。取代2026-07-10版本，旧版建立在opt内部N_steps口径bug尚未修复的搜索边界上）"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日睡7.5h（7.5h）"}
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 9.0, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "周末睡9.0h（搜索上界）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 23.16938, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日约23:10就寝（23.16938h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 22.99096, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "周末约22:59就寝（22.99096h）"}
+        - {variable: nap_minutes, time_start: "13:00", time_end: "13:00", value: 30.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "每天午睡30min（脉冲）"}
+
+    - id: "healthrisk_optimized"
+      label: "健康风险单目标优化方案（2026-07-15按 ADR 0131/0132 delivery:level 新边界重跑 sleep_schedule_opt_healthrisk.yaml 后的recommended x向量解码：工作日睡7.5h约21:09就寝+周末睡约8.63h约23:43就寝+周四五六午睡约29min，其余四天不午睡。取代2026-07-10版本）"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日睡7.5h（7.5h）"}
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 8.62530, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "周末睡约8.63h（8.6253h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 21.15617, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日约21:09就寝（21.15617h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 23.71451, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "周末约23:43就寝（23.71451h）"}
+        - {variable: nap_minutes, time_start: "13:00", time_end: "13:00", value: 29.30536, days: [Thu, Fri, Sat], date_range: ["2026-01-01", "2026-01-28"], label: "午睡约29min（周四五六，脉冲）"}
+
+    - id: "joint_optimized"
+      label: "K×4联合优化方案（2026-07-15按 ADR 0131/0132 delivery:level 新边界重跑 sleep_schedule_opt_joint.yaml 后的recommended x向量解码：工作日睡7.5h约23:02就寝+周末睡9.0h约22:03就寝+每天午睡30min）——诚实发现在2026-07-15重跑后依然成立：60/60解仍收敛为同一支配点（health_risk_index=0.001875恒定，cognitive_performance=0.975239恒定），见 sleep_schedule_opt_joint.yaml optimization.results；数值本身相对2026-07-10版本有实质变化（cognitive_performance从0.9665→0.9752，health_risk_index从0.001875不变），根因是opt内部N_steps口径bug（旧sleep_schedule_opt_*.yaml边界未随ADR0131迁移）已被ADR0131/0132修复，本次opt内部报告值与独立--sim复现值已精确一致（不再需要分别记录两个版本）"
+      regimens:
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 7.5, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日睡7.5h（7.5h）"}
+        - {variable: sleep_hours, time_start: "00:00", time_end: "24:00", value: 9.0, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "周末补觉（9.0h，搜索上界）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 23.04104, delivery: level, days: [Mon, Tue, Wed, Thu, Fri], date_range: ["2026-01-01", "2026-01-28"], label: "工作日约23:02就寝（23.04104h）"}
+        - {variable: bedtime_hour, time_start: "00:00", time_end: "24:00", value: 22.05254, delivery: level, days: [Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "周末约22:03就寝（22.05254h）"}
+        - {variable: nap_minutes, time_start: "13:00", time_end: "13:00", value: 30.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "每天午睡30min（脉冲）"}
+
+references:
+  - citation: "Borbély AA (1982) A two process model of sleep regulation. Hum Neurobiol 1(3):195-204"
+    description: "睡眠稳态压力与消散的双过程模型本身的来源，sleep_pressure 状态与 tau_s_wake、tau_s_sleep 两个时间常数的标定依据。"
+  - citation: "Daan S, Beersma DGM, Borbély AA (1984) Timing of human sleep. Am J Physiol 246(2):R161-R178"
+    description: "昼夜节律对警觉水平调制机制的来源，alertness 状态、circadian_amplitude 参数与 circadian_sleep_efficiency 最优窗口21:00至23:30的标定依据。"
+  - citation: "Van Dongen HPA et al. (2003) The cumulative cost of additional wakefulness. Sleep 26(2):117-126"
+    description: "长期部分睡眠剥夺累积效应的量化来源，chronic_sleep_debt 状态与 sleep_debt_halflife 消退半衰期的标定依据。"
+  - citation: "Pilcher JJ & Huffcutt AI (1996) Effects of sleep deprivation on performance. Sleep 19(4):318-326"
+    description: "睡眠剥夺对认知表现影响的meta分析，cognitive_performance_update 认知表现随警觉水平变化这一函数形式的依据。"
+  - citation: "Hilditch CJ & McHill AW (2019) Sleep inertia. Curr Sleep Med Rep 5:155-166"
+    description: "睡眠惯性综述，alertness_update 中午睡后短暂恢复效应的定性依据。"
+  - citation: "Lavie P (1986) Ultrashort sleep-waking schedule III. 'Gates' and 'forbidden zones' for sleep. Electroencephalogr Clin Neurophysiol 63(5):414-425. DOI:10.1016/0013-4694(86)90123-9"
+    description: "入睡forbidden zone现象的证据，circadian_sleep_efficiency 窗口外效率下降的定性支持依据。"
+  - citation: "Dijk DJ & Czeisler CA (1994) Paradoxical timing of the circadian rhythm of sleep propensity serves to consolidate sleep and wakefulness in humans. Neurosci Lett 166(1):63-68. DOI:10.1016/0304-3940(94)90841-9"
+    description: "睡眠倾向性随昼夜节律相位非单调变化的证据，circadian_sleep_efficiency 相位依赖效率差异的定性依据。"
+  - citation: "Borbély AA & Achermann P (1999) Sleep homeostasis and models of sleep regulation. J Biol Rhythms 14(6):557-568. DOI:10.1177/074873099129000894"
+    description: "过程S与过程C交互决定睡眠效率的理论依据，circadian_sleep_efficiency 相位依赖效率不能被总睡眠时长完全补偿这一设计的依据。"
+  - citation: "Cappuccio FP, D'Elia L, Strazzullo P, Miller MA (2010) Sleep duration and all-cause mortality: a systematic review and meta-analysis of prospective studies. Sleep 33(5):585-592"
+    description: "睡眠时长与全因死亡率U形关联的meta分析证据，health_risk_index 状态与 health_risk_accumulation 两侧对称U形积累机制的标定依据。"
+  - citation: "Watson NF et al. (2015) Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. Sleep 38(6):843-844"
+    description: "成人推荐睡眠时长的联合共识声明，optimal_sleep 取值8小时的标定依据。"

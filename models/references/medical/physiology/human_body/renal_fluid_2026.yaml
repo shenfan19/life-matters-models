@@ -1,0 +1,142 @@
+metadata:
+  name: renal_fluid
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      肾脏同时决定水盐平衡、肾小球滤过率的长期走向、肌酐和尿酸的血浓度，而这些量又分别受钠摄入、饮水、血压、血糖、吸烟、胰岛素水平和饥饿影响。钠摄入通过细胞外液影响血压，高血压和高血糖又反过来加速肾功能下降，形成跨系统回路。
+    method: |
+      - 水合指数由饮水与需水量之差决定，需水量随体重、运动和发热变化，时间常数 1.5 天。
+      - 细胞外液潴留量向由钠摄入、高胰岛素、肾功能下降、皮质醇、饥饿性水肿和蛋白质不足决定的目标松弛，时间常数 3 天，并计入体重。
+      - 肾小球滤过率每年基础下降 0.8 mL/min，血压超过 130 mmHg、糖化血红蛋白超过 6.5 percent、吸烟、高尿酸和肥胖各自增加下降速率，脱水和感染只降低有效滤过率而不改变慢性储备。
+      - 血肌酐由肌肉量与有效滤过率之比决定，尿酸由体质指数、酒精、酮体、三酰甘油、肾功能和饮食质量共同决定。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下细胞外液潴留为零，肾小球滤过率约 105 mL/min/1.73m2，血肌酐约 0.95 mg/dL，尿酸约 5.5 mg/dL。
+    limitations: |
+      - 压力性钠排泄被简化为稳态目标形式，未展开肾素、醛固酮回路和盐敏感性个体差异。
+      - 肾小球滤过率的下降按线性速率叠加，未区分肾小球硬化和肾小管间质病变。
+      - 电解质只保留钠通过细胞外液的作用，钾和酸碱平衡未纳入。
+      - 高蛋白摄入通过高滤过因子抬高有效滤过率，系数取文献区间的量级，依据待核。蛋白不足性水肿使用 21 天滑动平均的蛋白摄入，3 天断食的体重降幅为设计取值。
+      - 糖化血红蛋白与收缩压对滤过率年下降的系数按糖尿病肾病 15 至 25 年的进展时间取量级，不是逐点校准。男性与女性滤过率参考值分别为 105 与 98 mL/min，血清肌酐与尿酸按性别取参考。
+  ratings:
+    importance: 0.75 - 肾脏是钠水平衡、血压反馈和糖尿病并发症的枢纽
+    variable: 0.5 - 肾小球滤过率的年下降速率与危险因素有流行病学依据，其余为经验取值
+    equation: 0.25 - 自建稳态目标形式
+    simulation: 0.5 - 已在全身场景内跑通，高盐和高血糖方向合理
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, renal, fluid_balance, gfr, creatinine, uric_acid, sodium, component]
+  todo:
+    - type: noref
+      issue: "钠摄入对细胞外液的系数和肾小球滤过率的危险因素速率缺少直接数值来源"
+      evidence: "钠每 g 对应 0.35 L 细胞外液，收缩压超 130 mmHg 每 mmHg 增加年下降 0.06 mL/min，均为经验取值"
+      next: "对照 DASH-Sodium 的体液与血压响应，以及 CKD 队列的滤过率年下降速率校准"
+
+variables:
+  water_need_l:
+    description: 每日需水量，随体重、运动出汗和发热增加。
+    value: 2.7
+    unit: L
+    type: state
+    bounds: [0.5, 12.0]
+    reference: "EFSA Panel on Dietetic Products, Nutrition and Allergies (2010) EFSA J 8(3):1459，总水适宜摄入量的参考"
+
+  hydration_index:
+    description: 水合指数，1 为水合正常，低于 1 为脱水，饮水少于需水量时下降。
+    value: 1.0
+    unit: index
+    type: state
+    bounds: [0.6, 1.2]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  ecf_excess_l:
+    description: 细胞外液潴留量，正值为水肿或钠水潴留，计入体重。
+    value: 0.0
+    unit: L
+    type: state
+    bounds: [-2.0, 12.0]
+    reference: "Guyton AC (1991) Science 252:813-816"
+    locator: "TODO:LOCATE"
+
+  gfr:
+    description: 肾小球滤过率的慢性储备，每年基础下降，血压升高、高血糖、吸烟、高尿酸和肥胖加速下降。
+    value: 105.0
+    unit: mL/min/1.73m2
+    type: state
+    bounds: [5.0, 140.0]
+    reference: "Levey AS et al. (2009) Ann Intern Med 150:604-612"
+    locator: "TODO:LOCATE"
+
+  gfr_effective:
+    description: 有效肾小球滤过率，在慢性储备基础上计入脱水和感染的急性降低。
+    value: 105.0
+    unit: mL/min/1.73m2
+    type: state
+    bounds: [3.0, 140.0]
+    reference: "Levey AS et al. (2009) Ann Intern Med 150:604-612，35 岁男性血肌酐 0.95 mg/dL 按该方程估算的滤过率约 103 mL/min/1.73m2"
+
+  serum_creatinine:
+    description: 血肌酐，与肌肉量成正比，与有效滤过率成反比。
+    value: 0.95
+    unit: mg/dL
+    type: state
+    bounds: [0.3, 20.0]
+    reference: "Levey AS et al. (2009) Ann Intern Med 150:604-612，血肌酐与滤过率的对应关系"
+
+  uric_acid:
+    description: 血尿酸，随体质指数、酒精、酮体、三酰甘油和肾功能下降而升高。
+    value: 5.5
+    unit: mg/dL
+    type: state
+    bounds: [2.0, 14.0]
+    reference: "Zhu Y et al. (2011) Arthritis Rheum 63:3136-3141，美国成年男性平均血尿酸 6.14 mg/dL，参考值取正常范围内"
+
+  protein_ma:
+    description: 每公斤体重蛋白摄入的 21 天滑动平均，用于蛋白不足性水肿。
+    value: 1.4
+    unit: g/kg
+    type: state
+    bounds: [0.0, 10.0]
+    reference: "本模型构造的辅助量"
+
+equations:
+  hydration_balance:
+    description: 需水量随体重、运动和发热变化，水合指数向由饮水与需水量之差决定的目标松弛，时间常数 1.5 天。
+    priority: 45
+    step_unit: day
+    reference: "Sawka MN et al. (2007) Med Sci Sports Exerc 39:377-390；EFSA Panel on Dietetic Products, Nutrition and Allergies (2010) EFSA J 8(3):1459，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      water_need_l: "0.033 * body_weight + 0.5 * (aerobic_min + 0.5 * resistance_min) / 60.0 + 0.4 * fever_c"
+      hydration_index: "hydration_index + (max(0.7, min(1.15, 1.0 + 0.35 * (water_l + 0.6 - water_need_l - 0.3) / water_need_l)) - hydration_index) * (1.0 - exp(-step / 1.5))"
+
+  extracellular_fluid:
+    description: 细胞外液潴留量向目标松弛，时间常数 3 天。钠摄入、高胰岛素、肾功能下降、皮质醇、饥饿性水肿和蛋白质不足抬高目标，蛋白不足取 21 天滑动平均，充足水合降低目标。
+    priority: 44
+    step_unit: day
+    reference: "Guyton AC (1991) Science 252:813-816; Keys A et al. (1950) The Biology of Human Starvation"
+    dynamics:
+      protein_ma: "protein_ma + (protein_g_per_kg - protein_ma) * (1.0 - exp(-step / 21.0))"
+      ecf_excess_l: "ecf_excess_l + (max(-2.0, min(10.0, 0.35 * (sodium_g - 3.4) + 0.02 * (fasting_insulin - 8.0) + 1.2 * max(0.0, 1.0 - gfr / 95.0) + 0.6 * (cortisol - 1.0) - 0.4 * (hydration_index - 1.0) + 1.5 * max(0.0, min(1.0, (-energy_balance_ma - 400.0) / 1000.0)) + 1.5 * max(0.0, 0.8 - protein_ma))) - ecf_excess_l) * (1.0 - exp(-step / 3.0))"
+
+  glomerular_filtration:
+    description: 肾小球滤过率的慢性储备每年基础下降 0.8 mL/min，血压超过 130 mmHg、糖化血红蛋白超过 6.5 percent、吸烟、尿酸超过 8 mg/dL 和体质指数超过 30 各自增加下降速率，有效滤过率计入脱水和感染。
+    priority: 43
+    step_unit: day
+    reference: "Levey AS et al. (2009) Ann Intern Med 150:604-612"
+    dynamics:
+      gfr: "gfr - (0.8 + 0.03 * min(60.0, max(0.0, systolic_bp - 130.0)) + 0.3 * min(6.0, max(0.0, hba1c - 6.5)) + 0.4 * min(1.0, smoking_cigs / 10.0) + 0.3 * max(0.0, uric_acid - 8.0) + 0.5 * max(0.0, bmi - 30.0) / 10.0) / 365.0 * step"
+      gfr_effective: "gfr * (1.0 + 0.08 * (min(2.5, protein_g_per_kg) - 1.1)) * (0.75 + 0.25 * min(1.0, hydration_index)) * (1.0 - 0.1 * min(1.0, infection_load))"
+
+  renal_metabolites:
+    description: 血肌酐向由肌肉量和有效滤过率决定的目标松弛，时间常数 4 天。尿酸向由体质指数、酒精、酮体、三酰甘油、肾功能和饮食质量决定的目标松弛，时间常数 10 天。
+    priority: 42
+    step_unit: day
+    reference: "Baxmann AC et al. (2008) Clin J Am Soc Nephrol 3:348-354；Choi HK et al. (2004) Lancet 363:1277-1281，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      serum_creatinine: "serum_creatinine + (max(0.3, min(20.0, 0.95 * (1.0 - 0.2 * sex_female) * (muscle_mass / musc_ref) * (gfr_ref / gfr_effective))) - serum_creatinine) * (1.0 - exp(-step / 4.0))"
+      uric_acid: "uric_acid + (max(2.0, min(14.0, 5.5 - 1.0 * sex_female + 0.7 * meno + 0.25 * (bmi - 24.9) + 0.03 * (alcohol_g - 5.0) + 0.6 * max(0.0, ketone_bodies - 0.5) + 0.005 * (triglycerides - 100.0) + 2.5 * (gfr_ref / gfr_effective - 1.0) - 0.4 * (diet_quality_eff - 0.6))) - uric_acid) * (1.0 - exp(-step / 10.0))"

@@ -1,0 +1,66 @@
+metadata:
+  name: opinion_critical_mass_so_lab_validation
+  lm_format_version: "1.0"
+  version: "1.0.0"
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: >
+      在把临界质量机制用于国家尺度的历史案例之前，本文件先在Centola et al. (2018)原始
+      实验的量级和结构上做一次机制自检：同一套动力学方程、同一组参数，仅初始既定少数
+      群体规模不同，是否会分别收敛到原有惯例和新惯例这两种定性不同的长期结局，这正是
+      双稳态机制要表达的核心主张，也是原始实验报告的核心发现。
+    method: >
+      两个方案共用完全相同的机制和参数，唯一差异是advocacy_push的推动强度：低方案维持在
+      使支持比例难以越过25分阈值的强度，高方案维持在足以越过阈值的强度，两个方案的推动力
+      都只维持前60天，此后完全撤除，让系统在剩余时间里仅凭自身动力学演化，用于检验"越过
+      阈值后即便撤除外力也会自我维持的级联"与"未越过阈值则外力撤除后回落"这一路径依赖
+      特征，而非要求持续施压才能维持某个状态。
+    result: >
+      --sim实测：低方案推动强度0.3在推动窗口内的峰值仅11.6分，第60天撤除推动力后逐步
+      回落，第364天降至0.5分，全程未越过25分阈值。高方案推动强度0.9在第45天已越过阈值
+      达到26.1分，第60天撤除推动力时为34.5分，此后即便不再有任何外源推动，系统仍持续
+      自我推高，第120天43.1分，第180天62.6分，第240天88.7分，第364天99.9分，形成
+      Centola et al. (2018)所描述的"跨过临界质量后短时间内多数转向新惯例"这一定性特征，
+      且明确显示级联一旦触发就不再依赖持续施压才能维持，这正是双稳态而非单纯正向传染的
+      标志。
+    limitations: >
+      本文件是抽象的机制自检，不对应任何真实日历时间，60天的推动窗口和方案强度均为
+      说明性设计，目的是清楚展示双稳态分岔本身，不是对Centola et al. (2018)实验流程
+      的逐步骤复现，该实验的具体群体规模、轮次结构和试验组数未在本文件中还原。
+
+imports:
+  - ../../../references/social/psychology/opinion/opinion_critical_mass_2026
+
+variables:
+  opinion_support_share:
+    value: 5
+    description: "两个方案共用的低基线起点，代表变革发生前的边缘立场比例"
+
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: "2026-01-01"
+  end_date: "2026-12-31"
+  output_variables: [opinion_support_share, polarization_backlash, advocacy_push]
+  plans:
+    - id: "committed_minority_below_threshold"
+      label: "推动强度不足以越过临界质量阈值"
+      regimens:
+        - variable: advocacy_push
+          value: 0.3
+          delivery: level
+          date_range: ["2026-01-01", "2026-03-01"]
+          label: "低强度推动，前60天，此后撤除"
+    - id: "committed_minority_above_threshold"
+      label: "推动强度足以越过临界质量阈值"
+      regimens:
+        - variable: advocacy_push
+          value: 0.9
+          delivery: level
+          date_range: ["2026-01-01", "2026-03-01"]
+          label: "高强度推动，前60天，此后撤除"
+  mc:
+    runs: 1

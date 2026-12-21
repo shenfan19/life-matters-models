@@ -1,0 +1,29 @@
+metadata:
+  name: day
+  version: '1'
+  lm_format_version: '1.1'
+  description: The day around a family member in Care for You, written by the game every step. Imported by every component of the body.
+variables:
+  asleep:
+    type: input
+    value: 0
+    unit: dimensionless
+    description: 1 while the person sleeps, 0 awake.
+  hour:
+    type: input
+    value: 12
+    unit: hour
+    description: Hour of the day on the clock of the game, 0 to 24.
+  inpatient:
+    type: input
+    value: 0
+    unit: dimensionless
+    description: 1 while the person stays in hospital, where needs are looked after by staff.
+simulation:
+  step_size: {value: 5, unit: minute}
+  plans:
+    - id: default
+      regimens:
+        - {variable: asleep, value: 0, delivery: level, label: Awake unless the game says the person sleeps}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the game gives the hour}
+        - {variable: inpatient, value: 0, delivery: level, label: At home unless the game says otherwise}

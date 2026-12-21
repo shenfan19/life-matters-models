@@ -1,0 +1,125 @@
+metadata:
+  name: nervous_sleep_stress
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      睡眠不足、心理压力、炎症、能量不足和甲状腺状态共同决定交感神经张力、情绪、疲劳和认知表现，这些神经与行为终点又反过来通过交感张力和皮质醇影响血压、血糖和体成分。单个来源文献通常只报告其中一条关联，无法在同一个体上联合推进。
+    method: |
+      - 睡眠债向由睡眠时长缺口决定的目标松弛，饱和上限 12 小时，时间常数 4 天，睡眠超过需要量时睡眠债降为零。
+      - 交感张力向由压力、睡眠债、高胰岛素、吸烟、发热、脱水和体能决定的目标松弛，时间常数 5 天。
+      - 慢性负荷以 90 天时间常数积累皮质醇和交感张力的超额部分。
+      - 抑郁症状评分由压力、睡眠债、炎症、运动、能量不足、甲状腺状态和慢性负荷决定，时间常数 30 天。
+      - 疲劳指数与认知表现由睡眠债、抑郁症状、贫血、甲状腺状态、感染和体能直接算出。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下睡眠债为零，抑郁症状评分约 3，疲劳指数约 0.15，认知表现约 1。
+    limitations: |
+      - 睡眠只用时长表示，未含睡眠结构、昼夜节律和睡眠呼吸暂停。
+      - 抑郁症状评分借用 PHQ 型量表的量级，不是临床诊断。
+      - 各系数为经验取值。
+  ratings:
+    importance: 0.75 - 睡眠、压力与情绪是现代生活方式场景的主要行为终点
+    variable: 0.25 - 系数方向依据文献，幅度为经验取值
+    equation: 0.25 - 自建目标松弛结构
+    simulation: 0.5 - 已在全身场景内跑通，睡眠剥夺与压力方案方向合理
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, nervous_system, sleep, stress, mood, fatigue, cognition, component]
+  todo:
+    - type: noref
+      issue: "睡眠债、压力对交感张力和抑郁评分的系数缺少直接数值来源"
+      evidence: "睡眠债每小时使抑郁评分目标升高 0.5，压力每 0.1 升高 0.6，均为经验取值"
+      next: "对照睡眠限制的剂量反应研究和压力与抑郁症状的队列研究校准"
+
+variables:
+  sleep_debt:
+    description: 有效睡眠债，睡眠时长低于需要量 7.5 小时时上升，有上限，睡眠充足时降为零。
+    value: 0.0
+    unit: h
+    type: state
+    bounds: [0.0, 14.0]
+    reference: "Van Dongen HPA et al. (2003) Sleep 26:117-126"
+    locator: "TODO:LOCATE"
+
+  sympathetic_tone:
+    description: 交感神经张力的相对水平，压力、睡眠债、高胰岛素、吸烟、发热和脱水使其升高，体能使其降低。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.5, 2.5]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  allostatic_load:
+    description: 稳态负荷指数，慢性积累皮质醇与交感张力的超额部分，时间常数 90 天。
+    value: 0.1
+    unit: index
+    type: state
+    bounds: [0.0, 3.0]
+    reference: "McEwen BS (1998) N Engl J Med 338:171-179"
+    locator: "TODO:LOCATE"
+
+  depressive_symptoms:
+    description: 抑郁症状评分，借用 PHQ 型量表 0 到 27 的量级，压力、睡眠债、炎症、能量不足和甲状腺功能低下使其升高，运动使其降低。
+    value: 3.0
+    unit: score
+    type: state
+    bounds: [0.0, 27.0]
+    reference: "Kroenke K et al. (2001) J Gen Intern Med 16:606-613，PHQ-9 量表的分值范围与严重度分档"
+
+  fatigue_index:
+    description: 疲劳指数，0 到 1，睡眠债、抑郁、贫血、甲状腺功能低下、感染和能量不足使其升高，体能使其降低。
+    value: 0.15
+    unit: index
+    type: state
+    bounds: [0.0, 1.0]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  cognitive_performance:
+    description: 认知表现的相对水平，1 为参考，睡眠债、脱水、抑郁症状和贫血使其下降。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.2, 1.3]
+    reference: "Van Dongen HPA et al. (2003) Sleep 26:117-126"
+    locator: "TODO:LOCATE"
+
+  disease_fatigue:
+    description: 疾病直接增加的疲劳指数，默认 0。
+    value: 0.0
+    unit: score
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的钩子状态，默认 0，导入传染病与营养缺乏病组件后由其逐日更新"
+
+equations:
+  sleep_debt_dynamics:
+    description: 睡眠债向由睡眠时长缺口决定的目标松弛，目标为每小时缺口计 3 小时，上限 12，时间常数 4 天。
+    priority: 20
+    step_unit: day
+    reference: "Van Dongen HPA et al. (2003) Sleep 26:117-126"
+    dynamics:
+      sleep_debt: "sleep_debt + (max(0.0, min(12.0, 3.0 * (7.5 - sleep_hours))) - sleep_debt) * (1.0 - exp(-step / 4.0))"
+
+  autonomic_and_allostatic:
+    description: 交感张力向目标松弛，时间常数 5 天，稳态负荷向皮质醇与交感张力超额部分决定的目标松弛，时间常数 90 天。
+    priority: 19
+    step_unit: day
+    reference: "McEwen BS (1998) N Engl J Med 338:171-179"
+    dynamics:
+      sympathetic_tone: "sympathetic_tone + (max(0.5, min(2.5, 1.0 + 0.9 * (stress_load - 0.3) + 0.04 * sleep_debt + 0.01 * min(40.0, fasting_insulin - 8.0) + 0.02 * min(30.0, smoking_cigs) + 0.13 * fever_c + 0.5 * max(0.0, 1.0 - hydration_index) - 0.004 * (vo2max_rel - vo2_ref))) - sympathetic_tone) * (1.0 - exp(-step / 5.0))"
+      allostatic_load: "allostatic_load + (max(0.0, min(3.0, 0.10 + 0.5 * max(0.0, (cortisol - 1.0) + 0.5 * (sympathetic_tone - 1.0)))) - allostatic_load) * (1.0 - exp(-step / 90.0))"
+
+  mood_fatigue_cognition:
+    description: 抑郁症状评分向目标松弛，时间常数 30 天。疲劳指数向目标松弛，时间常数 3 天。认知表现由当前状态直接算出。
+    priority: 18
+    step_unit: day
+    reference: "Pilcher JJ, Huffcutt AI (1996) Sleep 19:318-326；Dantzer R et al. (2008) Nat Rev Neurosci 9:46-56，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      depressive_symptoms: "depressive_symptoms + (max(0.0, min(27.0, 3.0 + 6.0 * (stress_load - 0.3) + 0.5 * sleep_debt + 1.2 * log(max(0.1, crp)) - 0.04 * (aerobic_min - 20.0) + 4.0 * min(1.0, max(0.0, -energy_balance_ma) / 1500.0) + 6.0 * max(0.0, 1.0 - t3_level) + 3.0 * (allostatic_load - 0.1))) - depressive_symptoms) * (1.0 - exp(-step / 30.0))"
+      fatigue_index: "fatigue_index + (max(0.0, min(1.0, 0.15 + 0.03 * sleep_debt + 0.012 * (depressive_symptoms - 3.0) + 0.04 * (hb_ref - hemoglobin) + 0.15 * (1.0 - t3_level) + 0.3 * min(1.0, infection_load) + disease_fatigue + 0.1 * min(1.0, max(0.0, -energy_balance_ma) / 1500.0) - 0.004 * (vo2max_rel - vo2_ref))) - fatigue_index) * (1.0 - exp(-step / 3.0))"
+      cognitive_performance: "max(0.2, min(1.3, 1.0 - 0.02 * sleep_debt - 0.10 * max(0.0, 1.0 - hydration_index) / 0.3 - 0.012 * (depressive_symptoms - 3.0) - 0.03 * (hb_ref - hemoglobin) + 0.05 * (min(1.0, aerobic_min / 40.0) - 0.5)))"

@@ -1,0 +1,114 @@
+metadata:
+  log:
+    "2026-07-06_01-42-00":
+      change: "--sim 首次实测发现被 imports 的参考组件 war_2026.yaml 缺少'国防支出推高紧张度'机制（只有外交降温，无军备竞赛推高路径），导致两个场景tension单调衰减至0；已在war_2026.yaml新增tension_buildup方程修复。修复后进一步实测发现oil_embargo_shock场景仍无法升级（diplomatic_talks=0.2 > defense_spending=0.15带来的tension推高，净效应降温），根因是石油禁运的真实历史逻辑是'资源存量耗尽倒计时'而非'安全困境式互相试探'，在war_2026.yaml新增独立的desperation_pressure机制（资源匮乏度直接推高冲突烈度）修复。"
+      reason: "遵循case_study_minipaper_methodology.md'写论文文字之前先用--sim/--opt把模型实际跑一遍'——如果不实测，两个历史场景都会得出'从不升级'的错误仿真结论，与历史事实矛盾。"
+    "2026-08-05_00-00-00":
+      change: "description 补充 method 字段"
+      reason: "落实 ADR 0141：显式列出本文件融合的机制列表，与 imports 的 war_2026 参考组件保持一致。"
+  name: war_escalation_so
+  lm_format_version: "1.0"
+  version: "1.0.0"
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: "为什么掌握充分信息、做过严密战略推演的理性决策者，例如1941年的日本大本营，最终还是走向客观上自我毁灭的战争？常见解释停留在'信息不足'或'决策者疯狂'，但历史记录，例如日本偷袭珍珠港前的战略推演，显示决策过程本身相当理性，真正的问题是：为什么'及时刹车、转向消化'这个纸面上更优的选项，在决策发生的那个时点已经不再可执行？本案例把制度可逆度，对应文献中的political/institutional reversibility，作为一个会被沉没成本和资源倒计时压力不可逆侵蚀的状态变量显式建模，而非把'能不能刹车'当作决策者的自由选择。"
+    method: |
+      本文件融合以下机制，继承自 imports 的 references/social/conflict/war/war_2026：
+      - Richardson 军备竞赛机制：国防支出推高地缘政治紧张度，外交投入使其回落，紧张度越过阈值后转化为冲突烈度（Richardson 1960）
+      - 资源绝境机制：资源匮乏度独立于常规安全困境驱动冲突烈度上升，代表资源存量逼近枯竭时的倒计时压力，区别于渐进军备竞赛型危机
+      - 制度可逆度侵蚀机制：外交谈判能拉回多少紧张度取决于累计国防投入和资源匮乏度已经侵蚀掉多少政治可逆空间，而非只取决于当期外交投入的名义强度，这一机制受 Sleesman et al. (2012) 关于升级承诺的元分析启发
+      两个历史场景共用同一套参数，仅历史输入轨迹不同：国防支出与外交投入这组决策变量同时驱动紧张度、资源匮乏和制度可逆度三条轨迹，沉没成本和资源倒计时压力不可逆地侵蚀'及时刹车'这一选项本身的可执行性，这正是本案例要显式建模的核心权衡。
+    result: |
+      两个历史校准场景，英德海军军备竞赛1906至1914年、日本对美石油依赖与1941年禁运，共用同一套Richardson军备竞赛机制、资源绝境机制与制度可逆度侵蚀机制，相同参数未分别调参，仅历史输入轨迹不同，这是一次 Simulation-as-Validation 检验：同一组标定系数能否在渐进军备竞赛和突发资源冲击这两种结构不同的历史危机下都定性重现最终跨越战争阈值。
+      - dreadnought_race 场景：紧张度在1913年末跨越50分阈值，冲突烈度于1914年末达到满值10、社会稳定性归零，模型内战争爆发时点与真实历史1914年高度吻合。
+      - oil_embargo_shock 场景：1941年7月26日资源冲击后，冲突烈度约17个月后、即1942年末才达到满值，比真实历史珍珠港事件1941年12月、禁运后约5个月慢，模型只对当期资源匮乏水平做反应式响应，未捕捉面向未来存量耗尽的前瞻性倒计时预期这一决策心理，这是模型的已知局限，而非标定偏差。
+      两个opt场景对比进一步发现：war_escalation_opt_classic.yaml关闭可逆度侵蚀机制，war_escalation_opt_reversibility.yaml保留该机制，初始状态均取自dreadnought_race场景1913年12月30日的仿真结果，两者给出相同的定性决策建议，即满额外交diplomatic_talks约1.0、零国防投入defense_spending约0，但纳入可逆度侵蚀后，同样的最优策略实现的结局更差，冲突烈度从5.95升至6.03，社会稳定性从11.5降至10.7，说明经典框架会略微高估外交手段在1914危机年的实际效果。差距量级取决于k_reversibility_defense/scarcity的标定选择，但可逆度侵蚀削弱同等外交投入效果这一方向本身是机制内生的。
+    limitations: |
+      - 国防支出轨迹在真实历史锚点上取值，英国海军预算从£31.5M增至£50M，但德国一方未纳入，用单一聚合defense_spending代理'军备竞赛烈度'而非双边独立变量；外交投入强度diplomatic_talks同样是说明性假设，不是从文献直接标定的精确历史强度指数，具体取值已在下方regimens的label中逐条标注。
+      - k_reversibility_defense和k_reversibility_scarcity沿用参考组件的标定选择，标记为TODO:SOURCE，尚待精确文献值替换。
+      - Wallace (1979)和Diehl (1983)关于军备竞赛升级为战争的经验概率区间，23/28约82%对约25%，需要蒙特卡洛多次运行才能与本模型的确定性单次仿真做严格对比，当前版本仅做确定性演示，概率化验证留作后续工作。
+  ratings:
+    importance: 0.5 - 冲突升级机制在冲突研究/政策领域有真实学术意义，非框架内被依赖模块
+    variable: 0.5 - Richardson/Wallace/Diehl/Sleesman等文献支撑核心机制，历史校准量级来自网络百科类二手史料，非一手档案精确数据
+    equation: 0.5 - Richardson军备竞赛模型本身是冲突研究领域经典结构，资源绝境/可逆度侵蚀两条为自建扩展机制
+    simulation: 0.75 - dreadnought_race场景与1914年历史时点高度吻合，oil_embargo_shock场景冲突烈度达峰时点比真实历史晚约12个月，已诊断具体机制缺口
+    optimization: 0.0 - 本文件为历史校准场景，不含optimization决策变量搜索设计
+    innovation: 0.75 - 制度可逆度侵蚀作为受沉没成本/资源倒计时压力侵蚀的状态变量显式建模，Richardson框架本身有先例但该扩展视角为新贡献
+    confidence: 0.5 - 两个历史场景之一(dreadnought_race)与史料时点吻合，另一个(oil_embargo_shock)存在约12个月的已诊断偏差
+  tags: [war, conflict, geopolitics, escalation-of-commitment, richardson, historical-calibration, so]
+
+imports:
+  - ../../../references/social/conflict/war/war_2026
+
+references:
+  - "见 imports 的 references/social/conflict/war/war_2026.yaml 完整文献列表（Richardson 1960、Wallace 1979、Diehl 1983、Sleesman et al. 2012、COW NMC）"
+  - "英国海军军费 1906年£31.5M增至1914年£50M：World History Encyclopedia 'The Anglo-German Arms Race'; Imperial War Museums 'The naval race between Britain and Germany before the First World War'（网络历史条目整理，非一手档案精确逐年数据，量级用于说明性校准）"
+  - "日本1941年对美石油依赖与禁运：Wikipedia 'Prelude to the attack on Pearl Harbor'；The Pacific War Online Encyclopedia 'Oil'——石油消耗由1931年约2100万桶/年升至1941年约3200万桶/年，进口占比约80%，1941年7月26日美国冻结日本资产后约88%对日石油出口被切断，储备在开战条件下约可维持1.5-2年"
+
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: "1906-01-01"
+  end_date: "1943-12-31"
+  output_variables: [geopolitical_tension, conflict_intensity, social_stability, resource_scarcity, institutional_reversibility]
+  plans:
+    - id: "dreadnought_race"
+      label: "英德海军军备竞赛（1906-1914）：渐进式军费升级，低强度外交"
+      regimens:
+        - variable: defense_spending
+          time_start: "09:00"
+          value: 0.315
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1906-01-01", "1907-12-31"]
+          label: "国防支出强度=0.315（真实锚点：英国海军预算£31.5M，1906年）"
+        - variable: defense_spending
+          time_start: "09:00"
+          value: 0.36
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1908-01-01", "1909-12-31"]
+          label: "国防支出强度=0.36（1906→1914真实端点间线性插值，非逐年档案数据）"
+        - variable: defense_spending
+          time_start: "09:00"
+          value: 0.42
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1910-01-01", "1911-12-31"]
+          label: "国防支出强度=0.42（线性插值）"
+        - variable: defense_spending
+          time_start: "09:00"
+          value: 0.50
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1912-01-01", "1914-12-31"]
+          label: "国防支出强度=0.50（真实锚点：英国海军预算£50M，1914年）"
+        - variable: diplomatic_talks
+          time_start: "09:00"
+          value: 0.1
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1906-01-01", "1914-12-31"]
+          label: "低强度常态外交（说明性假设，非精确历史外交强度指数——用于展示'外交存在但强度不足以抵消军备竞赛'这一定性历史事实，非定量复现）"
+
+    - id: "oil_embargo_shock"
+      label: "日本对美石油依赖与1941年禁运：渐进军事化 + 单次资源冲击"
+      regimens:
+        - variable: defense_spending
+          time_start: "09:00"
+          value: 0.15
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1939-01-01", "1941-12-31"]
+          label: "温和军事化强度（说明性假设——1937年中日战争爆发后的既有军费基础，非精确文献标定值）"
+        - variable: diplomatic_talks
+          time_start: "09:00"
+          value: 0.2
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1939-01-01", "1941-12-31"]
+          label: "日美谈判（1941年Hull-Nomura会谈等真实历史事件，强度为说明性假设，非量化指数）"
+        - variable: resource_shock
+          time_start: "09:00"
+          value: 70
+          days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          date_range: ["1941-07-26", "1941-07-26"]
+          label: "真实历史日期：1941-07-26美国冻结日本资产，约88%对日石油出口被切断（进口占比约80%）"
+  mc:
+    runs: 1

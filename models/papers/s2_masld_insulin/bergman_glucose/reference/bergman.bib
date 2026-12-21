@@ -1,0 +1,89 @@
+% bergman_glucose 案例文献溯源记录
+% 核查方法与字段规范见 life-matters-models/skill_agent/lm-citation-review.md
+% 2026-09-05/06 核查与修复摘要：
+% - bergman1979 更正为 bergman1981jci（模型 reference 字段实际指向 1981 年人体 minimal model
+%   论文，非 1979 年狗实验 IVGTT 论文，原 bib 条目挂错了年份对应的文献），post_meal_peak_update
+%   用法用户确认属合理延伸
+% - qi2021 期刊/年份/卷号查无此文，一度更正为真实存在的 qi2007，但该论文是大鼠药理学研究，用户
+%   确认外推到人类慢性职业压力过度，已撤回，模型 work_pressure 改为标定选择，条目已删除
+% - erickson2019 查无此文，provenance [x]，对应的 T2 运动时机机制已从模型移除，重新检索到真实的
+%   Edinburgh 2020 但单位不兼容未采用，条目保留作核查记录
+% - lowe2020 文献存在但模型结论用反（TREAT试验实际无显著改善），reliance [x]
+% - nathan2008 标题占位已更正为原题，hba1c_dynamics 公式反解错误已修正并经 --sim/--opt 验证，
+%   attestation 通过
+% 三处模型修复（HbA1c公式、regimen编码、T2移除）均已应用，详见 bergman_glucose_sim.yaml
+% metadata.todo 与三个 opt 文件的 optimization.results。
+
+@article{bergman1981jci,
+  author  = {Bergman, Richard N. and Phillips, Lawrence S. and Cobelli, Claudio},
+  title   = {Physiologic evaluation of factors controlling glucose tolerance in man: measurement of insulin sensitivity and beta-cell glucose sensitivity from the response to intravenous glucose},
+  journal = {Journal of Clinical Investigation},
+  year    = {1981},
+  volume  = {68},
+  number  = {6},
+  pages   = {1456--1467},
+  locus       = {bergman_glucose_sim.yaml，变量insulin_sensitivity; bergman_glucose_sim.yaml，方程insulin_sensitivity_dynamics，与erickson2019、lowe2020共同支撑; bergman_glucose_sim.yaml，方程fasting_glucose_dynamics，与ada2024共同支撑; bergman_glucose_sim.yaml，方程post_meal_peak_update; §2.3，模型整体基础来源说明，及胰岛素敏感性动态、空腹血糖动态两条核心动力学的基础调节结构},
+  claim       = {胰岛素敏感性状态变量的标定依据; 胰岛素敏感性动态基础调节结构; 空腹血糖向稳态回归动力学结构; 餐后血糖峰值代数关系; 论文正文对模型基础来源与两条核心动力学基础调节结构的引用},
+  reliance    = {[✅] 该论文正是用minimal model在人体测量胰岛素敏感性的原始文献，主题直接对口; [✅] dX/dt恢复项结构与该论文的minimal model系统一致，本模型简化为日尺度ODE属合理改编，未夸大; [✅] dG/dt向Gb恢复的结构同样来自该论文的minimal model系统; [✅] 原论文测的是IVGTT静脉注射后的血糖动态，不直接覆盖口服进餐后血糖峰值，但post_meal_peak_update用碳水负荷与胰岛素敏感性的代数关系表达同一套minimal model框架下的血糖-胰岛素调节逻辑，属合理延伸，用户已确认; [✅] 作为模型整体方法学基础的引用合适},
+  attestation = {[✅] 无具体数值可比对，该论文本身是提出方法而非报告某个具体系数，方向性支撑成立; [✅] 恢复结构为定性支撑，无需比对具体数值; [✅] 恢复结构为定性支撑，无需比对具体数值; [✅] 定性延伸，无需比对具体数值; [✅] 定性支撑，无需比对具体数值},
+  provenance  = {[✅]},
+}
+
+@article{lowe2020,
+  author  = {Lowe, Dylan A. and Wu, Nancy and Rohdin-Bibby, Linnea and others},
+  title   = {Effects of Time-Restricted Eating on Weight Loss and Other Metabolic Parameters in Women and Men With Obesity: The TREAT Randomized Clinical Trial},
+  journal = {JAMA Internal Medicine},
+  year    = {2020},
+  volume  = {180},
+  number  = {11},
+  pages   = {1491--1499},
+  locus       = {bergman_glucose_sim.yaml，方程insulin_sensitivity_dynamics，变量fasting_window_hours描述; §2.3},
+  claim       = {禁食窗口延长改善胰岛素敏感性效应的标定依据; 禁食窗口延长改善胰岛素敏感性效应来源},
+  reliance    = {[×] TREAT试验的实际结论是限时进食对胰岛素敏感性、β细胞功能、空腹血糖、空腹胰岛素均无显著改善，模型却用它支撑"禁食窗口延长改善胰岛素敏感性"这一方向相反的标定依据，选用文献的结论方向与声称相反; [×] 同上，结论方向用反},
+  attestation = {[×] 该用法引用有误，数值核实见reliance; [×] 该用法引用有误，数值核实见reliance},
+  provenance  = {[✅]},
+}
+
+@article{erickson2019,
+  author  = {Erickson, M. L. and others},
+  year    = {2019},
+  journal = {Diabetologia},
+  volume  = {62},
+  number  = {8},
+  pages   = {1387--1395},
+  locus       = {bergman_glucose_sim.yaml，变量insulin_sensitivity_recovery，方程insulin_sensitivity_dynamics; §2.3},
+  claim       = {运动改善胰岛素敏感性效应的标定依据，空腹运动效率更高; 运动改善胰岛素敏感性效应来源，空腹运动效率更高},
+  reliance    = {[×] 文献不存在，用法无从谈起; [×] 文献不存在，用法无从谈起},
+  attestation = {[×] 文献不存在，无从核对数值; [×] 文献不存在，无从核对数值},
+  provenance  = {[×] Crossref/PubMed/期刊目录均查无"Diabetologia 62(8):1387-1395, 2019"这篇文献，作者名与卷期页码组合均未命中；已知真实存在的其他Melissa L. Erickson 2019年文献（如Broskey/Erickson等2019年Exercise and Sport Sciences Reviews 47(3):169-175综述）书目信息与此条不符，非同一篇。2026-09-06 已确定处理方案：该条目对应的insulin_sensitivity_dynamics机制项，即空腹晨练vs餐后运动的时机差异，经确认在方程里从未实现，已从模型文件与三个opt文件的决策变量结构中移除；重新检索该主题找到真实文献Edinburgh RM et al.(2020) J Clin Endocrinol Metab 105(3):660-676，但其OGIS指标单位与本模型insulin_sensitivity的Bergman-SI无量纲单位不兼容、原文未报告可换算的基线值，为避免编造换算系数未采用，机制项未新增，如实按"无权衡"结论处理，详见bergman_glucose_sim.yaml metadata.todo。本条目保留作为核查记录，不再作为标定依据使用。},
+}
+
+@article{nathan2008,
+  author  = {Nathan, David M. and others},
+  title   = {Translating the A1C Assay Into Estimated Average Glucose Values},
+  journal = {Diabetes Care},
+  year    = {2008},
+  volume  = {31},
+  number  = {8},
+  pages   = {1473--1478},
+  locus       = {bergman_glucose_sim.yaml，方程hba1c_dynamics; §2.3排查记录},
+  claim       = {空腹血糖换算HbA1c方程来源，HbA1c理论下限推导依据之一; HbA1c理论下限约6.06%由该换算方程与fasting_glucose_target共同决定},
+  reliance    = {[✅] 该论文正是eAG/HbA1c换算方程的原始来源，主题直接对口; [✅] 同上，理论下限依赖该换算方程这一点本身成立},
+  attestation = {[✅] 模型方程原写fasting_glucose/1.59+2.59，把原方程eAG(mg/dL)=28.7×HbA1c-46.7换算mmol/L后反解时截距项忘记除以斜率，2026-09-06已修正为fasting_glucose/1.59293+1.62700，--sim/--opt复核确认fasting_glucose=5.5时HbA1c目标现算得约5.08%; [✅] 理论下限已通过2026-09-06 --opt缩减预算验证更新为约5.08%，见bergman_glucose_opt_hba1c.yaml optimization.results},
+  provenance  = {[✅]},
+}
+
+@article{ada2024,
+  author  = {{American Diabetes Association}},
+  title   = {Standards of Care in Diabetes---2024},
+  journal = {Diabetes Care},
+  year    = {2024},
+  volume  = {47},
+  number  = {Suppl 1},
+  pages   = {S1--S321},
+  locus       = {bergman_glucose_sim.yaml，变量fasting_glucose、hba1c、fasting_glucose_target，方程fasting_glucose_dynamics; §2.3},
+  claim       = {空腹血糖IFG诊断阈值、HbA1c参考值、稳态目标值等指南来源; 稳态目标值与诊断阈值来源},
+  reliance    = {[✅] ADA年度诊疗标准是IFG诊断阈值、HbA1c参考值的权威指南来源，主题对口; [✅] 同上},
+  attestation = {[✅] IFG诊断阈值、HbA1c参考范围为该指南历年稳定内容，与模型取值方向一致，未逐条比对具体页码; [✅] 同上},
+  provenance  = {[✅]},
+}

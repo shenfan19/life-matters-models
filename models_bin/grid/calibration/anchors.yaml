@@ -1,0 +1,298 @@
+# The anchors of the points of models/history/points: outcomes recorded for a time and place, kept for checking only and
+# never fitted, and the calibration target of the synthetic reference point. Written by hand (ADR 0181); the lm_pack
+# plugin of the LM Reference Engine copies the entries of the points a game names into its facts pack.
+
+points:
+  london_1665:
+    anchors:
+    - id: london_burials_ratio_1665
+      metric: burials_ratio_to_mean_1660_1664
+      value:
+      - 5.71
+      - 5.71
+      src: historical
+      ref: 'Burials in the yearly Bills of Mortality as tabulated by J. Boulton, London Bills of Mortality 1660-1700 (Newcastle University web table): 15,118, 19,771, 16,545, 15,356 and 18,297 for 1660 to 1664, mean 17,017; 97,147 for 1665. Cummins, Kelly and O Grada 2016 find burials 5.5 to 6 times the mean of the five years before each major plague.'
+    - id: london_plague_share_of_burials_1665
+      metric: plague_share_of_burials
+      value:
+      - 0.705
+      - 0.705
+      src: historical
+      ref: 'General bill for 1665: 68,596 burials of plague (Harding 1993, Burial of the plague dead in early modern London, CMH Working Papers 1, 53-64, note 2) out of 97,306 burials of all causes (the general bill as reproduced in London''s Dreadful Visitation, 1665; to_check). Contemporary and modern writers hold that plague deaths were undercounted.'
+    - id: london_death_share_1665
+      metric: death_share_of_population
+      value:
+      - 0.2
+      - 0.2
+      src: estimate
+      ref: 'Cummins, Kelly and O Grada 2016: with a normal mortality rate of about 3.0 to 3.5 per cent, burials at 5.5 to 6 times normal imply that about one fifth of the population died within a few months.'
+    - id: london_central_vs_extramural_1665
+      metric: rise_in_mortality_central_over_extramural
+      value:
+      - 0.5
+      - 0.5
+      src: historical
+      ref: 'Cummins, Kelly and O Grada 2016: in 1665 the rise in mortality in the central parishes within the walls was around half that of the parishes outside the walls; the most prosperous parishes, ranked by the share of substantial households in 1638, stand out as an island of low mortality.'
+    - id: london_outparish_ratio_1665
+      metric: burials_ratio_to_normal_outparishes
+      value:
+      - 6.0
+      - 6.0
+      src: historical
+      ref: 'Cummins, Kelly and O Grada 2016: the out-parishes went from about 3.5 times normal mortality in earlier major plagues to six times normal in 1665; the poor northern suburbs of St Giles Cripplegate and Shoreditch are among the worst hit in every plague from 1593.'
+    - id: london_st_bride_ratio_1665
+      metric: burials_ratio_to_normal_parish
+      value:
+      - 5.5
+      - 5.5
+      src: historical
+      ref: 'Harding 1993: St Bride Fleet Street buried 2,111 in 1665, 1,427 of them of plague, about five and a half times its usual 373 a year; 610 burials in August, 635 in September, 246 in October. Thirteen central parishes of about the same total area buried 611, about 2.5 times their usual 238.'
+    - id: london_female_rise_1665
+      metric: burials_ratio_to_normal_female
+      value:
+      - 6.6
+      - 6.6
+      src: historical
+      ref: 'Champion 1993, Epidemics and the built environment in 1665: in the area of St Dunstan in the West studied, deaths of women rose about 6.6 times over the usual level and deaths of men about 5.8 times. One area of the western suburbs, not the whole city.'
+    - id: london_male_rise_1665
+      metric: burials_ratio_to_normal_male
+      value:
+      - 5.8
+      - 5.8
+      src: historical
+      ref: 'Champion 1993, Epidemics and the built environment in 1665: in the area of St Dunstan in the West studied, deaths of women rose about 6.6 times over the usual level and deaths of men about 5.8 times. One area of the western suburbs, not the whole city.'
+    - id: london_burials_1666
+      metric: burials
+      value:
+      - 12697
+      - 12697
+      src: historical
+      ref: 'Boulton, London Bills of Mortality 1660-1700 (web table): 12,697 burials in 1666, the year after the plague and the year of the fire.'
+  france_1693:
+    anchors:
+    - id: france_excess_1693_1694
+      metric: excess_death_share
+      value:
+      - 0.058
+      - 0.067
+      src: estimate
+      ref: About 1.3 million deaths above the usual and about 200,000 fewer births in 1693 and 1694, for about 22.25 million people (Lachiver 1991, Les Années de misère, Fayard, pp. 203-208); a fall from 22.25 to 20.75 million between 1692 and 1694 (François Lebrun); both as quoted in the French Wikipedia article on the famine. The range is these figures over 22.25 million. to_check
+    - id: beauvaisis_village_loss
+      metric: death_share_in_shock
+      value:
+      - 0.1
+      - 0.15
+      src: historical
+      ref: Ten to fifteen percent of the inhabitants of a village of the Beauvaisis disappeared in the ten or twelve months of the crisis of 1693 and 1694; some parishes lost as much as a quarter (Goubert 1956, Past and Present 10).
+    - id: beauvaisis_burials_ratio
+      metric: burials_over_ordinary_year
+      value:
+      - 3
+      - 4
+      src: historical
+      ref: Burials rose three or four times above normal in the mortalities of 1691 to 1694 and 1709 to 1710 in the Beauvaisis (Goubert 1956, Past and Present 10).
+    - id: gien_deaths_over_conceptions
+      metric: deaths_over_conceptions_harvest_year
+      value:
+      - 3.5
+      - 4.0
+      src: historical
+      ref: In the region of Gien the deaths of the harvest year 1693-94 were about four times the conceptions, and wheat at Rozoy-en-Brie about four times the median of the five years before, read from the figure of Meuvret 1946, Les crises de subsistances et la démographie de la France d'Ancien Régime, Population 1(4), 643-650, read in the Spanish translation, Contribuciones desde Coatepec 5, 2003. The values are read from a chart.
+    - id: northern_france_ages_hit
+      metric: ages_most_affected
+      value: []
+      src: historical
+      ref: The dead of these crises were above all the old, infants and adolescents (Goubert 1956, Past and Present 10); the crisis of 1692 to 1694 decimated a generation of children in Beauvais and in the countryside around it, and the births of that generation's adulthood fell in turn (Ganiage 1999, Beauvais au XVIIIe siècle, CNRS Éditions, chapter 4). No table of deaths by age for 1693 and 1694 is in hand.
+  iceland_1783:
+    anchors:
+    - id: iceland_population_loss
+      metric: population_change
+      value:
+      - -0.21
+      - -0.21
+      src: historical
+      ref: 'Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: population on 1 January 1783 49,609, on 1 January 1786 40,381 and on 1 January 1787 39,190, the lowest of these years; 39,190 / 49,609 - 1 = -0.21. Includes the fall of births.'
+    - id: iceland_excess_deaths
+      metric: excess_death_share
+      value:
+      - 0.16
+      - 0.18
+      src: historical
+      ref: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement table S2, summed over counties: 5,625 deaths in 1784 and 5,599 in 1785 against a mean of 1,370 a year in 1773-1782, about 8,500 excess deaths, 0.17 of the population at the start of 1783; the paper gives about one sixth.'
+    - id: iceland_age_1785_young
+      metric: population_share_age_0_9
+      value:
+      - 0.19
+      - 0.19
+      src: historical
+      ref: 'Statistics Iceland, table CEN9901, Census: population by sex and age groups 1703-2021: in the census of 1785, 7,719 of 40,623 persons were aged 0 to 9; in 1703, 8,339 of 50,358.'
+    - id: iceland_age_1785_old
+      metric: population_share_age_70_plus
+      value:
+      - 0.021
+      - 0.021
+      src: historical
+      ref: 'Statistics Iceland, table CEN9901: in the census of 1785, 847 of 40,623 persons were aged 70 or more (740, 103 and 4 in the groups 70-79, 80-89 and 90-99); in 1703, 1,511 of 50,358.'
+    - id: iceland_sex_1785
+      metric: population_share_female
+      value:
+      - 0.56
+      - 0.56
+      src: historical
+      ref: 'Statistics Iceland, table CEN9901: in the census of 1785, 22,775 women and 17,848 men; in 1703, 27,491 and 22,867.'
+  ireland_1845:
+    anchors:
+    - id: ireland_excess
+      metric: excess_death_share
+      value:
+      - 0.1
+      - 0.13
+      src: estimate
+      ref: About one million excess deaths in a population of about eight and a half million (Ó Gráda 1999, Black '47 and Beyond). to_check
+  danseong_1695:
+    anchors:
+    - id: joseon_registered_loss
+      metric: registered_population_change
+      value:
+      - -0.197
+      - -0.197
+      src: historical
+      ref: 'Kim Dong-jin, Yoo Han-sang and Lee Hang 2014, Effects of the Periodical Spread of Rinderpest on Famine, Epidemic, and Tiger Disasters in the late 17th Century, Ui Sahak 23(1): 1-56, citing Annals of King Sukjong, year 25, eleventh month: registered people of the kingdom fell from 7,188,574 to 5,772,300, and households from 1,546,474 to 1,293,083, between the earlier count the paper names as the eulhae year and the census of 1699. Registered counts, not deaths. The year of the earlier count against the census cycle of 1693 and 1696 is to_check'
+    - id: danseong_households
+      metric: registered_households
+      value:
+      - 2278
+      - 2514
+      src: historical
+      ref: 'Peterson and Phillips 2004, Cross-Status Marriage Patterns in Late 17th Century Korea: Statistical Analysis of the Tansong Household Registers for 1678, MPRA Paper 23554, Table 3, from the summaries at the end of each register: 2,278 households in 1717 and 2,514 in 1720, against 1,113 in 1678. Registration was widened in these decades, so the rise is not population growth. The population column of the table is misaligned in the text layer and is not used. to_check'
+  mandan_1770:
+    anchors:
+    - id: mandan_population_1797
+      metric: population
+      value:
+      - 1520
+      - 1520
+      src: historical
+      ref: Outsider count by David Thompson, 1797 to 1798, as given on the history page of the Mandan, Hidatsa and Arikara Nation. to_check
+    - id: mandan_population_1804
+      metric: population
+      value:
+      - 1250
+      - 1250
+      src: historical
+      ref: 'Outsider estimate: William Clark, Estimate of the Eastern Indians, Fort Mandan, winter 1804 to 1805, University of Nebraska online edition of the journals: two villages, 350 men, 1,250 people, corrected from 1,500 in the manuscript.'
+    - id: mandan_death_share_1781
+      metric: epidemic_death_share
+      value:
+      - 0.66
+      - 0.8
+      src: estimate
+      ref: From about 4,400 to 1,000 to 1,500 people (Wood and Irwin, Mandan, Handbook of North American Indians vol. 13, 2001, as summarised in the DICE Siouan profile); up to about 80 percent (Fenn 2014, as reported in reviews). to_check
+    - id: mandan_death_share_1837
+      metric: epidemic_death_share
+      value:
+      - 0.9
+      - 0.94
+      src: estimate
+      ref: From about 2,000 in the spring of 1837 to 138 in October (North Dakota Studies, Smallpox Epidemic of 1837); 125 survivors (history page of the Mandan, Hidatsa and Arikara Nation; National Park Service, Knife River Indian Villages). to_check
+  shanxi_1877:
+    anchors:
+    - id: shanxi_population_loss
+      metric: population_loss_share
+      value:
+      - 0.442
+      - 0.442
+      src: estimate
+      ref: 'Liu Rentuan 2001, in Cao Shuji ed., Zhongguo renkou shi vol. 5, from gazetteer counts: the population of Shanxi fell from 17.2 to 9.6 million between 1876 and 1880; deaths and departures are not separated. Read as cited in Edgerton-Tarpley, North China famine, 1876-79, DisasterHistory.org. to_check'
+    - id: shanxi_famine_death
+      metric: excess_death_share
+      value:
+      - 0.32
+      - 0.58
+      src: estimate
+      ref: 'Accounts side by side, as cited in Edgerton-Tarpley, DisasterHistory.org: Committee of the China Famine Relief Fund, Shanghai 1879, foreign relief workers, about 5.5 million deaths in Shanxi; Governor Zeng Guoquan, nearly half of the province; Shanxi provincial gazetteer of 1892, no fewer than 10 million. The range divides these by the 17.2 million of Liu Rentuan 2001. to_check'
+  reference_fixture:
+    calibration_target:
+      e0: 30
+      src: synthetic
+  fayum_165:
+    anchors:
+    - id: fayum_female_e0
+      metric: female_life_expectancy_at_birth
+      value:
+      - 22.5
+      - 22.5
+      src: estimate
+      ref: Female life expectancy at birth of the order of 22.5 years, from a Coale-Demeny West based table fitted to the ages in the census returns of Roman Egypt, AD 12 to 259 (Bagnall and Frier 1994, The Demography of Roman Egypt, as reported by Parkin, BMCR 1995.03.20).
+    - id: fayum_growth
+      metric: annual_growth_rate
+      value:
+      - 0.0
+      - 0.0
+      src: estimate
+      ref: A growth rate of a little over 0, with a crude birth rate in the low to mid forties per thousand (Bagnall and Frier 1994, as reported by Parkin, BMCR 1995.03.20).
+    - id: fayum_female_marriage
+      metric: share_of_women_married_by_20
+      value:
+      - 0.5
+      - 1.0
+      src: estimate
+      ref: Virtually all women marry eventually, the majority by age 20, and many are widowed or divorced young (Bagnall, on the Lykopolis census register, p. 143, summarizing Bagnall and Frier 1994).
+    - id: fayum_village_sex_ratio
+      metric: sex_ratio_males_per_100_females
+      value:
+      - 100
+      - 100
+      src: estimate
+      ref: Sex ratio much closer to 100 in the villages than the 125 to 130 of the metropoleis (Bagnall, on the Lykopolis census register, pp. 140-141, citing Bagnall and Frier 1994, p. 95).
+    - id: fayum_age_structure
+      metric: population_by_age_and_sex
+      value: []
+      src: historical
+      ref: Ages of about 1,100 persons in the census returns, tabulated by age and sex and by village and metropolis (Bagnall and Frier 1994, chapters 4 to 6). The table itself is not yet copied. to_check
+    - id: fayum_adult_men_178_179
+      metric: adult_men_in_poll_tax_register
+      value:
+      - 244
+      - 169
+      src: historical
+      ref: 'Poll tax register SB XVI 12816 of a village on the northern edge of the Fayum: 244 adult men in September 178, 169 in August 179; 135 in 207/209 (SB XIV 11715). Deaths, flight and changes of registration are not told apart (Messeri Savorelli 1989; Duncan-Jones 1996, JRA 9, 108-136). to_check'
+    - id: karanis_decline
+      metric: population_change_late_second_to_third_century
+      value:
+      - -0.4
+      - -0.4
+      src: estimate
+      ref: Karanis had about 4,000 inhabitants in the mid second century and lost nearly 40 percent in the late second and third centuries (Kelsey Museum, Karanis Revealed); peak estimate in Bagnall and Rathbone 2017, p. 136. to_check
+  rome_city_165:
+    anchors:
+    - id: rome_plague_peak_daily_deaths
+      metric: deaths_per_day_peak
+      value:
+      - 2000
+      - 2000
+      src: historical
+      ref: 'Cassius Dio 73.14.3: two thousand people often died in Rome in a single day in the pestilence of 189 or 190, in a city of perhaps a million. A witness of the time; the figure is a round number.'
+    - id: antonine_plague_death_share
+      metric: excess_death_share
+      value:
+      - 0.01
+      - 0.15
+      src: estimate
+      ref: The range spans published estimates from Gilliam 1961 (about 1 to 2 per cent of the empire) to Littman and Littman 1973 (13 to 15 per cent in cities and the army). No estimate is specific to the city of Rome. to_check
+    - id: rome_life_expectancy_birth
+      metric: e0
+      value:
+      - 20
+      - 30
+      src: estimate
+      ref: Model life tables, Coale-Demeny West levels 2 to 4, are used for the Roman population because ages at death on epitaphs do not reflect mortality (Hopkins 1966, Population Studies 20, 245-264; Frier 2000, Cambridge Ancient History XI, ch. 27; Scheidel 2001, JRS 91, 1-26). The city is held to be below the average of the empire (Scheidel 2003, Germs for Rome). This anchor comes from a model, not from counts. to_check
+  finland_1695:
+    anchors:
+    - id: finland_loss
+      metric: death_share_in_shock
+      value:
+      - 0.25
+      - 0.33
+      src: estimate
+      ref: Losses of the great famine are commonly estimated at a quarter to a third of the population of Finland (Muroma 1991). to_check

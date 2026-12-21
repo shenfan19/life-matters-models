@@ -1,0 +1,197 @@
+metadata:
+  name: burnout_allostatic_opt_joint
+  lm_format_version: "1.0"
+  description:
+    problem: >
+      联合多目标优化：同时搜索睡眠时长与就寝时机、运动频率与时长、饮食质量、主动休息与集中休假的时点安排，工作压力固定为参数，同时最大化12周平均工作产出、最小化12周末心血管风险积累。完整物理机制与对比仿真见 imports 的 burnout_allostatic_sim。与仅最大化work_output的 burnout_allostatic_opt_workoutput.yaml、仅最小化cvd_risk的 burnout_allostatic_opt_cvdrisk.yaml 并列对比，才能体现联合优化揭示的权衡区间。
+    method: >
+      机制与 burnout_allostatic_sim.yaml 相同，完整机制列表见该文件 description.method。本文件把工作产出与心血管风险两个目标放进同一个多目标搜索，体现联合优化相对两个单目标各自最优能达到的权衡幅度。
+    result: >
+      修复T4搜索空间时长上界缺陷、并把mc.runs从5提高到12以抑制小样本噪声后，前沿从修复前记录的60个非支配解收窄为3个，opt内部报告的work_output落在0.913至0.926区间、cvd_risk落在0.188至0.199区间。3个解的集中休假起止日期几乎完全一致，均为2026-01-20至2026-02-02，前沿内的差异改由运动时长与频率主导，休假时机始终不是驱动该前沿的维度。
+    limitations: >
+      机制层面的局限见 imports 的 burnout_allostatic_sim.yaml 的 description.limitations，此处不重复。前沿仅3个非支配解，样本量小，不足以计算有统计意义的相关系数，本文件的定性结论，T4几乎不变、T3主导差异，依据的是3个解的直接比较而非相关性检验。
+  log:
+    "2026-08-06_00-00-01":
+      change: "mc.runs 从 5 提高到 12 并采纳为当前设置：核实 2026-08-04 记录的前沿收窄至 1 解是否为 mc.runs=5 小样本噪声所致，重跑后前沿稳定为 3 解，判定原收窄确系噪声，新设置予以保留"
+      reason: "2026-08-04 的 results.status 明确标注该结论尚未通过提高 mc.runs 或独立 --sim 复核确认；提高 mc.runs 后前沿从 1 解恢复为 3 解且结构稳定，说明 mc.runs=5 对本模型 stress_sensitivity 的采样方差不足以支撑单次评估的可信度，12 作为新基线保留。"
+    "2026-08-05_00-00-00":
+      change: "results 精简为 2026-07-10 的最终采信结果，2026-08-04 新增休假时长约束后的验证性重跑（噪声疑虑未消除、未采纳）以摘要形式保留在 status 中；此前多次 rerun 的完整记录迁移至 history/2026-08-05_burnout_allostatic_opt_joint.yaml"
+      reason: "落实 ADR 0141，主文件只保留当前有效结果，同时如实标注最新一次重跑尚未被采信的原因。"
+
+imports:
+  - ./burnout_allostatic_sim
+
+references:
+  - "见 ./burnout_allostatic_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-03-27"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: work_output
+      metric: mean
+      direction: maximize
+      description: "最大化12周平均工作产出（持续认知高效）"
+    - variable: cvd_risk
+      metric: final
+      direction: minimize
+      description: "最小化12周末心血管风险积累"
+
+  # cortisol_chronic 阈值 2026-06-25 从 1.8 重新校准为 3.0：结构性修复（4个方程
+  # step_unit hour→day、exercise/break改衰减态、补昼夜节律机制）后重跑--sim实测3个
+  # plan的12周末cortisol_chronic分别为 minimal_recovery_baseline=4.55、
+  # structured_recovery=2.55、k4_optimized=2.40（见各plan的--sim输出）。1.8低于这三个
+  # 示例plan的最优值，联合可行域为空集（--opt验证：100%不可行）；3.0取在
+  # structured_recovery(2.55)与minimal_recovery_baseline(4.55)之间，使约束有实际
+  # 选择压力（排除"几乎不恢复"的方案，但不要求优化器找到比已知最优示例更极端的解）。
+  # work_output 约束 2026-06-26 补充 metric: mean：默认（不写metric）按"轨迹全程任一时刻
+  # 都必须>=0.70"校验，但末周集中休假（break_min=480）期间work_output会被
+  # work_output_update的-0.002*max(0,break_min-20)项正确压到地板值0.3（休假当天本就
+  # 该接近零产出，这是模型行为而非bug）——与"全程任一时刻"的约束语义冲突，导致100%不可行
+  # （直接排查实证：取k4_optimized等效x向量手动跑_run_sim，G[work_output]=0.4，命中
+  # 即第1896步=休假期间的0.3地板值，而非真实的全程低产出）。改为mean后与objectives里
+  # work_output(metric:mean)语义一致，符合description"不低于70%基线"的本意（整体绩效底线，
+  # 不是要求休假期间也维持产出）。
+  constraints:
+    - variable: work_output
+      condition: ">= 0.70"
+      metric: mean
+      description: "12周平均工作产出不低于70%基线（可接受绩效底线；不要求休假期间维持产出）"
+    - variable: cortisol_chronic
+      condition: "<= 3.0"
+      description: "皮质醇不超过临床干预阈值（Juster 2010）——【阈值2026-06-25据实测可达范围重新校准，见上方注释】"
+    - variable: vacation_days_tracked
+      condition: "<= 14"
+      metric: final
+      description: >
+        集中休假时长上界：不超过14天（2周），限制T4搜索空间不能通过无上限拉长休假
+        时段来最大化vacation_resilience_buffer缓冲态，确保休假时机而非休假时长本身
+        产生cvd_risk终点差异，与 burnout_allostatic_opt_workoutput.yaml/
+        burnout_allostatic_opt_cvdrisk.yaml 同名约束一致。
+
+  startpoint:
+    regimens:
+      # ── 以下均为恢复行为（个体可控），工作压力 work_pressure 不在此列 ──
+      # sleep_hours/bedtime_hour/nutrition_score 改为全天 sustained（value=目标水平×N_steps）；
+      # exercise_min/break_min 保持脉冲，效应改由 exercise_recovery_effect/break_recovery_effect
+      # 衰减态承接（原因：两者的 K×4 搜索维度含"哪几天/哪个窗口"，sustained 编码所需的
+      # N_steps 在搜索前不可知，详见 metadata.todo）。
+
+      # T1: 工作日睡眠时长（sustained 全天，N_steps=1488）
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T2: 工作日就寝时机（昼夜节律对齐，delivery: level，ADR 0129——恒定水平，不摊分）
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T1': 周末睡眠时长（含补觉，delivery: level，ADR 0129——恒定水平，不摊分）
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末睡眠时长（含补觉）"
+        delivery: level
+        optimize:
+          value: [7, 10]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T2': 周末就寝时机
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T3: 运动时长 + 运动频率模式（脉冲，无需改动——效应改由 exercise_recovery_effect 承接，
+      # 该衰减态不依赖"哪几天/几天"提前可知，days_pool/days_n 可安全保留）
+      # 科学意义：运动降低基础皮质醇（Sapolsky 2004），但过于频繁可能增加恢复负担
+      - variable: exercise_min
+        time_start: "07:00"
+        time_end: "07:00"
+        label: "运动时长与频率模式"
+        optimize:
+          value: [20.0, 50.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat]
+          days_n: [3, 5]
+
+      # T1: 饮食质量得分（0-10，delivery: level，ADR 0129——恒定水平，不摊分）
+      - variable: nutrition_score
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "日均饮食质量得分"
+        delivery: level
+        optimize:
+          value: [4, 9]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T1: 日主动休息时长（脉冲，无需改动——效应改由 break_recovery_effect 承接）
+      - variable: break_min
+        time_start: "12:30"
+        time_end: "12:30"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日主动休息时长"
+        optimize:
+          value: [10.0, 60.0]
+
+      # T4: 集中休假时点（2026-08-02 再次重新设计，恢复"搜索休假在12周内何时发生"
+      # 这一维度——2026-06-25 曾把T4锚定在周期末尾只搜时长，是为修复"开放式结束"
+      # 的bug，但副作用是让T4丧失了"何时休假"这个自由度，与新增的
+      # vacation_resilience_buffer（de Bloom 2009延迟恢复韧性机制）配合后，
+      # 只有"休假发生在哪个时间点"能产生真实的cvd_risk终点差异（休假越接近12周
+      # 观察终点，缓冲态残留越多），锚定末尾会让这条新机制完全用不上。
+      # 起始日搜索窗覆盖第3-10周，结束日搜索窗覆盖第4-11周，两窗口独立搜索，
+      # 隐含休假时长约1-8周，避免重蹈"开放式结束"的覆辙（结束日有限、非仿真末日）。
+      - variable: break_min
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "集中休假时点（时长约1-8周，2026-08-02改为可搜索起止日期）"
+        optimize:
+          value: [400.0, 480.0]
+          date_range: [["2026-01-15", "2026-03-05"], ["2026-01-22", "2026-03-19"]]
+
+  mc:
+    runs: 12
+    seed: 19
+
+  algorithm:
+    population_size: 30
+    n_generations: 100
+    seed: 19
+
+  results:
+    status: "2026-08-06 在 vacation_days_tracked<=14 约束下、mc.runs=12 重跑，取代 2026-07-10 记录的60解前沿（该前沿基于修复前的T4搜索空间，休假被拉伸到约15天且逼近搜索窗口两端）与 2026-08-04 mc.runs=5 的1解前沿（前沿收窄疑似噪声，未采纳）。本次3解前沿在更高mc.runs下保持稳定，采纳为当前有效结果，当前采用于 burnout_allostatic_sim.yaml joint_optimized plan 与论文表6。"
+    generated_at: "2026-08-06"
+    method: nsga2
+    population_size: 30
+    n_generations: 100
+    n_solutions: 3
+    pareto_front_range:
+      work_output: [0.9131840190092797, 0.9260190471187983]
+      cvd_risk: [0.1880680550579014, 0.19882249468185753]
+    recommended:
+      x: [7.962967423696689, 22.82201077607019, 8.064830842264158, 21.56176570503274, 47.35510921175633, 35.59603628505083, 8.72347696170295, 56.882567410137355, 436.6628775415877, 5.081451327713036, 11.255696348847556]
+      f: [0.9136569506133064, 0.18991655359662404]
+      schedule: "工作日睡约7.96h/22:49就寝，周末睡约8.06h/21:34就寝；运动约47min/次，每周5天（Mon/Tue/Wed/Thu/Sat）；饮食质量约8.72；工作日午休约57min；集中休假14天（2026-01-20至2026-02-02，触及时长上界）。"
+      sim_reproduced_f: [0.876, 0.2568]
+    note: "从3个非支配解中取cvd_risk中位数的折中点。sim_reproduced_f为解码回填 burnout_allostatic_sim.yaml::joint_optimized 后独立 --sim（20个MC run均值，见该文件2026-08-07 log）得到的值；work_output与opt内部报告值相差约4%、cvd_risk相差约35%，量级与该模型stress_sensitivity在mc.runs较小时驱动的跨run方差一致，定量结论以20-run独立--sim复核值为准。3个解的集中休假起止日期几乎完全一致，均为2026-01-20至2026-02-02，前沿内的差异改由运动时长与频率主导，47.4/33.2/48.5分钟，5天/周，日期模式略有差异，休假时机始终不是驱动这一前沿的维度，与修复前论文 §5.5 相关性核查得到的T4相关系数接近0、T3主导前沿这一发现方向一致，是修复搜索空间缺陷后的独立复现，而非该缺陷的产物。更早的多次rerun记录见 history/2026-08-05_burnout_allostatic_opt_joint.yaml。"

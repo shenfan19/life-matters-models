@@ -17,6 +17,7 @@ Importance: ⭐⭐ = a core constraint, affecting the format specification or ar
 | [0046](decisions/0046-2026-04-30_sim_step-size-design-metadata-and-formula-symbol.md) | ~~step_size metadata~~ (superseded by ADR 0104) | | Deprecated |
 | [0104](decisions/0104-2026-06-16_model_step-unit-per-formula-and-sim-step-size.md) | **Per-equation `step_unit` (required) plus `simulation.step_size`; removes `metadata.step_size`** | ⭐⭐ | Done |
 | [0176](decisions/0176-2026-12-09_model_variable-type-says-what-sets-the-value.md) | **The type says what sets the value; equations write only states** | ⭐⭐ | Done |
+| [0178](decisions/0178-2026-12-09_model_lm-format-1-1-time-place-tables-and-library-layout.md) | **LM format 1.1: time and place in equations, table equations, citation keys, library layout and the data of games** | ⭐⭐ | Done |
 | [0053](decisions/0053-2026-05-03_sim_date_range-scheduling-field-and-yaml-schedule-priority-fix.md) | The date_range field; the YAML Schedule takes priority over the GUI Regimen | ⭐ | Done |
 | [0063](decisions/0063-2026-05-07_sim_resolved-imports-and-output-selection.md) | **Resolved imports and the output-variable selection rule (later revised by 0107)** | ⭐⭐ | Done |
 | [0107](decisions/0107-2026-06-16_model_output-variables-import-overwrite.md) | **`output_variables` / `output_types` import behavior unified to overwrite (replacing union)** | ⭐⭐ | Done |

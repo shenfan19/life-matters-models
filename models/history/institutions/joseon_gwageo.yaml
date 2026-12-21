@@ -1,0 +1,43 @@
+metadata:
+  name: joseon_gwageo
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: The state examinations of Joseon as a door. The examinations were open in law to sons of free status and closed to the base status, cheonmin, of whom the nobi were the most; the years of study cost a household its son's work, so in practice the yangban sat them far more than commoners.
+    method: A door per stratum of the Danseong registers, yangban, commoner and the two kinds of nobi; it opens for a free son whose household can spare him to school. The regular examinations came every third year.
+    limitations: The wealth needed to spare a son is a game estimate; sons of secondary wives, seoeol, who were barred or limited for much of the dynasty, are not told apart.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags: [history, institution, joseon]
+variables:
+  exam_wealth: {type: parameter, value: 0.2, unit: dimensionless, bounds: [0, 1], description: Wealth below which a free household cannot spare a son to school, reference: TODO:SOURCE}
+  wealth_yangban: {type: parameter, value: 0.6, unit: dimensionless, bounds: [0, 1], description: Wealth of a yangban household, as in the Danseong point, reference: danseong_point}
+  wealth_commoner: {type: parameter, value: 0.2, unit: dimensionless, bounds: [0, 1], description: Wealth of a commoner household, as in the Danseong point, reference: danseong_point}
+  exam_year: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 in a year of the regular examinations}
+  door_gwageo_yangban: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a yangban household may sit the examinations}
+  door_gwageo_commoner: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a commoner household may sit the examinations}
+  door_gwageo_nobi: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a nobi household may sit the examinations; always 0}
+equations:
+  gwageo:
+    description: Joseon, 1392 to 1894. Free sons whose households can spare them may sit; the base status may not. The regular examinations, sigyeonsi, fall in the years of the rat, the rabbit, the horse and the rooster, every third year, such as 1693 and 1696.
+    condition: in_box(lonlat, [[124, 131], [33, 43]]) and 1392 <= year <= 1894
+    reference: [gyeongguk_daejeon, deuchler2015]
+    dynamics:
+      exam_year: 1 if (year - 1693) % 3 == 0 else 0
+      door_gwageo_yangban: 1 if wealth_yangban >= exam_wealth else 0
+      door_gwageo_commoner: 1 if wealth_commoner >= exam_wealth else 0
+      door_gwageo_nobi: 0
+references:
+  - id: gyeongguk_daejeon
+    citation: Gyeongguk daejeon, Yejeon, on the examinations; the exclusion of the base status. to_check
+  - id: deuchler2015
+    citation: Deuchler M. 2015, Under the Ancestors' Eyes, Kinship, Status, and Locality in Premodern Korea, Harvard University Asia Center. to_check
+  - id: danseong_point
+    citation: The strata of models/history/points/joseon/danseong_1695.yaml

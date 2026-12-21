@@ -1,0 +1,60 @@
+metadata:
+  name: test_valid_lm11_time_place
+  lm_format_version: "1.1"
+  description:
+    problem: >
+      Exercises the additions of LM format 1.1 (ADR 0178): the year of a step, an array-valued place that an
+      equation moves, in_box and near, a base equation overridden by an inline table with fill none, a CSV table
+      with fill hold read from models_csv at the same path, and an import from the library root with /.
+    result: See test_verification/test_lm_format_1_1.py.
+    limitations: Not a real model; exists only to exercise the engine.
+  tags: [test, lm_format_1_1]
+imports:
+  - /test_fixtures/valid/test_valid_lm11_base
+variables:
+  lonlat: {type: state, value: [-8.6, 53.6], description: Place of the person, longitude and latitude}
+  year_seen: {type: state, value: 0, description: The year of the step as the equations see it}
+  in_ireland: {type: state, value: 0, description: 1 when the person is within a degree of the centre of Ireland}
+  in_isles: {type: state, value: 0, description: 1 when the person is in a box around the British Isles}
+  food_supply: {type: state, value: 1, bounds: [0, 3], description: Food of the year}
+  epidemic_level: {type: state, value: 0, bounds: [0, 1], description: Epidemic of the year}
+equations:
+  moves:
+    description: The person moves to London in 1850.
+    condition: year >= 1850
+    priority: 50
+    dynamics: {lonlat: '[-0.1, 51.5]'}
+  where:
+    description: Year and place as the equations see them.
+    priority: 40
+    dynamics:
+      year_seen: year
+      in_ireland: 1 if near(lonlat, [-8.6, 53.6], 1.0) else 0
+      in_isles: in_box(lonlat, [[-11, 2], [49, 61]])
+  ordinary_year:
+    description: Each step starts from an ordinary year; the table below overrides it.
+    priority: 11
+    dynamics: {food_supply: ordinary_food}
+  famine_years:
+    description: Inline table, fill none.
+    condition: in_ireland == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+        - {year: 1845, food_supply: 0.85, reference: test}
+        - {year: 1846, food_supply: 0.55, note: an empty cell assigns nothing}
+  epidemics:
+    description: CSV table, fill hold.
+    priority: 10
+    rows:
+      key: year
+      fill: hold
+      data: {file: test_fixtures/valid/test_valid_lm11_time_place.csv}
+simulation:
+  step_size: {value: 1, unit: month}
+  start_date: "1844-01-01"
+  end_date: "1851-12-31"
+  output_variables: [year_seen, in_ireland, in_isles, food_supply, epidemic_level]
+references: ["TEST(lm format 1.1): time, place and table equations"]

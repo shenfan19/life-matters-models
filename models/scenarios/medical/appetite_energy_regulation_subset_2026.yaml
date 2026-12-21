@@ -1,0 +1,245 @@
+metadata:
+  name: appetite_energy_regulation_subset
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      - 校准食欲反馈需要扫描睡眠时长、压力负荷和克制程度的剂量反应，方案多而且要反复迭代。这些问题只涉及摄入、消化、体成分、神经内分泌、睡眠压力和食欲，导入糖代谢、心血管、肾脏、免疫、血液和肌肉骨骼等全部系统既拖慢迭代，也让结论难以归因到食欲回路本身。
+    method: |
+      - 本文件只导入摄入、消化、体成分、神经内分泌、睡眠压力和食欲六个文件，以及一个桩文件，把被这六个文件读取但未导入的二十二个变量固定为参考值。
+      - 一年日步长，十五个方案，包括睡眠时长和压力负荷的剂量反应、关闭反馈的对照、限食三种克制程度、限食后放松克制和过量进食。
+      - 与全身场景共用同一组组件文件，结论可直接迁移到全身场景验证。
+    result: |
+      - 睡眠时长剂量反应，克制为零时，睡眠 6.5、5.5、4.5 小时的摄入增量分别约为 113、220、320 kcal，一年体重分别为 79.7、82.7、85.6 kg，对照 7.5 小时为 76.5 kg，睡眠 5.5 小时关闭反馈为 77.3 kg。
+      - 压力负荷剂量反应，克制为零时，压力负荷 0.5、0.7、0.9 的摄入增量分别约为 55、109、161 kcal，一年体重分别为 77.9、79.3、80.6 kg，压力负荷 0.9 关闭反馈为 76.6 kg。
+      - 24 周限食 1500 kcal，一年末体重严格执行 68.0 kg，半克制 73.4 kg，克制为零 76.5 kg。严格限食后放松克制，一年末体重 71.0 kg，摄入约 2620 kcal。
+      - 计划摄入 3200 kcal，半克制使一年体重为 84.0 kg，关闭反馈为 93.2 kg。
+    limitations: |
+      - 二十二个被固定的变量不随仿真变化，子集无法反映感染、脱水、贫血、胰岛素抵抗和年龄对能量调节的影响。
+      - 结论只适用于被固定变量取参考值的情形，全身场景中这些变量变化时结果会不同。
+      - 桩文件不可与全身系统一起导入，否则同名变量类型冲突。
+  ratings:
+    importance: 0.5 - 服务于食欲反馈的快速校准与验证，本身不是终端场景
+    variable: 0.25 - 复用食欲组件的经验系数
+    equation: 0.25 - 复用各组件方程
+    simulation: 0.5 - 十五个方案跑通，剂量反应方向合理，未与干预研究逐点比对
+    optimization: 0.0 - 本文件不含优化块
+    innovation: 0.5 - 以桩文件截取子集，为同一组组件提供快速验证入口
+    confidence: 0.25 - 定性方向合理，定量幅度未校准
+  tags: [medical, human_body, appetite, dose_response, subset, sleep_restriction, stress_eating, scenario]
+  todo:
+    - type: quality
+      issue: "剂量反应未与干预研究比对"
+      evidence: "睡眠 5.5 小时摄入增量约 220 kcal，处于睡眠限制随机试验报告的 150 至 450 kcal 之内，一年体重增加 6 kg，其中约 5.4 kg 来自反馈，是否过大需要对照长期干预数据"
+      next: "对照睡眠限制的两周摄入量试验校准短期响应，并核查是否需要对享乐性驱动加入适应"
+
+imports:
+  - references/medical/physiology/human_body/subsets/energy_regulation_stubs_2026
+  - references/medical/physiology/human_body/lifestyle_inputs_2026
+  - references/medical/physiology/human_body/digestive_gut_2026
+  - references/medical/physiology/human_body/body_composition_energy_2026
+  - references/medical/physiology/human_body/neuroendocrine_axes_2026
+  - references/medical/physiology/human_body/nervous_sleep_stress_2026
+  - references/medical/physiology/human_body/appetite_intake_regulation_2026
+
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: "2026-01-01"
+  end_date: "2026-12-31"
+  output_variables:
+    - fat_mass_setpoint
+    - energy_intake_eff
+    - intake_shift_kcal
+    - unrestrained_intake
+    - homeostatic_hunger
+    - hedonic_eating_drive
+    - diet_quality_eff
+    - energy_balance
+    - energy_expenditure
+    - body_weight
+    - fat_mass
+    - lean_mass
+    - body_fat_pct
+    - ghrelin
+    - leptin
+    - appetite_drive
+    - cortisol
+    - t3_level
+    - sleep_debt
+    - sympathetic_tone
+    - depressive_symptoms
+    - fatigue_index
+    - cognitive_performance
+  plans:
+    - id: sleep_7_5h_control
+      label: "睡眠 7.5 小时对照"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+    - id: sleep_6_5h
+      label: "睡眠 6.5 小时"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+        - variable: sleep_hours
+          value: 6.5
+          delivery: level
+    - id: sleep_5_5h
+      label: "睡眠 5.5 小时"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+        - variable: sleep_hours
+          value: 5.5
+          delivery: level
+    - id: sleep_4_5h
+      label: "睡眠 4.5 小时"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+        - variable: sleep_hours
+          value: 4.5
+          delivery: level
+    - id: sleep_5_5h_open
+      label: "睡眠 5.5 小时，反馈关闭"
+      regimens:
+        - variable: appetite_feedback_gain
+          value: 0.0
+          delivery: level
+        - variable: sleep_hours
+          value: 5.5
+          delivery: level
+    - id: stress_0_5
+      label: "压力负荷 0.5"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+        - variable: stress_load
+          value: 0.5
+          delivery: level
+    - id: stress_0_7
+      label: "压力负荷 0.7"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+        - variable: stress_load
+          value: 0.7
+          delivery: level
+    - id: stress_0_9
+      label: "压力负荷 0.9"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+        - variable: stress_load
+          value: 0.9
+          delivery: level
+    - id: stress_0_9_open
+      label: "压力负荷 0.9，反馈关闭"
+      regimens:
+        - variable: appetite_feedback_gain
+          value: 0.0
+          delivery: level
+        - variable: stress_load
+          value: 0.9
+          delivery: level
+    - id: diet1500_strict
+      label: "24 周限食 1500 kcal，严格执行"
+      regimens:
+        - variable: dietary_restraint
+          value: 1.0
+          delivery: level
+        - variable: energy_intake
+          value: 1500.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-06-18"]
+        - variable: energy_intake
+          value: 2545.0
+          delivery: level
+          date_range: ["2026-06-19", "2026-12-31"]
+    - id: diet1500_half
+      label: "24 周限食 1500 kcal，半克制"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.5
+          delivery: level
+        - variable: energy_intake
+          value: 1500.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-06-18"]
+        - variable: energy_intake
+          value: 2545.0
+          delivery: level
+          date_range: ["2026-06-19", "2026-12-31"]
+    - id: diet1500_adlib
+      label: "24 周限食 1500 kcal，克制为零"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+        - variable: energy_intake
+          value: 1500.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-06-18"]
+        - variable: energy_intake
+          value: 2545.0
+          delivery: level
+          date_range: ["2026-06-19", "2026-12-31"]
+    - id: diet1500_then_relapse
+      label: "24 周严格限食后克制放松"
+      regimens:
+        - variable: dietary_restraint
+          value: 1.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-06-18"]
+        - variable: dietary_restraint
+          value: 0.0
+          delivery: level
+          date_range: ["2026-06-19", "2026-12-31"]
+        - variable: energy_intake
+          value: 1500.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-06-18"]
+        - variable: energy_intake
+          value: 2545.0
+          delivery: level
+          date_range: ["2026-06-19", "2026-12-31"]
+    - id: overfeed_open
+      label: "计划摄入 3200 kcal，反馈关闭"
+      regimens:
+        - variable: appetite_feedback_gain
+          value: 0.0
+          delivery: level
+        - variable: energy_intake
+          value: 3200.0
+          delivery: level
+    - id: overfeed_half
+      label: "计划摄入 3200 kcal，半克制"
+      regimens:
+        - variable: dietary_restraint
+          value: 0.5
+          delivery: level
+        - variable: energy_intake
+          value: 3200.0
+          delivery: level
+
+references:
+  - citation: "Polidori D et al. (2016) How strongly does appetite counter weight loss? Quantification of the feedback control of human energy intake. Obesity 24:2289-2295."
+    description: "减重后每减少一公斤脂肪食欲驱动增加约 95 kcal 每日，作为设定点饥饿系数的依据。"
+  - citation: "Al Khatib HK et al. (2017) The effects of partial sleep deprivation on energy balance. Eur J Clin Nutr 71:614-624."
+    description: "部分睡眠剥夺使每日摄入平均增加约 385 kcal，作为睡眠债驱动幅度的量级依据。"
+  - citation: "Cummings DE et al. (2002) Plasma ghrelin levels after diet-induced weight loss or gastric bypass surgery. N Engl J Med 346:1623-1630."
+    description: "节食后胃饥饿素升高，作为稳态饥饿驱动的方向依据。"

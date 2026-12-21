@@ -1,0 +1,190 @@
+metadata:
+  name: strata_agrarian
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: Households of a generic agrarian society. landed own more land than they work; holder work land they own or hold on a secure lease; landless rent without security or live by day labour. Examples, the landlords, owner-cultivators and tenant households of the Song registers; the large farmers, tenant farmers and cottiers of Ireland.
+    strata:
+    - landed
+    - holder
+    - landless
+    limitations: Every number an assumption of the first phase.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - strata
+variables:
+  share_landed:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds: &id001
+    - 0
+    - 1
+    description: Share of households, landed
+    reference: background_rules
+  share_holder:
+    type: parameter
+    value: 0.5
+    unit: dimensionless
+    bounds: *id001
+    description: Share of households, holder
+    reference: background_rules
+  share_landless:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds: *id001
+    description: Share of households, landless
+    reference: background_rules
+  food_landed:
+    type: parameter
+    value: 1.3
+    unit: yearly need
+    bounds: &id002
+    - 0
+    - 2
+    description: Food in an ordinary year, landed
+    reference: background_rules
+  food_holder:
+    type: parameter
+    value: 1.1
+    unit: yearly need
+    bounds: *id002
+    description: Food in an ordinary year, holder
+    reference: background_rules
+  food_landless:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds: *id002
+    description: Food in an ordinary year, landless
+    reference: background_rules
+  wealth_landed:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds: &id003
+    - 0
+    - 1
+    description: Wealth, landed
+    reference: background_rules
+  wealth_holder:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds: *id003
+    description: Wealth, holder
+    reference: background_rules
+  wealth_landless:
+    type: parameter
+    value: 0.12
+    unit: dimensionless
+    bounds: *id003
+    description: Wealth, landless
+    reference: background_rules
+  activity_landed:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds: &id004
+    - 0
+    - 1
+    description: Share of the day spent in hard work, landed
+    reference: background_rules
+  activity_holder:
+    type: parameter
+    value: 0.75
+    unit: dimensionless
+    bounds: *id004
+    description: Share of the day spent in hard work, holder
+    reference: background_rules
+  activity_landless:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds: *id004
+    description: Share of the day spent in hard work, landless
+    reference: background_rules
+  exposure_landed:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds: &id005
+    - 0
+    - 1
+    description: Share of a shortfall that reaches the household, landed
+    reference: background_rules
+  exposure_holder:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds: *id005
+    description: Share of a shortfall that reaches the household, holder
+    reference: background_rules
+  exposure_landless:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds: *id005
+    description: Share of a shortfall that reaches the household, landless
+    reference: background_rules
+  marriage_age_female:
+    type: parameter
+    value: 19
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    reference: background_rules
+  marriage_age_male:
+    type: parameter
+    value: 23
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    reference: background_rules
+  literacy_landed:
+    type: parameter
+    value: 0.5
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Share of sons taught to read
+    landed: null
+    reference: TODO:SOURCE
+  literacy_holder:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Share of sons taught to read
+    holder: null
+    reference: TODO:SOURCE
+  literacy_landless:
+    type: parameter
+    value: 0.02
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Share of sons taught to read
+    landless: null
+    reference: TODO:SOURCE
+references:
+- id: background_rules
+  citation: Assumptions of the first phase for the template agrarian, to be replaced by HYDE, D-PLACE and Seshat where they give a value.

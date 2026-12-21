@@ -1,0 +1,15 @@
+# The climate shocks recorded by the points of models/surroundings, for checking the grid. Only shocks the sources put
+# down to weather are listed: blight, plague and smallpox are left out. kind: dry, wet or cold. Coordinates are the
+# pins of the places in the game; years are the years of the point's history plan in which the shock begins or holds.
+
+points:
+  - {point: song_liangzhe_1075, lon: 120.5, lat: 30.0, events: [{kind: dry, years: [1075]}]}
+  - {point: england_1315, lon: -1.5, lat: 52.5, events: [{kind: wet, years: [1315, 1316]}, {kind: cold, years: [1315, 1316]}]}
+  - {point: finland_1695, lon: 25.0, lat: 62.0, events: [{kind: cold, years: [1695, 1696, 1697]}]}
+  - {point: france_1693, lon: 2.1, lat: 49.4, events: [{kind: cold, years: [1692, 1693]}, {kind: wet, years: [1692]}]}
+  - {point: japan_1782, lon: 140.6, lat: 39.4, events: [{kind: cold, years: [1782, 1783, 1784, 1786]}]}
+  - {point: iceland_1783, lon: -19.0, lat: 64.9, events: [{kind: cold, years: [1783, 1784]}]}
+  - {point: danseong_1695, lon: 127.9, lat: 35.3, events: [{kind: cold, years: [1695]}]}
+  - {point: jiangnan_1641, lon: 120.9, lat: 30.8, events: [{kind: dry, years: [1640, 1641]}]}
+  - {point: shanxi_1877, lon: 111.5, lat: 36.1, events: [{kind: dry, years: [1876, 1877, 1878]}]}
+  - {point: mesa_verde_1250, lon: -108.5, lat: 37.2, events: [{kind: dry, years: [1254, 1283]}], note: the point's years come from a tree-ring series that may share proxies with the reanalysis}

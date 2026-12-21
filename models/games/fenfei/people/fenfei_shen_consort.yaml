@@ -1,0 +1,20 @@
+metadata:
+  name: fenfei_shen_consort
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Adult fictional character in Buneng Fenfei: Attendant Shen. Values are game assumptions.'
+imports:
+  - ../palace_life
+variables:
+  age_years:
+    value: 26
+  wealth:
+    value: 12
+  appearance:
+    value: 0.59
+  ambition:
+    value: 0.57
+  rank_level:
+    value: 0.24
+  cycle_day:
+    value: 10

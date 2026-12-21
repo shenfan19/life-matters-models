@@ -1,0 +1,565 @@
+metadata:
+  todo:
+    - type: bug
+      severity: resolved
+      issue: "[Error-1，已修复 2026-08-12] dietary_glycemic_load 项带 *step 而 caloric_deficit/exercise_met_min 没有，脉冲输入与累计状态两种用法在同一模型内混用不一致"
+      evidence: "核对三者 regimen 声明方式完全相同（均为 time_start 单点脉冲），不需要生理学判断，是同一处'脉冲输入被重复乘step'的机械bug，不是需要设计判断的 Error-3。"
+      fix: "liver_fat_dynamics 里 dietary_glycemic_load 项去掉多余的 *step，与 exercise_met_min/caloric_deficit 两项写法统一。"
+  log:
+    "2026-08-12_00-00-00":
+      change: "liver_fat_dynamics 的 dietary_glycemic_load 项去掉多余的 *step"
+      reason: "全库排查'脉冲输入被重复乘step'这一模式发现的实例之一，详见 docs/authoring/variables_and_equations.md'方程步长规则'一节"
+    "2026-08-06_12-00-00":
+      change: "把 liverfat_optimized/homair_optimized/joint_optimized 三个具名 plan 的空占位 regimens 解码回填为具体条目，解码依据是对应 opt 文件 results.recommended.x 按 optimizer_engine.py 的 T1/T2/T3/T4 编码顺序还原；三个 plan 的旧标签中指向已不存在的 metadata.todo 的“不可信/blocked”措辞一并清理，连带 endocrine_first/digestive_first/constant_baseline 三个 plan 标签里同一批过时的“不可信”后缀"
+      reason: "落实 2026-08-02 bug 修复后的遗留任务：opt 结果需要能被 --sim 独立复核，而不是停留在 optimization.results 的内部报告数字"
+    "2026-08-06_06-00-00":
+      change: "按 ADR 0142/0143 迁移：problem 改为主题句加机制边界列表，result/limitations 改为列表结构，references 全部改为 {citation, description} 对象写法；顺带核对 metadata.references 与全文 variables/equations 实际引用的一致性：移除未被任何 variable/equation 引用的 Hallsworth 2011（与 Hall KD 2011 疑似混淆），补入实际被引用却此前缺失的 Kleiner 2005/Prati 2002/ADA 2024/Alberti 2006/Chalasani 2012/Hall KD 2011/Markova 2017/Qi & Rodrigues 2021/Ross 2020 九条"
+      reason: "落实 ADR 0143；引用列表此前存在漂移，一篇未使用的文献留在列表里、九篇实际标定依据的文献反而没有进入列表，与'references 是本模型相对源文献价值的体现'这一写作原则相悖，一并核对修正。"
+    "2026-08-06_00-00-00":
+      change: "核查 noref todo（从旧 _noref 文件名迁移而来的两条重复条目）：逐个核对全部 variables/equations 的 reference 字段，除 beta_GI_IR 外均已标注具体作者-年份文献；beta_GI_IR 的 GI-IR 定量关系检索到方向一致的 meta-analysis（低GI饮食降低HOMA-IR，标准化均数差量级），但该效应量为 SMD 形式，无法换算为本模型 per-GL·hour 速率常数，故维持其现有 TODO:SOURCE 标注（已在 description 中说明估算逻辑，符合 authoring/variables_and_equations.md §2 的合规占位方式）。判定引用覆盖已充分，移除两条重复的 noref todo 条目。"
+      reason: "落实 docs/authoring/ 引用核查要求；两条 noref 条目内容完全相同，属于迁移遗留的未去重占位，审计后一并处理。"
+    "2026-06-15_11-15-00":
+      change: "blood_glucose_dynamics 中 HOMA-IR 项系数从0.05下调至0.02，运动改善项系数从0.0002提高至0.001"
+      reason: "2026-06-14 sim结果显示endocrine_first方案下blood_glucose在HOMA_IR改善期间仍持续上升至8.77，突破<=7.8硬约束，与预期方向相悖"
+    "2026-06-15_11-30-00":
+      change: "optimization.constraints 中 body_weight 硬约束下界从72改为68"
+      reason: "2026-06-14 opt结果唯一解的body_weight恰好卡在72，Pareto前沿退化为单点；放宽下界避开该卡边界"
+    "2026-06-22_00-00-00":
+      change: "lm_score_update 的 step_unit 从 hour 改为 day"
+      reason: "simulation.step_size 也是 1hour，原写法每小时累加1而非1/24天，把lm_score放大24倍。"
+    "2026-06-25_00-00-00":
+      change: "epsilon_alt/gamma_IR_liverfat/beta_GI_IR 三个参数按 ADR 0121 修正单位换算，epsilon_alt 用开根方程换算为 0.0067487/hour，另两者线性除以24"
+      reason: "三者均按per-day速率标定却直接代入 step_unit:hour 的方程，是此前 liver_fat/ALT 冲顶或锁死的根因。"
+    "2026-06-25_00-00-01":
+      change: "由单体文件拆分为本 sim 文件与三个 opt 场景文件（liverfat/homair/joint）"
+      reason: "与 S1 系列模型统一目录结构，便于单/多学科优化场景并列对比。"
+    "2026-07-16_00-00-00":
+      change: "新增 gamma_protein_liverfat 参数并在 liver_fat_dynamics 接入 protein_ratio 改善通路；新增 constant_baseline（方案C）plan"
+      reason: "protein_ratio 此前已声明为 input 变量但从未被任何 equation 引用，论文描述的蛋白质三段时序论点在模型里无法被仿真验证；方案C 在 simulation.plans 里此前连占位条目都不存在。"
+    "2026-08-02_00-00-00":
+      change: "homa_ir_dynamics/blood_glucose_dynamics 中三个内联字面量系数提升为具名变量 gamma_visceral_ir/gamma_stress_ir/gamma_ir_glucose 并按 ADR 0121 线性除以24修正"
+      reason: "三者均按per-day速率标定却直接代入 step_unit:hour 的方程，是 HOMA_IR/blood_glucose 持续失控冲顶的根因；修正后三个方案的 HOMA_IR/blood_glucose 落在生理范围内且方向正确，三个 opt 文件可以重新运行。"
+  name: masld_insulin_resistance
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+    - name: Minghui Wu
+      email: wuminghui@gzucm.edu.cn
+  description:
+    problem: |
+      代谢相关脂肪性肝病，MASLD，消化科关注，与胰岛素抵抗，IR，内分泌科关注，互为因果：IR 促进肝脏脂肪合成，MASLD 的炎症通路反过来加重 IR。两科指南存在冲突，消化科推荐的快速减重可触发酮体-IR 恶化循环，而有利于 IR 的高强度有氧运动又可能急性升高 ALT，受消化科约束限制；运动时机，空腹晨练对比餐后，和饮食结构切换时机是独立优化维度，单篇来源文献回答不了这一问题：
+      - 肝脂动力学的证据只描述热量缺口、运动、饮食对肝脂本身的影响，不涉及 HOMA-IR 或血糖。
+      - ALT 动力学的证据只描述高强度运动对 ALT 的急性影响，不涉及肝脂或胰岛素抵抗。
+      - HOMA-IR 动力学的证据只描述运动、饮食、内脏脂肪、工作压力对胰岛素抵抗本身的影响，不涉及肝脂或 ALT。
+      - 空腹血糖动力学的证据只描述 HOMA-IR 与运动对血糖本身的影响，不涉及肝脂或 ALT。
+      - 体重与内脏脂肪动力学的证据只描述热量缺口驱动的体重下降，不涉及肝脂、HOMA-IR 或血糖。
+      每篇来源文献具体贡献了什么机制或数据，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - 肝脂动力学：热量缺口、运动消耗、高蛋白饮食共同改善肝脂，HOMA-IR 驱动的从头脂肪合成与高升糖负荷饮食共同加重（Bril & Cusi 2019、Keating et al. 2012、Markova et al. 2017）
+      - ALT 动力学：高强度运动急性升高 ALT，自然回落维持基线（Chalasani et al. 2012）
+      - HOMA-IR 动力学：运动改善胰岛素抵抗，高升糖负荷饮食、内脏脂肪、工作压力经 HPA 轴共同加重（Matthews et al. 1985、Bril & Cusi 2019、Qi & Rodrigues 2021；运动项原引用 Erickson 2019 查无此文）
+      - 空腹血糖动力学：HOMA-IR 升高驱动血糖上升，运动使其改善（ADA Standards of Care 2024）
+      - 体重与内脏脂肪动力学：热量缺口驱动体重下降，内脏脂肪优先消耗（Hall et al. 2011、Ross et al. 2020）
+      同一组决策变量，即热量缺口、饮食升糖负荷、运动的时机与强度、蛋白质供能比，同时驱动消化科关注的肝脂与ALT轨迹和内分泌科关注的HOMA-IR与血糖轨迹：消化科推荐的快速减重与高强度运动能加速降低肝脂，却经HOMA-IR和ALT两条通路推高内分泌科的安全约束，真正的权衡落在两个专科目标之间。
+    result: |
+      - 本文件携带完整的 variables/equations 物理机制，与对比仿真方案 simulation.plans，可直接 `--sim` 跑出全部对比方案；三个方案的 HOMA_IR 从初值 3.5 改善至 1.72 到 2.75，blood_glucose 稳定在 4.4 到 5.3 mmol/L，均落在生理范围内且方向正确。
+      - 两个单目标加一个联合优化场景见同目录：`masld_insulin_opt_liverfat.yaml`，消化科视角仅最小化 liver_fat；`masld_insulin_opt_homair.yaml`，内分泌科视角仅最小化 HOMA_IR；`masld_insulin_opt_joint.yaml`，联合 liver_fat+HOMA_IR+body_weight+lm_score。联合场景找到 17 个非退化解，liver_fat 落在 7.90 到 7.93、HOMA_IR 落在 2.23 到 2.32，权衡幅度温和但真实。
+      - 三个 `_optimized` plan 已把各自 `results.recommended.x` 解码回填为具体 regimen 并独立 `--sim` 复核：`liverfat_optimized` 终值 liver_fat=7.63%，与 opt 内部报告的 7.627 一致；`homair_optimized` 终值 HOMA_IR=2.17，与 opt 内部报告的 2.14 存在约 1.4% 偏差；`joint_optimized` 终值 liver_fat=7.93%、HOMA_IR=2.29，落在上述 17 解前沿区间内。`homair_optimized` 的偏差幅度与 Bergman/IBS 案例已记录的 NSGA-II 噪声选择偏差同一类型：`rng_master` 在整个搜索过程中被所有个体共享消耗，某个个体被选中时评估到的 5-run MC 均值不必然能被独立重跑的固定种子复现，本文按独立 `--sim` 复核值为准。
+      - 三个方案解码后的实际决策变量与建模时的先验假设不完全一致：三个场景的运动时机分别落在 15:00、18:00、11:00，均非假设的空腹晨练 06:00 至 08:00 窗口；饮食切换时机三个场景均落在搜索窗口上界附近，第 17 周左右，而非假设的第 8 到 10 周，即优化器倾向于把切换尽量推迟到窗口末端。
+    limitations: |
+      - 双向耦合系数，即 IL-6 介导的 HOMA-IR 加重系数，仍待文献精化；饮食升糖负荷量化模型为简化近似；个体基因变异，PNPLA3、TM6SF2，通过 Monte Carlo 参数分布隐含。
+      - 三个 opt 场景因会话环境限制用 population_size=40，低于 committed 的 100，跑 37 到 38 代后 best_f 连续多代稳定判定收敛，完整预算重跑可能进一步展宽前沿，详见各 opt 文件 results 字段。
+      - 饮食切换时机三个场景均贴着搜索窗口上界，第 17 周，提示该维度的搜索上界本身可能设得偏窄，完整预算或放宽上界重跑能否改变这一趋势尚未验证。
+  ratings:
+    importance: 1.0 - MASLD-IR双向共病影响人群庞大，论文旗舰案例，被s3系列依赖
+    variable: 0.5 - Keating/Bril&Cusi/Markova等多篇文献支撑方向，运动项原引用 Erickson 2019 查无此文，但多个系数经数倍手工下调避免饱和，beta_GI_IR缺可换算定量锚点
+    equation: 0.5 - 六条动力学均为自建方程锚定文献机制方向，homa_ir/blood_glucose两条经多轮修正且仍有未排查完的疑似单位混淆项
+    simulation: 0.75 - 三方案HOMA_IR/blood_glucose均落在生理范围内且方向正确，量级基本符合预期，未逐点比对独立数据
+    optimization: 0.75 - 消化科快速减重与内分泌安全约束的双向权衡有Bril&Cusi等文献支撑，联合前沿17个非退化解权衡幅度温和但真实
+    innovation: 1.0 - 双向耦合机制+T2空腹运动时机+三目标联合优化组合，reviewer难找直接先例
+    confidence: 0.75 - 三方案生理范围与方向正确，2/3优化方案与opt内部报告偏差<2%，homair场景1.4%偏差属已知NSGA-II噪声
+  tags: [MASLD, insulin_resistance, HOMA-IR, digestive, endocrine, cross-specialty]
+
+# ── 变量 ────────────────────────────────────────────────────────────────────────
+variables:
+  liver_fat:
+    description: 肝脏脂肪含量（%，MRI-PDFF，MASLD S2级基线约20%）
+    value: 20.0
+    unit: "%"
+    type: state
+    bounds: [0, 60]
+    reference: "Kleiner DE et al. (2005) Hepatology 41(6):1313"
+    locator: "TODO:LOCATE"
+
+  ALT:
+    description: 丙氨酸氨基转移酶（IU/L，消化科约束变量，正常上限 40）
+    value: 52.0
+    unit: IU/L
+    type: state
+    bounds: [0, 200]
+    reference: "Prati D et al. (2002) Ann Intern Med 137(1):1"
+    locator: "TODO:LOCATE"
+
+  HOMA_IR:
+    description: 胰岛素抵抗指数（Matthews 1985：HOMA-IR = 空腹胰岛素×空腹血糖/22.5；正常<2.5，代谢综合征>3.5）
+    value: 3.5
+    unit: AU
+    type: state
+    bounds: [0.5, 15]
+    reference: "Matthews DR et al. (1985)"
+    locator: "TODO:LOCATE"
+
+  blood_glucose:
+    description: 空腹血糖（mmol/L，内分泌科安全约束；6.1-7.0 = IFG，>7.0 = T2DM）
+    value: 6.2
+    unit: mmol/L
+    type: state
+    bounds: [3.5, 15]
+    reference: "ADA Standards of Care (2024)"
+    locator: "TODO:LOCATE"
+
+  body_weight:
+    description: 体重（kg）
+    value: 82.0
+    unit: kg
+    type: state
+    bounds: [40, 200]
+
+  visceral_fat:
+    description: 内脏脂肪面积（cm²，腹型肥胖指标，与 HOMA-IR 双向关联）
+    value: 120.0
+    unit: cm²
+    type: state
+    bounds: [20, 400]
+    reference: "Alberti KGMM et al. (2006) Circulation 113(21):2735"
+    locator: "TODO:LOCATE"
+
+  # ── 干预变量（inputs）
+  caloric_deficit:
+    description: 每日热量缺口事件量（kcal，每日触发一次；约束≤700防减重过快）
+    value: 350.0
+    unit: kcal
+    type: input
+
+  dietary_glycemic_load:
+    description: 每日饮食升糖负荷（GL；低GI饮食~60-80，地中海饮食~100-120，标准~140）
+    value: 120.0
+    unit: AU
+    type: input
+
+  exercise_met_min:
+    description: 每日有氧运动量（MET·min）
+    value: 0.0
+    unit: MET·min
+    type: input
+
+  protein_ratio:
+    description: 饮食蛋白质供能比（%；标准15%，高蛋白25%）
+    value: 18.0
+    unit: "%"
+    type: input
+
+  # ── 参数 ─────────────────────────────────────────────────────────────────────
+  alpha_exercise_fat:
+    description: >
+      运动对肝脂的消耗系数（Keating 2012 meta-analysis：约12周有氧运动使肝脂相对下降3-5个百分点）。
+      原值 0.0015 在本模型逐日累积下会使 liver_fat 在约60-90天内跌至下界0并锁定，
+      与 Keating 2012 报告的12周3-5百分点降幅量级不符，下调至 0.0003（约5倍）使181天累积效应落在该范围内。
+    value: 0.0003
+    unit: "% per MET·min"
+    type: parameter
+    reference: "Keating SE et al. (2012)"
+    locator: "TODO:LOCATE"
+
+  alpha_exercise_IR:
+    description: >
+      运动改善胰岛素敏感性系数。原引用 Erickson ML (2019) 经核实查无此文（见 papers/s2_masld_insulin/bergman_glucose/reference/bergman.bib），本系数目前没有文献支撑，取值为设定值。
+      原值 0.0008 在本模型逐日累积下会使 HOMA_IR 在约20天内跌至下界0.5并锁定，下调至 0.0001（约8倍）。
+    value: 0.0001
+    unit: "HOMA-IR per MET·min"
+    type: parameter
+    reference: "assumption: 原引用 Erickson ML (2019) 查无此文，待补真实文献"
+    locator: "TODO:LOCATE"
+
+  beta_GI_IR:
+    description: >
+      高升糖饮食加重 HOMA-IR 系数。原值0.005按"HOMA-IR per GL·day"标定，但所在
+      方程homa_ir_dynamics的step_unit是hour；曾在dynamics表达式里额外乘0.01
+      试图弱化（"beta_GI_IR*...*0.01*step"），这是手工凑数值，不是正确单位换算
+      （0.01≈1/100，不是1/24）。该项是状态无关通量项（ADR 0121 类型A，不反过来
+      依赖HOMA_IR自身），换算是精确线性的：0.005/24 ≈ 0.00020833；已把这个值
+      写入value，并删除dynamics里多余的*0.01。
+    value: 0.00020833
+    unit: "HOMA-IR per GL·hour"
+    type: parameter
+    reference: "TODO:SOURCE GI-IR 定量关系；换算方法见 life-matters-models ADR 0121"
+
+  gamma_IR_liverfat:
+    description: >
+      HOMA-IR 升高对肝脂积累的增强系数（双向耦合，Bril & Cusi 2019）。原值0.01
+      按"% per HOMA-IR·day"标定，但所在方程liver_fat_dynamics的step_unit是hour，
+      未做单位换算即被每小时全额触发一次，相当于放大24倍，是liver_fat在181天内
+      被推到上界60%的主因之一。该项是状态无关通量项（ADR 0121 类型A，不反过来
+      依赖liver_fat自身），换算是精确线性的：0.01/24 ≈ 0.00041667。
+    value: 0.00041667
+    unit: "% per HOMA-IR·hour"
+    type: parameter
+    reference: "Bril F & Cusi K (2019); 换算方法见 life-matters-models ADR 0121"
+    locator: "TODO:LOCATE"
+
+  delta_alt:
+    description: 高强度运动（>6 MET均强度）对ALT的急性升高系数（消化科约束）
+    value: 0.15
+    unit: "IU/L per MET·min"
+    type: parameter
+    reference: "Chalasani N et al. (2012) Hepatology 55(6):2005"
+    locator: "TODO:LOCATE"
+
+  epsilon_alt:
+    description: >
+      ALT自然回落速率（t½≈4-5天，文献按day标定）。原值0.15(/day)被直接代入
+      alt_dynamics（step_unit: hour）的指数衰减项"-epsilon_alt*(ALT-28)*step"，
+      未做单位换算，导致ALT在第1天内（24个hourly step）即从初值52骤降到基线28
+      并锁死（实测半衰期≈4.3小时，应为4-5天，相差约24倍）。该项是"状态减目标值"
+      形式的自指数衰减（ADR 0121 类型B），跨step_unit换算须用开根方程而非线性
+      除法：k_hour = 1-(1-0.15)^(1/24) ≈ 0.0067487。
+    value: 0.0067487
+    unit: 1/hour
+    type: parameter
+    reference: "Prati D et al. (2002); 换算方法见 life-matters-models ADR 0121"
+    locator: "TODO:LOCATE"
+
+  weight_loss_factor:
+    description: 热量缺口转换为体重下降的系数（7700 kcal/kg）
+    value: 0.000130
+    unit: kg/kcal
+    type: parameter
+    reference: "Hall KD et al. (2011) Lancet 378(9793):826"
+    locator: "TODO:LOCATE"
+
+  fasting_exercise_bonus:
+    description: 空腹运动相比餐后运动对肝脂额外改善系数（Gonzalez-Franquesa 2023）
+    value: 0.3
+    unit: dimensionless
+    type: parameter
+    reference: "Gonzalez-Franquesa A et al. (2023)"
+    locator: "TODO:LOCATE"
+
+  gamma_protein_liverfat:
+    description: >
+      饮食蛋白质供能比高于标准值（15%）对肝脂的改善系数（Markova et al. 2017 热量匹配
+      随机对照试验：6周高蛋白饮食使2型糖尿病患者肝脂相对下降约36-48%，同时改善胰岛素
+      敏感性）。原始效应量来自固定6周试验的总效应，本模型需要逐小时线性累积到26周
+      （181天）窗口，且要与既有热量缺口/运动改善项共同作用而不致liver_fat过快跌至
+      下界饱和——按181天窗口折算并下调至保守量级（约为原始6周效应量的1/6-1/8），是
+      标定选择，不是从文献直接换算出的精确日速率。
+    value: 0.00004
+    unit: "% per pct-point per hour (scaled)"
+    type: parameter
+    reference: "Markova M et al. (2017) Gastroenterology 152(3):571-585"
+    locator: "TODO:LOCATE"
+
+  gamma_visceral_ir:
+    description: >
+      内脏脂肪对 HOMA-IR 的加重系数。2026-08-02 排查 metadata.todo 标注的 blocking bug 确认：
+      原内联字面量 0.0001 与本文件已修复的 epsilon_alt/gamma_IR_liverfat/beta_GI_IR 三个系数
+      同一类问题，按"per day"速率标定却被直接代入 step_unit:hour 的 homa_ir_dynamics 方程，
+      放大 24 倍。该项是状态无关通量项，ADR 0121 类型A，不反过来依赖 HOMA_IR 自身，换算是
+      精确线性的：0.0001/24 ≈ 0.0000041667。
+    value: 0.0000041667
+    unit: "HOMA-IR per cm2·hour"
+    type: parameter
+    reference: "Alberti KGMM et al. (2006); 换算方法见 life-matters-models ADR 0121"
+
+  gamma_stress_ir:
+    description: >
+      工作压力通过 HPA 轴对 HOMA-IR 的加重系数。2026-08-02 排查确认与 gamma_visceral_ir 同一
+      类型的单位换算问题：原内联字面量 0.003 按"per day"速率标定却被直接代入 step_unit:hour
+      的 homa_ir_dynamics 方程。该项是状态无关通量项，换算是精确线性的：0.003/24 = 0.000125。
+    value: 0.000125
+    unit: "HOMA-IR per hour"
+    type: parameter
+    reference: "Qi X & Rodrigues B (2021); 换算方法见 life-matters-models ADR 0121"
+
+  gamma_ir_glucose:
+    description: >
+      HOMA-IR 升高对空腹血糖的驱动系数。2026-08-02 排查确认与上述两个系数同一类型的单位换算
+      问题：原内联字面量 0.02 按"per day"速率标定却被直接代入 step_unit:hour 的
+      blood_glucose_dynamics 方程，是此前 blood_glucose 持续冲到上界 15 的根因。该项是状态
+      无关通量项，换算是精确线性的：0.02/24 ≈ 0.00083333。
+    value: 0.00083333
+    unit: "mmol/L per HOMA-IR·hour"
+    type: parameter
+    reference: "ADA Standards of Care (2024); 换算方法见 life-matters-models ADR 0121"
+
+  work_pressure_level:
+    description: >
+      工作压力水平（外生参数，0–1；代表个体日常慢性心理社会应激强度）。
+      通过 HPA 轴皮质醇激活，经糖皮质激素受体（GR）信号通路加重胰岛素抵抗（IR）。
+      不参与优化（个体通常无法直接控制工作压力）；作为 MC 参数表达个体处境差异。
+    value: "normal(0.5, 0.2)"
+    unit: AU
+    type: parameter
+    bounds: [0, 1]
+    reference: "Qi X & Rodrigues B (2021) Glucocorticoid-induced IR. Mol Cell Endocrinol 536:111413"
+    locator: "TODO:LOCATE"
+
+  lm_score:
+    description: 健康时长：liver_fat ≤ 10% 且 HOMA_IR ≤ 2.5 且 blood_glucose ≤ 7.8 mmol/L 同时满足的累计仿真天数
+    value: 0.0
+    unit: day
+    type: state
+    reference: "Life Matters Framework core metric"
+
+# ── 动力学方程 ──────────────────────────────────────────────────────────────────
+equations:
+  liver_fat_dynamics:
+    description: >
+      肝脂：热量缺口减脂 + 运动消耗（空腹运动有额外加成）+ 高蛋白饮食改善（2026-07-16新增）
+      - HOMA-IR 驱动的de novo脂肪合成 + 高GL饮食加重。
+      空腹运动（06:00-08:00 schedule触发时，engine解析为 fasting_exercise_flag=1）简化处理：
+      若 exercise_met_min > 0 且在 06:00-09:00 触发，乘以 (1 + fasting_exercise_bonus)。
+      caloric_deficit 系数原值 0.0005（350kcal/day约合181天31.7个百分点）会使 liver_fat 在约60-90天内
+      跌至下界0并锁定，下调至 0.00012（约4倍）使181天累积降幅落在约5-8个百分点（与体重-肝脂关联的量级一致）。
+      2026-07-16新增蛋白质改善项：protein_ratio此前是声明了却未被任何方程引用的孤立input变量，
+      §3.1/§3.5论文正文描述的"蛋白质三段时序结构"在此之前无法被任何仿真验证——现按Markova 2017
+      补上protein_ratio对肝脂的改善通路（见gamma_protein_liverfat）。
+      改善项（运动+热量缺口+蛋白质）乘以饱和因子 max(0, liver_fat - 5) / 15，使 liver_fat 渐近趋向
+      约5%（MRI-PDFF正常上限附近）而非无限下降直接撞到 bounds 下限0；
+      恶化项（HOMA-IR驱动脂肪合成、高GL饮食）不受此饱和约束。2026-08-12 修复：
+      dietary_glycemic_load 这一项此前多乘了一次 step——它和 exercise_met_min/caloric_deficit
+      一样由 regimen 单次投放（三者 regimen 声明方式完全相同），数值上已经是当步该给的量，
+      不该再乘 step；exercise_met_min/caloric_deficit 两项本来就没乘，只有这一项写错，是同一模型
+      内三个平行 input 处理不一致的直接证据。判断依据见
+      docs/authoring/variables_and_equations.md"方程步长规则"一节。
+    step_unit: hour
+    condition: true
+    priority: 7
+    dynamics:
+      liver_fat: >
+        liver_fat
+        - max(0, liver_fat - 5) / 15 * alpha_exercise_fat * exercise_met_min * (1 + fasting_exercise_bonus)
+        - max(0, liver_fat - 5) / 15 * max(0, 0.00012 * caloric_deficit)
+        - max(0, liver_fat - 5) / 15 * max(0, protein_ratio - 15) * gamma_protein_liverfat * step
+        + gamma_IR_liverfat * max(0, HOMA_IR - 2.5) * step
+        + max(0, (dietary_glycemic_load - 100) * 0.0002)
+    reference: "Bril F & Cusi (2019); Keating SE (2012); Markova M et al. (2017)"
+    locator: "TODO:LOCATE"
+
+  alt_dynamics:
+    description: "ALT：高强度运动（>6 MET均强度，即>180 MET·min/day）急性升高 - 自然回落"
+    step_unit: hour
+    condition: true
+    priority: 6
+    dynamics:
+      ALT: >
+        ALT + delta_alt * max(0, exercise_met_min - 180)
+        - epsilon_alt * (ALT - 28) * step
+    reference: "Chalasani N et al. (2012)"
+    locator: "TODO:LOCATE"
+
+  homa_ir_dynamics:
+    description: >
+      HOMA-IR：运动改善（空腹运动效率更高）+ 高GI饮食恶化 + 内脏脂肪影响
+      + 慢性工作压力通过皮质醇-GR 通路轻度加重（Qi & Rodrigues 2021）。
+      work_pressure_level 为外生参数，代表不可控的心理社会应激背景；
+      其效应量约为运动改善效应的1/10-1/5，属于混杂因素校正项。
+      修正：
+      (1) 原 "0.003 * work_pressure_level * HOMA_IR" 与 HOMA_IR 自身成正比，
+      构成无界正反馈，182天内可将 HOMA_IR 推高至6+并连带 blood_glucose 触顶15
+      （远超 <=7.8 安全约束，feasible: 0%）。改为不含 HOMA_IR 自乘的固定项。
+      (2) 内脏脂肪项系数 0.001 在 alpha_exercise_IR 因前次调参下调8倍后
+      （0.0008→0.0001）相对过大：visceral_fat=120时该项贡献0.02/day，
+      超过运动改善项（exercise_met_min=180、3/7天时仅约0.0077/day），
+      导致 HOMA_IR 整体趋势仍为上升而非改善。下调至 0.0001 与运动改善项量级匹配。
+      (3) 运动改善项 "alpha_exercise_IR * exercise_met_min" 原本无界，
+      持续运动可在181天内将 HOMA_IR 压至 bounds 下限0.5并锁定（导致 opt.csv
+      100个解的 HOMA_IR 目标退化为单点0.5）。改为乘以饱和因子
+      max(0, HOMA_IR - 1.0)/2.5，使运动改善项随 HOMA_IR 接近1.0（正常范围
+      上限附近）而衰减至0，渐近趋向约1.0而非0.5。
+      (4) 原 "- 0.02 * max(0, 2.5 - HOMA_IR) * step" 在 HOMA_IR<2.5 时
+      （即已改善区间）取正值并带负号，效果是让 HOMA_IR 进一步下降，
+      与"恢复力"的预期方向相反，实质上与(3)共同加剧了向下界的饱和。
+      改为正号的恢复项 "+ 0.02 * max(0, 1.0 - HOMA_IR) * step"，
+      当 HOMA_IR 低于正常下限1.0时小幅回拉，形成与(3)对称的下方渐近边界。
+      (5) 2026-06-25发现：beta_GI_IR项原写法"beta_GI_IR*...*0.01*step"里的*0.01
+      是手工凑数值，不是正确单位换算（beta_GI_IR按day标定，本方程step_unit是
+      hour，应除以24而非0.01）。已把换算结果写入beta_GI_IR的value本身并删除
+      此处多余的*0.01，详见该参数条目说明与 ADR 0121。
+      (6) 2026-06-25 metadata.todo（severity: blocking）记录：本式中
+      "0.0001*max(0,visceral_fat-100)*step"、"0.003*work_pressure_level*step"
+      两个literal系数与blood_glucose_dynamics中"0.02*max(0,HOMA_IR-2.0)*step"
+      疑似同样存在day/hour单位混淆，尚未排查清楚真实推导依据，本次未处理。
+    step_unit: hour
+    condition: true
+    priority: 5
+    dynamics:
+      HOMA_IR: >
+        HOMA_IR
+        - max(0, HOMA_IR - 1.0) / 2.5 * alpha_exercise_IR * exercise_met_min
+        + beta_GI_IR * max(0, dietary_glycemic_load - 100) * step
+        + gamma_visceral_ir * max(0, visceral_fat - 100) * step
+        + gamma_stress_ir * work_pressure_level * step
+        + 0.02 * max(0, 1.0 - HOMA_IR) * step
+    reference: "Matthews DR (1985); Bril & Cusi (2019); Qi & Rodrigues (2021)"
+    locator: "TODO:LOCATE"
+
+  blood_glucose_dynamics:
+    description: >
+      空腹血糖：HOMA-IR 升高→血糖升高，运动→血糖改善。
+      原系数0.05在endocrine_first方案下（HOMA_IR从3.5降至2.85，仍>2.0）
+      使blood_glucose在181天内从6.27升至8.77，突破optimization硬约束<=7.8，
+      与HOMA_IR同期改善的方向相悖。下调至0.02并将运动改善系数从0.0002
+      提高至0.001，使blood_glucose在HOMA_IR改善期间也趋于改善。
+      2026-06-25 metadata.todo（severity: blocking）记录："0.02*max(0,HOMA_IR-2.0)"
+      这一literal系数疑似同样存在day/hour单位混淆，尚未排查清楚真实推导依据，
+      本次未处理——当前 blood_glucose 仍会冲到上界15，不可信。
+    step_unit: hour
+    condition: true
+    priority: 4
+    dynamics:
+      blood_glucose: >
+        blood_glucose
+        + gamma_ir_glucose * max(0, HOMA_IR - 2.0) * step
+        - 0.001 * exercise_met_min
+        - 0.01 * (blood_glucose - 5.5) * step
+    reference: "ADA Standards of Care (2024)"
+    locator: "TODO:LOCATE"
+
+  body_weight_dynamics:
+    description: "体重：热量缺口减重"
+    condition: true
+    priority: 3
+    dynamics:
+      body_weight: body_weight - weight_loss_factor * caloric_deficit
+    reference: "Hall KD et al. (2011)"
+    locator: "TODO:LOCATE"
+
+  visceral_fat_dynamics:
+    description: "内脏脂肪：体重减少→内脏脂肪优先消耗（相比皮下脂肪快约1.5倍）"
+    condition: true
+    priority: 2
+    dynamics:
+      visceral_fat: visceral_fat - weight_loss_factor * caloric_deficit * 1.5
+    reference: "Ross R et al. (2020) Lancet Diabetes Endocrinol 8(11):934"
+    locator: "TODO:LOCATE"
+
+  lm_score_update:
+    description: "累加健康时长（可恢复）：liver_fat ≤ 10% 且 HOMA_IR ≤ 2.5 且 blood_glucose ≤ 7.8 mmol/L（step_unit 2026-06-22从hour改为day，原写法把lm_score放大24倍，详见metadata.todo）"
+    step_unit: day
+    condition: true
+    priority: 90
+    dynamics:
+      lm_score: "lm_score + step if (liver_fat <= 10 and HOMA_IR <= 2.5 and blood_glucose <= 7.8) else lm_score"
+    reference: "Life Matters Framework core metric"
+
+# ── 仿真设置（K=2 分段，代表性患者26周干预）──────────────────────────────────────
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-07-01"          # 26 周
+  output_variables:
+    - liver_fat
+    - ALT
+    - HOMA_IR
+    - blood_glucose
+    - body_weight
+    - visceral_fat
+    - exercise_met_min
+    - dietary_glycemic_load
+    - lm_score
+  plans:
+    - id: "endocrine_first"
+      label: "内分泌优先（低GI+高蛋白，优先改善HOMA-IR）"
+      regimens:
+        - {variable: exercise_met_min, time_start: "07:00", value: 180.0, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "空腹有氧"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 60.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "严格低GI"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 300.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "热量缺口"}
+
+    - id: "digestive_first"
+      label: "消化科优先（EASL指南：有氧+快速减重，优先降肝脂）"
+      regimens:
+        - {variable: exercise_met_min, time_start: "16:00", value: 250.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "餐后有氧（每天）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 110.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "地中海饮食"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 500.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "热量缺口（较大）"}
+
+    - id: "constant_baseline"
+      label: "方案C：恒定基线（非优化的传统均一方案）"
+      regimens:
+        - {variable: exercise_met_min, time_start: "12:00", value: 200.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "中等强度有氧（每日，非空腹非专门餐后）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 95.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "中等升糖负荷（介于严格低GI与地中海之间，不切换）"}
+        - {variable: caloric_deficit, time_start: "00:00", value: 400.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "中等热量缺口"}
+        - {variable: protein_ratio, time_start: "00:00", value: 18.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "标准蛋白质供能比（不干预）"}
+
+    - id: "liverfat_optimized"
+      label: "肝脂单目标优化方案（仅最小化liver_fat，解码自 masld_insulin_opt_liverfat.yaml results.recommended，2026-08-02批次）"
+      regimens:
+        - {variable: caloric_deficit, time_start: "00:00", value: 594.1, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "每日热量缺口"}
+        - {variable: exercise_met_min, time_start: "15:00", value: 192.9, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "有氧运动量与时机（T2）"}
+        - {variable: exercise_met_min, time_start: "07:00", value: 213.1, days: [Mon, Tue, Thu, Fri, Sat], date_range: ["2026-01-01", "2026-07-01"], label: "有氧运动频率模式（T3）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 60.1, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "饮食升糖负荷（低GI阶段）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 95.2, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-05-01", "2026-07-01"], label: "饮食切换时机（低GI→地中海，T4，切换日 2026-05-01）"}
+        - {variable: protein_ratio, time_start: "00:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "饮食蛋白质供能比"}
+
+    - id: "homair_optimized"
+      label: "HOMA-IR单目标优化方案（仅最小化HOMA_IR，解码自 masld_insulin_opt_homair.yaml results.recommended，2026-08-02批次）"
+      regimens:
+        - {variable: caloric_deficit, time_start: "00:00", value: 565.8, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "每日热量缺口"}
+        - {variable: exercise_met_min, time_start: "18:00", value: 189.4, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "有氧运动量与时机（T2）"}
+        - {variable: exercise_met_min, time_start: "07:00", value: 214.7, days: [Mon, Tue, Thu, Fri, Sat], date_range: ["2026-01-01", "2026-07-01"], label: "有氧运动频率模式（T3）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 60.3, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "饮食升糖负荷（低GI阶段）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 95.3, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-05-01", "2026-07-01"], label: "饮食切换时机（低GI→地中海，T4，切换日 2026-05-01）"}
+        - {variable: protein_ratio, time_start: "00:00", value: 27.9, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "饮食蛋白质供能比"}
+
+    - id: "joint_optimized"
+      label: "K×4联合优化方案（解码自 masld_insulin_opt_joint.yaml results.recommended，17个非退化解之一，2026-08-02批次）"
+      regimens:
+        - {variable: caloric_deficit, time_start: "00:00", value: 594.8, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "每日热量缺口"}
+        - {variable: exercise_met_min, time_start: "11:00", value: 206.0, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "有氧运动量与时机（T2）"}
+        - {variable: exercise_met_min, time_start: "07:00", value: 211.7, days: [Mon, Tue, Fri, Sat], date_range: ["2026-01-01", "2026-07-01"], label: "有氧运动频率模式（T3）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 61.1, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "饮食升糖负荷（低GI阶段）"}
+        - {variable: dietary_glycemic_load, time_start: "00:00", value: 95.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-05-01", "2026-07-01"], label: "饮食切换时机（低GI→地中海，T4，切换日 2026-05-01）"}
+        - {variable: protein_ratio, time_start: "00:00", value: 17.7, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "饮食蛋白质供能比"}
+
+  mc:
+    runs: 5
+    seed: 19
+
+references:
+  - citation: "Bril F & Cusi K (2019) Metabolic syndrome and diabetes. Endocrinol Metab Clin North Am 48(1):161-177 TODO:VERIFY"
+    description: "MASLD 与 HOMA-IR 双向耦合关系的综述来源，gamma_IR_liverfat 系数的标定依据。"
+  - citation: "Eslam M et al. (2020) A new definition for metabolic dysfunction-associated fatty liver disease: an international expert consensus statement. J Hepatol 73(1):202-209"
+    description: "MASLD 命名法来源，problem 中 MASLD 术语定义的背景依据。"
+  - citation: "AASLD Practice Guidance (2023) Metabolic dysfunction-associated steatotic liver disease. Hepatology 77(5):1797-1835"
+    description: "MASLD 临床实践指南，problem 中消化科快速减重建议的指南来源。"
+  - citation: "Matthews DR et al. (1985) HOMA model. Diabetologia 28(7):412-419"
+    description: "HOMA-IR 模型本身的定义来源。"
+  - citation: "Keating SE et al. (2012) Exercise and NAFLD meta-analysis. J Hepatol 57(1):157-166"
+    description: "运动改善肝脂的 meta 分析，alpha_exercise_fat 系数的标定依据。"
+  - citation: "Gonzalez-Franquesa A et al. (2023) Fasted exercise and liver fat. Cell Metab 36(1):108-125 TODO:VERIFY"
+    description: "空腹运动相比餐后运动对肝脂额外改善效应的来源，fasting_exercise_bonus 的标定依据。"
+  - citation: "Erickson ML et al. (2019) Effect of exercise timing on insulin sensitivity. Diabetologia 62(8):1387-1395"
+    description: "经核实查无此文，保留作为核查记录，不作为任何参数的依据；alpha_exercise_IR 现为设定值，待补真实文献。"
+  - citation: "Kleiner DE et al. (2005) Hepatology 41(6):1313"
+    description: "肝脏脂肪含量，MRI-PDFF，基线取值 20% 的来源。"
+  - citation: "Prati D et al. (2002) Ann Intern Med 137(1):1"
+    description: "ALT 正常范围定义来源，epsilon_alt 自然回落速率的标定依据。"
+  - citation: "ADA Standards of Care (2024)"
+    description: "空腹血糖安全约束阈值与 HOMA-IR 驱动血糖上升系数 gamma_ir_glucose 的指南来源。"
+  - citation: "Alberti KGMM et al. (2006) Circulation 113(21):2735"
+    description: "内脏脂肪/腹型肥胖诊断标准来源，gamma_visceral_ir 系数的标定依据。"
+  - citation: "Chalasani N et al. (2012) Hepatology 55(6):2005"
+    description: "高强度运动急性升高 ALT 的机制来源，delta_alt 的标定依据。"
+  - citation: "Hall KD et al. (2011) Lancet 378(9793):826"
+    description: "热量缺口转换为体重下降的系数来源，weight_loss_factor 的标定依据。"
+  - citation: "Markova M et al. (2017) Gastroenterology 152(3):571-585"
+    description: "高蛋白饮食改善肝脂的随机对照试验来源，gamma_protein_liverfat 的标定依据。"
+  - citation: "Qi X & Rodrigues B (2021) Glucocorticoid-induced IR. Mol Cell Endocrinol 536:111413 TODO:VERIFY"
+    description: "工作压力经糖皮质激素-GR 通路加重胰岛素抵抗的机制来源，gamma_stress_ir 与 work_pressure_level 的标定依据。"
+  - citation: "Ross R et al. (2020) Lancet Diabetes Endocrinol 8(11):934 TODO:VERIFY"
+    description: "减重时内脏脂肪优先消耗的机制来源，visceral_fat_dynamics 的标定依据。"

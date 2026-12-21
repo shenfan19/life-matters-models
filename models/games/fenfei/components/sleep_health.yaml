@@ -1,0 +1,103 @@
+metadata:
+  name: fenfei_sleep_health
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: Short or broken sleep, chronic stress load and unmet hunger or thirst wear down health, and a weakened body falls ill more easily.
+    method: |
+      - Sleep debt rises by the daily need for restoring sleep over elapsed time and falls by the hours actually slept, weighted by sleep quality.
+      - Sleep quality falls with loneliness and stress.
+      - Health recovers toward full and is worn by allostatic load, sleep debt and severe hunger or thirst.
+      - The game supplies a draw for each update; the subject falls ill when the draw lies below a hazard that grows with elapsed time, allostatic load, sleep debt and poor health. Illness lowers health at once and ends when health has recovered.
+      - Pregnancy adds hunger, tires in its first part and limits climbing and leaping from its middle part.
+    limitations: |
+      - Directions follow the literature cited; coefficients, the illness hazard and the pregnancy thresholds are game assumptions.
+      - Illness is a single generic state, not a diagnosis.
+      - The component needs the main model of the game and is not runnable alone.
+  ratings:
+    importance: 0.5 - decides which days the subject can act
+    variable: 0.5 - sleep hours and the illness draw are explicit inputs
+    equation: 0.25 - bounded accumulation and a hazard
+    simulation: 0.25 - runs inside the game pack
+    optimization: 0.0 - no optimization target
+    confidence: 0.25 - directions from literature, coefficients assumed
+variables:
+  sleep_hours: {type: input, value: 0, unit: hour, bounds: [0, 24], description: Hours slept during this update.}
+  illness_draw: {type: input, value: 1, unit: fraction, bounds: [0, 1], description: Draw supplied by the game for this update.}
+  sleep_debt: {type: state, value: 1, unit: hour, bounds: [0, 30], description: Accumulated shortfall of sleep.}
+  sleep_quality: {type: state, value: 0.89, unit: fraction, bounds: [0, 1], description: Share of the time asleep that restores.}
+  health: {type: state, value: 0.9, unit: fraction, bounds: [0, 1], description: General health, 1 full.}
+  illness_hazard: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Chance of falling ill in this update.}
+  unwell: {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: One while the subject is ill.}
+  night_mobility: {type: state, value: 1, unit: fraction, bounds: [0, 1], description: Capacity for climbing and leaping, lowered from the middle of pregnancy.}
+  debt_cap: {type: parameter, value: 20, unit: hour, bounds: [4, 30], description: Ceiling the sleep debt approaches under lasting restriction; the rise slows as debt nears it.}
+  sleep_need: {type: parameter, value: 7, unit: hour/day, bounds: [4, 12], description: Daily sleep need of an adult.}
+  sleep_quality_base: {type: parameter, value: 1, unit: fraction, bounds: [0, 1], description: Sleep quality without loneliness or stress.}
+  sleep_lonely_loss: {type: parameter, value: 0.15, unit: fraction, bounds: [0, 1], description: Loss of sleep quality at full loneliness.}
+  sleep_stress_loss: {type: parameter, value: 0.2, unit: fraction, bounds: [0, 1], description: Loss of sleep quality at full stress.}
+  sleep_stamina: {type: parameter, value: 0.11, unit: 1/hour, bounds: [0, 1], description: Stamina restored by an hour of good sleep.}
+  debt_stamina: {type: parameter, value: 0.02, unit: 1/(hour*day), bounds: [0, 1], description: Daily loss of stamina per hour of sleep debt.}
+  debt_stress: {type: parameter, value: 0.005, unit: 1/(hour*day), bounds: [0, 1], description: Daily rise of stress per hour of sleep debt.}
+  health_recovery: {type: parameter, value: 0.08, unit: 1/day, bounds: [0, 1], description: Daily recovery toward full health.}
+  health_wear_load: {type: parameter, value: 0.03, unit: 1/day, bounds: [0, 1], description: Daily wear of health at full allostatic load.}
+  health_wear_debt: {type: parameter, value: 0.002, unit: 1/(hour*day), bounds: [0, 1], description: Daily wear of health per hour of sleep debt.}
+  health_wear_need: {type: parameter, value: 0.2, unit: 1/day, bounds: [0, 1], description: Daily wear of health per unit of hunger or thirst above the severe level.}
+  severe_need: {type: parameter, value: 0.7, unit: fraction, bounds: [0, 1], description: Hunger or thirst above which health is worn.}
+  illness_base: {type: parameter, value: 0.015, unit: 1/day, bounds: [0, 1], description: Daily chance of falling ill in full health without load.}
+  illness_load_gain: {type: parameter, value: 4, unit: dimensionless, bounds: [0, 20], description: Multiplier of the hazard at full allostatic load.}
+  illness_debt_gain: {type: parameter, value: 0.15, unit: 1/hour, bounds: [0, 5], description: Multiplier of the hazard per hour of sleep debt.}
+  illness_health_gain: {type: parameter, value: 5, unit: dimensionless, bounds: [0, 20], description: Multiplier of the hazard at zero health.}
+  illness_hit: {type: parameter, value: 0.15, unit: fraction, bounds: [0, 1], description: Loss of health when the subject falls ill.}
+  well_again: {type: parameter, value: 0.75, unit: fraction, bounds: [0, 1], description: Health at which an illness ends.}
+  rest_health: {type: parameter, value: 0.05, unit: fraction, bounds: [0, 1], description: Health restored by a full rest.}
+  pregnancy_hunger: {type: parameter, value: 0.1, unit: 1/day, bounds: [0, 1], description: Extra daily hunger during pregnancy.}
+  early_pregnancy_fatigue: {type: parameter, value: 0.08, unit: 1/day, bounds: [0, 1], description: Extra daily loss of stamina in the first part of pregnancy.}
+  mid_pregnancy_day: {type: parameter, value: 84, unit: day, bounds: [1, 300], description: Days after conception at which the middle part of pregnancy begins.}
+  mobility_ramp_days: {type: parameter, value: 14, unit: day, bounds: [1, 120], description: Days over which climbing and leaping fall away.}
+equations:
+  sleep:
+    description: Sleep quality falls with loneliness and stress; debt rises with need, ever more slowly as it nears its ceiling, and falls with restoring sleep; good sleep restores stamina and debt wears it.
+    reference: [hawkley_cacioppo_2010, van_dongen_2003]
+    priority: 26
+    dynamics:
+      sleep_quality: sleep_quality_base - sleep_lonely_loss * lonely - sleep_stress_loss * stress
+      sleep_debt: sleep_debt + max(0, sleep_need * elapsed_minutes / 1440 - sleep_hours * sleep_quality) * (1 - sleep_debt / debt_cap) - max(0, sleep_hours * sleep_quality - sleep_need * elapsed_minutes / 1440)
+      stamina: stamina + sleep_stamina * sleep_hours * sleep_quality - debt_stamina * sleep_debt * elapsed_minutes / 1440
+      stress: stress + debt_stress * sleep_debt * elapsed_minutes / 1440
+  pregnancy_load:
+    description: Pregnancy adds hunger, tires in its first part and removes climbing and leaping from its middle part.
+    reference: nichd_pregnancy
+    condition: conceived > 0
+    priority: 14
+    dynamics:
+      hunger: hunger + pregnancy_hunger * elapsed_minutes / 1440
+      stamina: stamina - (early_pregnancy_fatigue * elapsed_minutes / 1440 if pregnancy_days < mid_pregnancy_day else 0)
+      night_mobility: max(0, 1 - max(0, pregnancy_days - mid_pregnancy_day) / mobility_ramp_days)
+  health:
+    description: Health recovers toward full and is worn by allostatic load, sleep debt and severe hunger or thirst; rest helps.
+    reference: mcewen_1998
+    priority: 17
+    dynamics:
+      health: health + (health_recovery * (1 - health) - health_wear_load * allostatic_load - health_wear_debt * sleep_debt - health_wear_need * (max(0, hunger - severe_need) + max(0, thirst - severe_need))) * elapsed_minutes / 1440 + rest_health * rest
+      illness_hazard: min(1, illness_base * elapsed_minutes / 1440 * (1 + illness_load_gain * allostatic_load + illness_debt_gain * sleep_debt + illness_health_gain * (1 - health)))
+      unwell: 0 if health >= well_again else unwell
+  falling_ill:
+    description: The subject falls ill when the draw of the game lies below the hazard.
+    condition: unwell == 0 and illness_draw < illness_hazard
+    priority: 16
+    dynamics:
+      unwell: '1'
+      health: health - illness_hit
+references:
+  - id: van_dongen_2003
+    citation: "Van Dongen HPA, Maislin G, Mullington JM, Dinges DF. The cumulative cost of additional wakefulness. Sleep. 2003;26(2):117-126."
+    description: Chronic sleep restriction accumulates as a deficit. Direction only.
+  - id: hawkley_cacioppo_2010
+    citation: "Hawkley LC, Cacioppo JT. Loneliness matters: a theoretical and empirical review of consequences and mechanisms. Annals of Behavioral Medicine. 2010;40(2):218-227."
+    description: Loneliness fragments sleep. Direction only.
+  - id: mcewen_1998
+    citation: "McEwen BS. Protective and damaging effects of stress mediators. New England Journal of Medicine. 1998;338(3):171-179."
+    description: Allostatic load wears health. Direction only.
+  - id: nichd_pregnancy
+    citation: "NICHD. Pregnancy. https://www.nichd.nih.gov/health/topics/factsheets/pregnancy"
+    description: Qualitative stages of pregnancy. The game thresholds are design parameters.

@@ -14,7 +14,7 @@
   - Technical: variable 0.75, equation 0.75, simulation 0.6, after adding the saturation ceiling on 2026-08-23 the muscle side no longer conflicts in direction with the literature, though the resistance-training gating mechanism is still not incorporated and a full independent data comparison has not been performed, optimization 0.75
   - Non-technical: importance 1.0, the paper's flagship core case, relied on by multiple scenarios in the A4 series, innovation 0.75, confidence 0.55
 - Optional follow-up directions, not currently required: add a resistance-training gating term to `muscle_dynamics`, an independent mechanism variable governing whether synthesis rate requires exercise training to be realized beyond protein intake alone; or add a mortality-risk endpoint as a third joint optimization objective and re-evaluate whether the front still shows a "moderate trade-off."
-- Citation tracing and manual verification status are recorded in `reference/ckd.bib` in the same directory, openable in JabRef, with five custom fields, `locus`, `claim`, `reliance`, `attestation`, `provenance`, per the convention in `skill_agent/lm-citation-review.md`; this file does not duplicate the reference list or open citation issues here. On 2026-09-01 the qualitative support citation for adherence recovery was changed from De Mauri et al. (2022) to Westenhoefer et al. (1999), and the two previously mislabeled KDIGO 2020 citations attached to beta0 and BUN were withdrawn and replaced with calibration choice, detailed in `ckd.bib` and this file's `## Archive`.
+- Citation tracing and manual verification status are recorded in `reference/ckd.bib` in the same directory, openable in JabRef, with five custom fields, `locus`, `claim`, `reliance`, `attestation`, `provenance`; this file does not duplicate the reference list or open citation issues here. On 2026-09-01 the qualitative support citation for adherence recovery was changed from De Mauri et al. (2022) to Westenhoefer et al. (1999), and the two previously mislabeled KDIGO 2020 citations attached to beta0 and BUN were withdrawn and replaced with calibration choice, detailed in `ckd.bib` and this file's `## Archive`.
 
 ## Archive
 
@@ -108,7 +108,7 @@ Table 6. CKD protein-intake plan comparison, end-of-week-52 values
 | Joint multidisciplinary optimization, K by 4, GFR plus muscle mass plus lm_score | Breakfast 0.28 + lunch 0.29 + dinner 0.29, plus 0.28 added from the standard period | About 0.87 to 1.15 g/kg/day | 41.49 | 26.20 |
 | Rehabilitation single-discipline optimization, maximizing only muscle mass | Breakfast 0.31 + lunch 0.30 + dinner 0.29, plus 0.42 added from the standard period | About 0.91 to 1.32 g/kg/day | 40.74 | 25.75 |
 
-![Figure 3](file:///C:/fan/b_life_matters/life-matters-home/paper/figures/s1/figure3_ckd_protein_muscle.png)
+![Figure 3](figures/figure3_ckd_protein_muscle.png)
 
 Figure 3. Four panels of the CKD protein-muscle trade-off optimization results. (a) GFR trajectories, six plans, MC=5 mean. (b) Muscle-mass trajectories, same six plans. (c) The joint Pareto front, GFR versus muscle mass, n=9. (d) The optimal protein-intake calendar for the joint multidisciplinary optimization plan, a week-by-three-meal grid, with a black dashed line marking the restricted-to-standard switch at week 27.
 

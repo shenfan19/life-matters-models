@@ -1,0 +1,63 @@
+metadata:
+  name: traveler_stay
+  version: '1'
+  lm_format_version: '1.1'
+  description: The body of a person living through hard days, stepped by the day, with readouts that weigh on survival. Loneliness is not read, no model provides it yet.
+imports:
+  - references/medical/physiology/human_body/lifestyle_inputs_2026
+  - references/medical/physiology/human_body/nervous_sleep_stress_2026
+  - references/medical/physiology/human_body/digestive_gut_2026
+  - references/medical/physiology/human_body/neuroendocrine_axes_2026
+  - references/medical/physiology/human_body/glucose_insulin_2026
+  - references/medical/physiology/human_body/hepatic_metabolism_2026
+  - references/medical/physiology/human_body/lipid_profile_2026
+  - references/medical/physiology/human_body/cardiovascular_2026
+  - references/medical/physiology/human_body/immune_inflammation_2026
+  - references/medical/physiology/human_body/hematology_iron_2026
+  - references/medical/physiology/human_body/aging_health_summary_2026
+  - references/medical/physiology/human_body/appetite_intake_regulation_2026
+  - references/medical/physiology/human_body/infectious_nutritional_disease_2026
+  - references/medical/physiology/human_body/renal_fluid_2026
+  - references/medical/physiology/human_body/body_composition_energy_2026
+  - references/medical/physiology/human_body/musculoskeletal_2026
+  - references/medical/physiology/human_body/respiratory_2026
+simulation:
+  step_size: {value: 1, unit: day}
+  start_date: '2026-01-01'
+  end_date: '2026-01-31'
+  output_variables: [fatigue, infection_burden, hydration_deficit, energy_deficit, injury_burden, mobility_loss, psychological_strain, oxygen_deficit, nutrient_deficit]
+variables:
+  energy_intake: {type: state, description: Daily food energy, set from food_intake by the equation food_in instead of a regimen}
+  food_intake:
+    type: input
+    value: 1
+    unit: share of a normal day's need
+    description: Food eaten in the day, 1 a normal day. What a game or a surroundings file writes.
+  kcal_per_day_need:
+    type: parameter
+    value: 2545
+    unit: kcal
+  fatigue:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds: [0, 1]
+    description: Fatigue as a readout, 0 none to 1 the extreme.
+  hydration_deficit:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds: [0, 1]
+    description: Shortage of body water as a readout.
+equations:
+  food_in:
+    description: Food in shares of a day's need becomes the energy intake the body models read.
+    priority: 9000
+    dynamics:
+      energy_intake: food_intake * kcal_per_day_need
+  readouts:
+    description: Indices of the body models scaled to readouts from 0 to 1.
+    priority: -9000
+    dynamics:
+      fatigue: min(1, max(0, (fatigue_index - 0.15) / (1.0 - 0.15)))
+      hydration_deficit: min(1, max(0, (hydration_index - 1.0) / (0.7 - 1.0)))

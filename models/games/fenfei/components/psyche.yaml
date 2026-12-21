@@ -1,0 +1,99 @@
+metadata:
+  name: fenfei_psyche
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: In a closed court, loneliness, the sense of self and chronic stress load change slowly with the contact, autonomy and confinement of each day, and they change how stress and sleep respond.
+    method: |
+      - The game reports what happened in each update: supportive contact, the share of time spent on a self-chosen activity, the degree of confinement, a wide outdoor view and acute threat. Elapsed time comes from the shared clock.
+      - Recent contact decays with a memory of a few days and is raised by each contact. Recent confinement and recent autonomy relax toward the level of the current update over its waking time; the hours slept come from the sleep component.
+      - Loneliness relaxes toward a target set by recent contact and recent confinement. The sense of self relaxes toward a target set by recent autonomy and recent confinement.
+      - Allostatic load accumulates the part of stress above a threshold and recovers slowly when stress is low.
+      - A readout marks a subject who needs company or rest; the game offers rest and company, and never turns it into a playable illness.
+    limitations: |
+      - The directions of the couplings follow the literature cited; every coefficient is a game assumption, uncalibrated.
+      - The component needs the stress, joy and stamina states of the main model of the game and is not runnable alone.
+  ratings:
+    importance: 0.5 - drives the survival layer of the game
+    variable: 0.5 - contact, autonomy and confinement are explicit inputs
+    equation: 0.25 - first-order relaxation toward bounded targets
+    simulation: 0.25 - runs inside the game pack
+    optimization: 0.0 - no optimization target
+    confidence: 0.25 - directions from literature, coefficients assumed
+variables:
+  own_choice: {type: input, value: 0.2, unit: fraction, bounds: [0, 1], description: Share of the time of this update spent on an activity the subject chose. The default is the private time of an ordinary day.}
+  confinement: {type: input, value: 0.35, unit: fraction, bounds: [0, 1], description: Degree of restriction on movement and visitors during this update. The default is an ordinary day of a low-ranking consort; confinement to quarters is 1.}
+  open_sky: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: A wide outdoor view or a new place in this event, such as a roof, a garden or a gate.}
+  threat: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Acute fear in this event, such as a close patrol or questioning.}
+  social_recent: {type: state, value: 0.35, unit: fraction, bounds: [0, 1], description: Supportive contact over the last few days.}
+  confined_recent: {type: state, value: 0.35, unit: fraction, bounds: [0, 1], description: Confinement over the last few days.}
+  autonomy_recent: {type: state, value: 0.2, unit: fraction, bounds: [0, 1], description: Self-chosen time over the last few days.}
+  lonely_target: {type: state, value: 0.42, unit: fraction, bounds: [0, 1], description: Level toward which loneliness moves under the present contact and confinement.}
+  self_target: {type: state, value: 0.29, unit: fraction, bounds: [0, 1], description: Level toward which the sense of self moves under the present autonomy and confinement.}
+  allostatic_load: {type: state, value: 0.05, unit: fraction, bounds: [0, 1], description: Accumulated wear from stress held above its threshold.}
+  needs_care: {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: One when loneliness, a weak sense of self or stress call for company or rest.}
+  social_memory_days: {type: parameter, value: 3, unit: day, bounds: [0.5, 30], description: Time constant of the memory of contact.}
+  social_gain: {type: parameter, value: 0.25, unit: fraction, bounds: [0, 1], description: Rise of recent contact per unit of contact.}
+  context_days: {type: parameter, value: 3, unit: day, bounds: [0.5, 30], description: Time constant of recent confinement and recent autonomy.}
+  lonely_floor: {type: parameter, value: 0.1, unit: fraction, bounds: [0, 1], description: Loneliness with ample contact.}
+  lonely_span: {type: parameter, value: 0.7, unit: fraction, bounds: [0, 1], description: Rise of the target from ample contact to none.}
+  lonely_confine_share: {type: parameter, value: 0.45, unit: fraction, bounds: [0, 1], description: Share of the loneliness target that depends on confinement.}
+  lonely_days: {type: parameter, value: 4, unit: day, bounds: [0.5, 60], description: Time constant of loneliness.}
+  self_floor: {type: parameter, value: 0.25, unit: fraction, bounds: [0, 1], description: Sense of self with no time of one's own and no confinement.}
+  self_autonomy_gain: {type: parameter, value: 0.55, unit: fraction, bounds: [0, 1], description: Rise of the self target from no self-chosen time to all of it.}
+  self_confine_loss: {type: parameter, value: 0.2, unit: fraction, bounds: [0, 1], description: Fall of the self target under full confinement.}
+  self_days: {type: parameter, value: 8, unit: day, bounds: [0.5, 60], description: Time constant of the sense of self.}
+  sky_joy: {type: parameter, value: 0.05, unit: fraction, bounds: [0, 1], description: Immediate joy from a wide view.}
+  sky_self: {type: parameter, value: 0.02, unit: fraction, bounds: [0, 1], description: Immediate rise of the sense of self from a wide view.}
+  threat_joy: {type: parameter, value: 0.03, unit: fraction, bounds: [0, 1], description: Immediate loss of joy under threat.}
+  load_threshold: {type: parameter, value: 0.35, unit: fraction, bounds: [0, 1], description: Stress above which allostatic load accumulates.}
+  load_gain: {type: parameter, value: 0.1, unit: 1/day, bounds: [0, 5], description: Accumulation rate of allostatic load.}
+  load_recovery: {type: parameter, value: 0.03, unit: 1/day, bounds: [0, 1], description: Recovery rate of allostatic load at low stress.}
+  care_lonely: {type: parameter, value: 0.75, unit: fraction, bounds: [0, 1], description: Loneliness above which, with a weak self, company is needed.}
+  care_self: {type: parameter, value: 0.3, unit: fraction, bounds: [0, 1], description: Sense of self below which, with loneliness, company is needed.}
+  care_stress: {type: parameter, value: 0.85, unit: fraction, bounds: [0, 1], description: Stress above which rest is needed.}
+equations:
+  recent_context:
+    description: Contact decays with its memory and rises with each contact; confinement and autonomy relax toward the level of this update over its waking time only, since hours asleep are neither chosen nor confined.
+    reference: hawkley_cacioppo_2010
+    priority: 24
+    dynamics:
+      social_recent: social_recent * exp(-elapsed_minutes / 1440 / social_memory_days) + social_gain * (social_contact + daily_contact)
+      confined_recent: confined_recent + (confinement - confined_recent) * (1 - exp(-max(0, elapsed_minutes - 60 * sleep_hours) / 1440 / context_days))
+      autonomy_recent: autonomy_recent + (own_choice - autonomy_recent) * (1 - exp(-max(0, elapsed_minutes - 60 * sleep_hours) / 1440 / context_days))
+  loneliness:
+    description: Loneliness moves toward a target set by the lack of recent contact, raised further by confinement.
+    reference: hawkley_cacioppo_2010
+    priority: 23
+    dynamics:
+      lonely_target: lonely_floor + lonely_span * (1 - social_recent) * (1 - lonely_confine_share + lonely_confine_share * confined_recent)
+      lonely: lonely + (lonely_target - lonely) * (1 - exp(-elapsed_minutes / 1440 / lonely_days))
+  sense_of_self:
+    description: The sense of self moves toward a target raised by self-chosen time and lowered by confinement; a wide view lifts it at once.
+    reference: ryan_deci_2000
+    priority: 23
+    dynamics:
+      self_target: self_floor + self_autonomy_gain * autonomy_recent - self_confine_loss * confined_recent
+      self: self + (self_target - self) * (1 - exp(-elapsed_minutes / 1440 / self_days)) + sky_self * open_sky
+      joy: joy + sky_joy * open_sky - threat_joy * threat
+  allostatic_load:
+    description: Stress held above its threshold accumulates as load; low stress lets it recover slowly.
+    reference: mcewen_1998
+    priority: 18
+    dynamics:
+      allostatic_load: allostatic_load + (load_gain * max(0, stress - load_threshold) - load_recovery * allostatic_load * (1 - stress)) * elapsed_minutes / 1440
+  care_readout:
+    description: Marks a subject who needs company or rest.
+    priority: 2
+    dynamics:
+      needs_care: 1 if (lonely > care_lonely and self < care_self) or stress > care_stress else 0
+references:
+  - id: hawkley_cacioppo_2010
+    citation: "Hawkley LC, Cacioppo JT. Loneliness matters: a theoretical and empirical review of consequences and mechanisms. Annals of Behavioral Medicine. 2010;40(2):218-227."
+    description: Loneliness follows perceived social isolation, raises stress reactivity and fragments sleep. Directions only.
+  - id: ryan_deci_2000
+    citation: "Ryan RM, Deci EL. Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. American Psychologist. 2000;55(1):68-78."
+    description: Autonomy supports well-being and controlling conditions undermine it. Direction only.
+  - id: mcewen_1998
+    citation: "McEwen BS. Protective and damaging effects of stress mediators. New England Journal of Medicine. 1998;338(3):171-179."
+    description: Allostatic load as the wear of repeated or prolonged stress responses. The game index is illustrative.

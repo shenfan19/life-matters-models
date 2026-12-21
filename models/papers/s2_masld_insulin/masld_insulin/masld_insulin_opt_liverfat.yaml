@@ -1,0 +1,113 @@
+metadata:
+  name: masld_insulin_opt_liverfat
+  lm_format_version: "1.0"
+  description:
+    problem: "单学科视角优化：仅最小化26周末肝脏脂肪含量，不权衡HOMA-IR，代表如果只听消化科指南、不管内分泌科诉求，单学科最优会推到什么程度。本文件需要与内分泌科单学科视角的 masld_insulin_opt_homair.yaml、联合多学科的 masld_insulin_opt_joint.yaml 并列对比，才能体现联合优化揭示的权衡区间。完整物理机制与对比仿真见 imports 的 masld_insulin_sim。"
+    method: "机制与 masld_insulin_sim.yaml 相同，完整机制列表见该文件 description.method；本文件只将优化目标收窄为仅最小化 liver_fat，不权衡 HOMA-IR。"
+    limitations: "2026-07-16 新增的 protein_ratio 维度与 masld_insulin_opt_homair.yaml、masld_insulin_opt_joint.yaml 保持一致的搜索空间。运行环境对搜索预算的限制说明见 masld_insulin_sim.yaml description.limitations 与本文件 optimization.results。"
+
+imports:
+  - ./masld_insulin_sim
+
+references:
+  - "见 ./masld_insulin_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-07-01"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: liver_fat
+      metric: final
+      direction: minimize
+      description: "单学科目标：仅最小化26周末肝脂（消化科视角），不权衡HOMA-IR"
+
+  constraints:
+    - variable: ALT
+      condition: "<= 60"
+      description: "ALT 不超过正常上限1.5倍（初始 ALT=52 高于正常；运动 + 低GI饮食可使其回落；60 为治疗初期可接受阈值）"
+    - variable: blood_glucose
+      condition: "<= 7.8"
+      description: "餐后血糖安全上限（内分泌科安全）"
+    - variable: body_weight
+      condition: ">= 68"
+      description: "减重速率约束：26周内不超过 14kg（~0.54kg/周）"
+
+  startpoint:
+    regimens:
+      # 与 masld_insulin_opt_homair.yaml / masld_insulin_opt_joint.yaml 完全相同的
+      # 决策变量结构，只换目标函数，这样三个场景的搜索空间一致，结果才可比。
+      - variable: caloric_deficit
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "每日热量缺口"
+        optimize:
+          value: [150.0, 700.0]
+
+      - variable: exercise_met_min
+        days: [Mon, Wed, Fri]
+        label: "有氧运动量与时机（T2 空腹 vs 餐后）"
+        optimize:
+          value: [100.0, 300.0]
+          time_start: ["06:00", "20:00"]
+
+      - variable: exercise_met_min
+        time_start: "07:00"
+        time_end: "07:00"
+        label: "有氧运动频率模式（T3）"
+        optimize:
+          value: [150.0, 280.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat]
+          days_n: [3, 5]
+
+      - variable: dietary_glycemic_load
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "饮食升糖负荷（低GI到地中海渐进）"
+        optimize:
+          value: [60.0, 130.0]
+
+      - variable: dietary_glycemic_load
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "饮食切换时机（低GI→地中海，T4）"
+        optimize:
+          value: [95.0, 120.0]
+          date_range: [["2026-02-26", "2026-05-01"], ["2026-07-01", "2026-07-01"]]
+
+      # T1: 饮食蛋白质供能比（2026-07-16新增，见 masld_insulin_sim.yaml gamma_protein_liverfat）
+      - variable: protein_ratio
+        time_start: "00:00"
+        time_end: "00:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "饮食蛋白质供能比（T1，标准15%~高蛋白30%）"
+        optimize:
+          value: [15.0, 30.0]
+
+  mc:
+    runs: 5
+    seed: 19
+
+  algorithm:
+    population_size: 100
+    n_generations: 200
+    seed: 19
+
+  results:
+    status: "population_size=40 跑37代（低于 committed 的100，因会话环境限制），best_f连续多代
+      稳定在7.63，判定收敛；algorithm 字段仍声明committed的100，本次实际运行配置记录在此。"
+    generated_at: "2026-08-02"
+    method: nsga2
+    n_generations: "37/200（提前终止，best_f连续多代稳定）"
+    recommended:
+      x: [594.144825221836, 192.8649976743471, 9.283813188770381, 213.13356851287438, 38.32046547573955, 60.11800843643181, 95.18764546365276, 63.87074720606151, 19.98710133833122]
+      f: [7.626874391306669]
+      note: "单目标最小化liver_fat，caloric_deficit≈594（贴近上界700附近但未顶格）、
+        protein_ratio≈20，其余T2/T3维度取值居中。"

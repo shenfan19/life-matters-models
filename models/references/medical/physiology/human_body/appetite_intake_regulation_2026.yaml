@@ -1,0 +1,144 @@
+metadata:
+  name: appetite_intake_regulation
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      - 自由生活的人不会严格按计划进食。能量不足时胃饥饿素升高、瘦素下降，睡眠不足抬高食欲并偏向高能量食物，慢性压力促进享乐性进食，疲劳时倾向用进食补充能量，这些反馈使节食后反弹、睡眠不足致胖和压力性进食成为常见现象。
+      - 单纯以外部输入设定摄入量的模型会高估限食效果，也低估睡眠不足和压力对体重的影响。
+    method: |
+      - 本文件是可选组件，只在需要食欲反馈的场景中导入，不导入时消化系统的有效摄入等于计划摄入，所有其他场景保持不变。
+      - 稳态饥饿由三部分相加。急性部分来自胃饥饿素偏离参考值与瘦素低于脂肪量预期水平的部分。设定点部分来自脂肪量低于缓慢移动的设定点，每公斤缺口增加约 3.7 percent 的摄入，对应节食后每减少一公斤脂肪食欲驱动增加约 95 kcal 每日的估计，设定点上升的时间常数 180 天，下降的时间常数 1500 天，因此减重后饥饿长期持续。饱腹部分随 10 天平均正能量平衡增强，上限 10 percent。脂肪量高于设定点时设定点部分为负值，下限 20 percent，因设定点上升较慢，体重上升后需要数月才形成足够的饱腹抑制。
+      - 享乐性进食驱动由睡眠债、疲劳指数和压力负荷高于参考值的部分相加得到，感染使食欲下降。
+      - 不受克制时的摄入等于维持能量平衡所需的摄入乘一加稳态饥饿与感染项，再加参考摄入乘享乐性驱动。享乐性增量按参考摄入而不是当前能耗折算，使其不随体重上升而放大。实际摄入是计划摄入与不受克制摄入的加权混合，权重为反馈增益乘一减去饮食克制程度，摄入偏移量等于目标偏移，随驱动逐日变化。克制程度为 1 时严格遵守计划，增益为 0 时关闭反馈。
+      - 享乐性驱动同时使有效饮食质量下降，对应压力和睡眠不足时偏向高糖高脂食物。
+    result: |
+      本文件是纯组件，依赖全身系统或对应子集一并导入才能运行。参考输入下各驱动为零，不受克制摄入等于计划摄入，不改变基线方案。
+    limitations: |
+      - 各驱动系数按文献报告的摄入量变化幅度取经验值，睡眠限制约增加 200 至 400 kcal 每日，压力性进食平均约增加 6 至 8 percent，个体差异大，只有一部分人群表现出压力性进食。
+      - 不受克制的摄入以能量平衡为锚点，因此克制为零时体重被强力调节，肥胖只能通过享乐性驱动、克制和计划摄入的组合出现，没有单独的食物环境或适口性参数。
+      - 只调节摄入量与饮食质量，未含进食时间、零食结构、酒精摄入的反馈，也未含药物与手术对食欲的影响。
+      - 饮食克制程度取常数，未随节食时间或体重变化而衰减，长期节食的依从性下降未纳入。
+      - 睡眠债对享乐性进食驱动的系数使自由进食条件下的增量落入文献区间，默认克制程度 0.5 会使日常响应减半，这是设计选择。瘦素参考按性别取比例。
+  ratings:
+    importance: 0.75 - 食欲反馈决定限食、睡眠不足和压力场景中体重轨迹的走向
+    variable: 0.25 - 摄入变化幅度参照文献量级，系数为经验取值
+    equation: 0.25 - 自建的两类驱动叠加与松弛结构
+    simulation: 0.5 - 已在全身场景与能量调节子集场景内跑通，方向与量级合理，未与干预研究逐点比对
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, appetite, food_intake, stress_eating, sleep_restriction, energy_balance, component]
+  todo:
+    - type: noref
+      issue: "食欲各驱动的系数缺少直接数值来源"
+      evidence: "睡眠债每小时使不受克制摄入增加 0.5 percent，压力负荷每 0.1 超过参考值增加 1.2 percent，感染使摄入下降至多 20 percent，均按文献量级取经验值"
+      next: "对照睡眠限制的摄入量试验、节食后反弹的追踪研究和压力性进食的实验室研究校准"
+
+variables:
+  appetite_feedback_gain:
+    description: 食欲反馈增益，0 表示关闭反馈，摄入严格等于计划，1 表示完整反馈。
+    value: 1.0
+    unit: ratio
+    type: input
+    bounds: [0, 2]
+    reference: "本模型自定义的反馈参数，无对应实测量"
+
+  dietary_restraint:
+    description: 饮食克制程度，0 表示完全随食欲进食，1 表示严格遵守计划摄入。
+    value: 0.5
+    unit: score
+    type: input
+    bounds: [0, 1]
+    reference: "本模型自定义的反馈参数，无对应实测量"
+
+  homeostatic_hunger:
+    description: 稳态饥饿驱动，能量不足和脂肪量低于设定点时为正，持续正能量平衡时为负。
+    value: 0.0
+    unit: ratio
+    type: state
+    bounds: [-0.3, 0.8]
+    reference: "Cummings DE et al. (2002) N Engl J Med 346:1623-1630"
+    locator: "TODO:LOCATE"
+
+  hedonic_eating_drive:
+    description: 享乐性进食驱动，睡眠债、疲劳和压力高于参考值的部分相加，等于摄入的相对增量。
+    value: 0.0
+    unit: ratio
+    type: state
+    bounds: [0.0, 0.6]
+    reference: "Al Khatib HK et al. (2017) Eur J Clin Nutr 71:614-624"
+    locator: "TODO:LOCATE"
+
+  fat_mass_setpoint:
+    description: 被防御的脂肪量设定点，向实际脂肪量缓慢移动，上升时间常数 180 天，下降时间常数 1500 天。
+    value: 17.0
+    unit: kg
+    type: state
+    bounds: [2.0, 200.0]
+    reference: "Polidori D et al. (2016) Obesity 24:2289-2295"
+    locator: "TODO:LOCATE"
+
+  illness_anorexia:
+    description: 感染引起的食欲下降，为负值，感染负荷为 1 及以上时降低 20 percent 的不受克制摄入。
+    value: 0.0
+    unit: ratio
+    type: state
+    bounds: [-0.3, 0.0]
+    reference: "Exton MS (1997) Appetite 29:369-383，感染引起食欲下降的机制，20 percent 的幅度为本模型设定"
+
+  unrestrained_intake:
+    description: 不受克制时的摄入，等于维持能量平衡所需摄入乘一加稳态饥饿与感染项，再加参考摄入乘享乐性驱动，平衡所需摄入由上一日能量消耗、酒精能量和吸收效率推出。
+    value: 2545.0
+    unit: kcal
+    type: state
+    bounds: [0, 9000]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  intake_shift_target:
+    description: 摄入偏移量的目标，等于反馈增益乘一减去克制程度，再乘不受克制摄入与计划摄入之差。
+    value: 0.0
+    unit: kcal
+    type: state
+    bounds: [-3000, 6000]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+equations:
+  fat_mass_setpoint_dynamics:
+    description: 脂肪量设定点向实际脂肪量缓慢移动，脂肪量高于设定点时以 180 天时间常数上升，低于设定点时以 1500 天时间常数下降。
+    priority: 105
+    step_unit: day
+    reference: "Polidori D et al. (2016) Obesity 24:2289-2295"
+    dynamics:
+      fat_mass_setpoint: "fat_mass_setpoint + (fat_mass - fat_mass_setpoint) * (1.0 - exp(-step / (180.0 if fat_mass > fat_mass_setpoint else 1500.0)))"
+
+  appetite_drives:
+    description: 稳态饥饿由胃饥饿素、瘦素缺口、设定点缺口和饱腹反馈决定，享乐性驱动由睡眠债、疲劳和压力叠加，感染使食欲下降。不受克制摄入等于平衡所需摄入乘一加稳态饥饿与感染项，再加参考摄入乘享乐性驱动，摄入偏移量的目标为反馈增益乘一减克制程度再乘该摄入与计划摄入之差。
+    priority: 104
+    reference: "Cummings DE et al. (2002) N Engl J Med 346:1623-1630; Al Khatib HK et al. (2017) Eur J Clin Nutr 71:614-624"
+    dynamics:
+      homeostatic_hunger: "max(-0.3, min(0.8, 0.15 * (ghrelin - 1.0) + 0.15 * max(0.0, 0.47 * (1.0 + 0.9 * sex_female) * fat_mass - leptin) / 8.0 + max(-0.20, min(0.5, 0.0375 * (fat_mass_setpoint - fat_mass))) - 0.10 * min(1.0, max(0.0, energy_balance_ma) / 600.0)))"
+      hedonic_eating_drive: "max(0.0, min(0.6, 0.012 * sleep_debt + 0.08 * max(0.0, fatigue_index - 0.15) + 0.12 * max(0.0, stress_load - 0.3)))"
+      illness_anorexia: "-0.20 * min(1.0, infection_load)"
+      unrestrained_intake: "max(0.0, (energy_expenditure - 5.6 * alcohol_g) / gut_absorption_efficiency * (1.0 + homeostatic_hunger + illness_anorexia) + 2545.0 * hedonic_eating_drive)"
+      intake_shift_target: "appetite_feedback_gain * (1.0 - dietary_restraint) * (unrestrained_intake - energy_intake)"
+
+  intake_shift_resolution:
+    description: 摄入偏移量等于目标偏移并限制在合理范围，有效饮食质量偏移由享乐性驱动决定，二者随计划切换即时变化。
+    priority: 103
+    reference: "本模型的结构性定义，无对应实测量"
+    dynamics:
+      intake_shift_kcal: "max(-3000.0, min(6000.0, intake_shift_target))"
+      diet_quality_shift: "max(-0.6, -1.0 * appetite_feedback_gain * (1.0 - dietary_restraint) * hedonic_eating_drive)"
+
+references:
+  - citation: "Polidori D et al. (2016) How strongly does appetite counter weight loss? Quantification of the feedback control of human energy intake. Obesity 24:2289-2295."
+    description: "减重后每减少一公斤脂肪食欲驱动增加约 95 kcal 每日，作为设定点饥饿系数的依据。"
+  - citation: "Cummings DE et al. (2002) Plasma ghrelin levels after diet-induced weight loss or gastric bypass surgery. N Engl J Med 346:1623-1630."
+    description: "节食后胃饥饿素升高，作为稳态饥饿驱动的方向依据。"
+  - citation: "Al Khatib HK et al. (2017) The effects of partial sleep deprivation on energy balance. Eur J Clin Nutr 71:614-624."
+    description: "部分睡眠剥夺使每日摄入平均增加约 385 kcal，作为睡眠债驱动幅度的量级依据。"

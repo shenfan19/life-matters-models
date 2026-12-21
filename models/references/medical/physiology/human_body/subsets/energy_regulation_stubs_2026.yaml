@@ -1,0 +1,205 @@
+metadata:
+  name: energy_regulation_stubs
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      验证食欲反馈与能量平衡时，不需要导入糖代谢、心血管、肾脏、免疫、血液和肌肉骨骼等全部系统，只需要摄入、消化、体成分、神经内分泌、睡眠压力和食欲六个文件。但这六个文件的方程读取了另外几个系统的变量，未导入这些系统时加载会因变量未声明而失败。
+    method: |
+      - 本文件把这些被读取但不属于能量调节子集的变量声明为固定参数，取值均为参考成年男性的参考值，使子集可以在不导入其他系统的情况下运行。
+      - 使用时只与能量调节子集的六个文件一同导入。与全身系统一同导入会因同名变量类型冲突而产生错误结果，不应这样使用。
+    result: |
+      本文件是纯桩文件，不含方程，单独不能运行。与能量调节子集一同导入后，子集场景可在数秒内完成一年的仿真。
+    limitations: |
+      - 被固定的变量不随仿真变化，因此子集场景无法反映感染、脱水、贫血、胰岛素抵抗和年龄对能量调节的影响。
+      - 子集场景的结论只适用于被固定变量取参考值的情形。
+  ratings:
+    importance: 0.25 - 只服务于子集验证
+    variable: 0.5 - 取值等于全身系统的参考值
+    equation: 0.0 - 不含方程
+    simulation: 0.0 - 不可单独仿真
+    optimization: 0.0 - 不含决策目标
+    confidence: 0.5 - 取值直接来自参考值
+  tags: [physiology, human_body, subset, stubs, component]
+
+variables:
+  infection_load:
+    description: 感染负荷，固定为 0，即无感染。
+    value: 0.0
+    unit: index
+    type: parameter
+    bounds: [0.0, 10.0]
+    reference: "全身系统参考值"
+
+  fever_c:
+    description: 体温升高值，固定为 0。
+    value: 0.0
+    unit: C
+    type: parameter
+    bounds: [0.0, 4.0]
+    reference: "全身系统参考值"
+
+  crp:
+    description: C 反应蛋白，固定为参考值 1 mg/L。
+    value: 1.0
+    unit: mg/L
+    type: parameter
+    bounds: [0.1, 300.0]
+    reference: "全身系统参考值"
+
+  lean_partition_multiplier:
+    description: 瘦体重分配比乘数，固定为 1，即只按 Forbes 关系分配。
+    value: 1.0
+    unit: ratio
+    type: parameter
+    bounds: [0.1, 3.0]
+    reference: "全身系统参考值"
+
+  protein_g_per_kg:
+    description: 每日吸收蛋白质相对体重的克数，固定为参考值 1.4。
+    value: 1.4
+    unit: g/kg
+    type: parameter
+    bounds: [0.0, 6.0]
+    reference: "全身系统参考值"
+
+  ecf_excess_l:
+    description: 细胞外液潴留量，固定为 0。
+    value: 0.0
+    unit: L
+    type: parameter
+    bounds: [-2.0, 12.0]
+    reference: "全身系统参考值"
+
+  insulin_sensitivity:
+    description: 胰岛素敏感性，固定为参考值 1。
+    value: 1.0
+    unit: ratio
+    type: parameter
+    bounds: [0.1, 1.8]
+    reference: "全身系统参考值"
+
+  fasting_insulin:
+    description: 空腹胰岛素，固定为参考值 8 uIU/mL。
+    value: 8.0
+    unit: uIU/mL
+    type: parameter
+    bounds: [0.5, 200.0]
+    reference: "全身系统参考值"
+
+  age_years:
+    description: 年龄，固定为 35 岁，子集场景内不推进。
+    value: 35.0
+    unit: year
+    type: parameter
+    bounds: [18.0, 100.0]
+    reference: "全身系统参考值"
+
+  vo2max_rel:
+    description: 单位体重最大摄氧量，固定为参考值 39.3 mL/kg/min。
+    value: 39.3
+    unit: mL/kg/min
+    type: parameter
+    bounds: [8.0, 90.0]
+    reference: "全身系统参考值"
+
+  hydration_index:
+    description: 水合指数，固定为 1，即水合正常。
+    value: 1.0
+    unit: index
+    type: parameter
+    bounds: [0.6, 1.2]
+    reference: "全身系统参考值"
+
+  hemoglobin:
+    description: 血红蛋白，固定为参考值 14.8 g/dL。
+    value: 14.8
+    unit: g/dL
+    type: parameter
+    bounds: [4.0, 19.0]
+    reference: "全身系统参考值"
+
+  muscle_fraction:
+    description: 肌肉占瘦体重的比例，固定为参考值 0.5。
+    value: 0.5
+    unit: fraction
+    type: parameter
+    bounds: [0.3, 0.56]
+    reference: "全身系统参考值"
+
+  meno:
+    description: 绝经进程，固定为 0，即不引入绝经效应。
+    value: 0.0
+    unit: fraction
+    type: parameter
+    bounds: [0.0, 1.0]
+    reference: "全身系统参考值"
+
+  meno_late:
+    description: 绝经后期进程，固定为 0。
+    value: 0.0
+    unit: fraction
+    type: parameter
+    bounds: [0.0, 1.0]
+    reference: "全身系统参考值"
+
+  fat_ref:
+    description: 参考脂肪量，固定为男性参考值 17 kg。
+    value: 17.0
+    unit: kg
+    type: parameter
+    bounds: [1.0, 200.0]
+    reference: "全身系统参考值"
+
+  visc_ref:
+    description: 参考内脏脂肪量，固定为男性参考值 1.9 kg。
+    value: 1.9
+    unit: kg
+    type: parameter
+    bounds: [0.1, 50.0]
+    reference: "全身系统参考值"
+
+  vo2_ref:
+    description: 参考相对最大摄氧量，固定为男性参考值 39.3。
+    value: 39.3
+    unit: mL/kg/min
+    type: parameter
+    bounds: [10.0, 90.0]
+    reference: "全身系统参考值"
+
+  wt_ref:
+    description: 参考体重，固定为男性参考值 76.3 kg。
+    value: 76.3
+    unit: kg
+    type: parameter
+    bounds: [20.0, 300.0]
+    reference: "全身系统参考值"
+
+  musc_ref:
+    description: 参考肌肉量，固定为男性参考值 28.75 kg。
+    value: 28.75
+    unit: kg
+    type: parameter
+    bounds: [5.0, 80.0]
+    reference: "全身系统参考值"
+
+  hb_ref:
+    description: 参考血红蛋白，固定为男性参考值 14.8 g/dL。
+    value: 14.8
+    unit: g/dL
+    type: parameter
+    bounds: [5.0, 20.0]
+    reference: "全身系统参考值"
+
+  gfr_ref:
+    description: 参考肾小球滤过率，固定为男性参考值 105。
+    value: 105.0
+    unit: mL/min
+    type: parameter
+    bounds: [5.0, 150.0]
+    reference: "全身系统参考值"

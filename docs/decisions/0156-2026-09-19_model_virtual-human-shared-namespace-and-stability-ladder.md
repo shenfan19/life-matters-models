@@ -1,0 +1,57 @@
+# 0156 — The Virtual Human Component Library: System Components in One Namespace, Stub Subsets and a Stability Ladder
+
+**Date**: 2026-09-19
+**Status**: ✅ implemented
+**Author**: shenfan19
+
+---
+
+## Background
+
+Single-disease models of obesity, glucose metabolism, hypertension, fatty liver, anaemia and infection each stand on their own, but in one person these states are linked. Visceral fat raises inflammation and lowers insulin sensitivity, short sleep raises cortisol and blood pressure, and an energy deficit lowers thyroid hormone, leptin and lean mass. Single-disease models do not say how all the systems of the body change together under one set of diet, exercise and sleep inputs.
+
+`models/references/medical/physiology/` already holds a chain of components stepped by the minute, built for glucose tolerance and insulin dynamics, which cannot be stepped by the day or the week over years. A new set of system components is needed, calibrated by the day and combinable in any subset, together with a method that shows a combination stays stable, beyond inspecting a few scenarios.
+
+## Decision
+
+### 1. All components share one variable namespace, with no coupling scripts
+
+`references/medical/physiology/human_body/` holds an input layer, `lifestyle_inputs_2026.yaml`, and one file for each of fourteen systems, plus an optional appetite component. Each variable belongs to one file; systems read each other's states directly on the right-hand side of their equations, and the systems imported are the systems run. Inputs are declared only in the input layer and shared by all systems. Their schedules come from `simulation.plans` of a scenario; the component files hold no schedules.
+
+### 2. Optional components attach through hooks and change nothing when not imported
+
+The appetite component is the only component that writes into another system. It writes the two states `intake_shift_kcal` and `diet_quality_shift` reserved in the digestive system, which adds them to the effective intake. Without the appetite component both states stay zero, so the outputs of the other systems are identical bit for bit to those without it. A new optional component of this kind follows the same pattern, with its hooks placed in the system it affects.
+
+### 3. Subsets fix the variables of systems not imported with stub files
+
+When only some systems are imported, a variable that is read but not imported is declared as a `parameter` at its reference value in a stub file or in the root file of the scenario. A fixed variable no longer changes during the run, and the effects passing through it vanish. A subset therefore imports the regulators of what it reads; otherwise the reader takes the reference value as a permanent offset. The appetite and energy regulation subset is the example provided: the same plans give a body weight within 0.6 kg of the full system.
+
+### 4. Combinations are verified with a stability ladder
+
+The script `human_body_stability_ladder.py` checks in turn every single system, all pairs, all triples, sampled combinations of 4 to 12 systems, all combinations of 13 and 14 systems, and the full system. Every combination runs the same plans: the reference, each input held at its lower and upper bounds, recovery after a pulse, random constant combinations, piecewise random walks, perturbed initial states, and a comparison of one-day and seven-day steps. A combination fails on non-finite values, sustained oscillation, accelerating divergence, drift or bound hits under the reference plan, broken energy conservation, fast variables not recovering after a pulse, settling at another equilibrium after an initial perturbation, or a step-size sensitivity above one tenth. The subset scenarios are generated from the component files when the script runs, so a new coupling in a component needs no change to any scenario.
+
+The criteria are checked themselves: `selftest` checks the criterion functions, and `selftest-faults` injects known faults into a copy of the components and requires that exactly the subsets containing the faulty system or pair are flagged. A new system component is added to the `SYSTEMS` table of the script, otherwise the ladder does not cover it. The method is described in `docs/authoring/stability_verification.md`.
+
+### 5. Calibration by the day, equations invariant to the step
+
+All equations are calibrated by the day, and under the reference inputs every state equals its reference value, so the baseline is a fixed point. Numerical problems found by the ladder, such as an exponential discretization oscillating at a seven-day step, are fixed by rewriting the equation in a step-invariant form, such as the exact one-step solution of a logistic equation, not by limiting the step.
+
+### 6. Public summary
+
+The scenarios, verification and conclusions are summarized in `models/scenarios/medical/virtual_human_reports/`, entry file `README_virtual_human.md`. Its tables and figures are generated by scripts of the engine repository; the text is written by hand.
+
+---
+
+## Limitations
+
+- The systems read each other densely: immunity, the neuroendocrine axes and body composition are read by 13, 11 and 11 systems. A subset without them loses many feedbacks, and only a subset whose reads are largely closed can stand in for the full system.
+- The ladder samples the combinations of 4 to 12 systems, 276 to 400 for each size, and covers the combinations of 1 to 3 and 13 to 15 systems exhaustively. None of the 3503 combinations fails. A stronger guarantee needs more computation.
+- Stability is a necessary condition, not evidence of correctness. The coefficients take their direction from the literature and their magnitude from uncalibrated empirical values; absolute numbers serve only to compare plans with each other.
+- A pathogen exposure is injected at the start of each step, so plans with infection use a daily step; see the limitations section of the summary.
+
+## Consequences
+
+- 16 component files and one subset stub file under `references/medical/physiology/human_body/`.
+- Four scenario files, `virtual_human_daily_2026.yaml`, `virtual_human_decade_weekly_2026.yaml`, `virtual_human_appetite_daily_2026.yaml` and `appetite_energy_regulation_subset_2026.yaml`, and 15 single-system verification sims with a report under `models/test_validation/human_body_stability/`.
+- `docs/authoring/stability_verification.md` added; `docs/authoring/imports_and_organization.md` describes how a large set of components is organized.
+- The scripts `human_body_stability_ladder.py`, `human_body_envelope.py` and `human_body_report.py` under `models/test_validation/human_body_stability/` belong to this set of models and are kept with the library; they find the engine as a sibling folder or through the environment variable `LM_ENGINE_PATH`. Scenario regression tests are in `test_verification/models/` of the engine repository.

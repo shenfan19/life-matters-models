@@ -1,0 +1,61 @@
+metadata:
+  name: peanut
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of peanut: dated arrivals by region, years 100 to 1900.'
+    origin: Americas, South America, left the Americas in the 16th century
+    stages:
+      1: introduced
+      2: common_on_farms
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    origin_reference: peanut_3
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - crops
+variables:
+  peanut_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 2
+    description: 'How far peanut has reached the place: 0 not yet, 1 introduced, 2 common on farms'
+equations:
+  peanut_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      peanut_stage: '0'
+  peanut_china_lower_yangtze_introduced:
+    description: 'China, lower Yangtze: introduced, years 1500 to 1550, taken from 1500. Ho dates the peanut, the first of the American food plants he treats, to local gazetteers of the first half of the 16th century. Evidence estimate.'
+    condition: (in_box(lonlat, [[116, 122], [29, 33]])) and year >= 1500
+    priority: 10
+    reference: peanut_1
+    dynamics:
+      peanut_stage: max(peanut_stage, 1)
+  peanut_africa_senegambia_common_on_farms:
+    description: 'Africa, Senegambia: common on farms, years 1830 to 1850, taken from 1830. Grown widely by farmers for export. Evidence estimate.'
+    condition: (in_box(lonlat, [[-17.5, -11], [12, 16.7]])) and year >= 1830
+    priority: 10
+    reference: peanut_2
+    dynamics:
+      peanut_stage: max(peanut_stage, 2)
+references:
+- id: peanut_1
+  citation: Ho Ping-ti 1955, The introduction of American food plants into China, American Anthropologist 57(2), 191-201, to_check
+- id: peanut_2
+  citation: 'Brooks G.E. 1975, Peanuts and colonialism: consequences of the commercialization of peanuts in West Africa, 1830-70, Journal of African History 16(1), 29-54, to_check'
+- id: peanut_3
+  citation: Nunn N. and Qian N. 2010, The Columbian Exchange, Journal of Economic Perspectives 24(2), 163-188, read

@@ -1,0 +1,135 @@
+metadata:
+  name: glucose_insulin
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      肥胖到二型糖尿病的进程发生在数月到数年的时间尺度上，由胰岛素敏感性下降、胰岛 β 细胞代偿和最终失代偿共同决定，而胰岛素和血糖本身在分钟到小时内就达到准稳态。分钟尺度的葡萄糖耐量模型无法直接以天或周步长推进多年的糖尿病进程。
+    method: |
+      - 胰岛素敏感性向由内脏脂肪、肝脂肪、炎症、体能、睡眠债、皮质醇和高血糖毒性共同决定的目标松弛，时间常数 10 天，近期运动通过指数项急性提高敏感性。
+      - 空腹胰岛素与血糖在日尺度上取准稳态。所需胰岛素为参考值除以敏感性，β 细胞功能乘代偿上限给出可分泌的最大胰岛素，所需量在上限以内时血糖只轻微上升，超过上限后血糖随不足比例上升并饱和于约 300 mg/dL，对应 Topp 等模型中 β 细胞失代偿的定性结构。
+      - β 细胞功能受糖毒性和脂毒性缓慢侵蚀，血糖回到正常范围后按较慢速率部分恢复，恢复速率取低值，时间常数约 3.4 年，且不随病程缩短。
+      - 糖化血红蛋白以约 45 天的时间常数跟随平均血糖，估算平均血糖与糖化血红蛋白的关系取 ADAG 研究的线性式。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下空腹血糖约 88 mg/dL，糖化血红蛋白约 5.1 percent，空腹胰岛素约 8 uIU/mL。
+    limitations: |
+      - 餐后血糖峰和昼夜波动被压缩为日均量，只保留空腹准稳态和平均血糖。
+      - 胰岛素分泌用代偿上限的简化形式，未含第一时相与第二时相分泌。
+      - 一型糖尿病的自身免疫性 β 细胞破坏和外源胰岛素未纳入。
+      - β 细胞的恢复速率不随高血糖病程变化，长病程后的缓解率可能被高估。
+      - 糖化血红蛋白目标含独立年龄项，每年 0.007 个百分点。β 细胞最大分泌倍数与脂毒性侵蚀系数按人群患病率与十年发病率标定，不是逐点文献取值。
+  ratings:
+    importance: 1.0 - 糖代谢是肥胖、糖尿病、饥饿与低碳饮食场景的核心回路
+    variable: 0.5 - ADAG 关系和 HOMA 定义有文献依据，敏感性与 β 细胞侵蚀系数为经验取值
+    equation: 0.5 - 借鉴 Topp 等的 β 细胞失代偿结构，用准稳态形式重写，非独立复现
+    simulation: 0.5 - 已在全身场景内检查稳态与方案方向，未与纵向糖尿病队列比对
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 定性方向合理，进展速度未校准
+  tags: [physiology, human_body, endocrine, glucose, insulin, diabetes, beta_cell, component]
+  todo:
+    - type: quality
+      issue: "β 细胞侵蚀速率和敏感性对内脏脂肪的系数未与队列数据校准"
+      evidence: "糖毒性系数 0.0002 每天每 50 mg/dL，脂毒性系数 0.00008，均为经验取值，目标是血糖 180 mg/dL 时年 β 细胞丢失约 9 percent"
+      next: "用 UKPDS 与 ADOPT 的 β 细胞功能纵向下降速率校准，并检验减重缓解的时间窗口"
+
+variables:
+  insulin_sensitivity:
+    description: 胰岛素敏感性相对值，1 为参考健康成年人，随内脏脂肪、肝脂肪和炎症下降，随体能和近期运动上升。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.1, 1.8]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  exercise_recent:
+    description: 近期运动量的指数平滑值，以有氧与半量抗阻分钟数除以 30 折算，用于急性提高胰岛素敏感性，时间常数 1.5 天。
+    value: 0.75
+    unit: index
+    type: state
+    bounds: [0, 6]
+    reference: "Richter EA, Hargreaves M (2013) Physiol Rev 93:993-1017，运动对胰岛素敏感性的急性提高，指数平滑量为本模型构造"
+
+  beta_cell_function:
+    description: 胰岛 β 细胞功能相对值，1 为参考，受糖毒性和脂毒性缓慢侵蚀，部分可逆。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.02, 1.2]
+    reference: "Topp B et al. (2000) J Theor Biol 206:605-619"
+    locator: "TODO:LOCATE"
+
+  fasting_insulin:
+    description: 日均空腹胰岛素水平，在代偿上限内随所需量上升，碳水摄入低时下降，超过上限后随 β 细胞功能下降。
+    value: 8.0
+    unit: uIU/mL
+    type: state
+    bounds: [0.5, 200.0]
+    reference: "Matthews DR et al. (1985) Diabetologia 28:412-419，空腹胰岛素与胰岛素抵抗指数的换算关系"
+
+  fasting_glucose:
+    description: 日均空腹血糖，β 细胞不能代偿所需胰岛素时迅速上升，酮症使其略降。
+    value: 88.0
+    unit: mg/dL
+    type: state
+    bounds: [40.0, 400.0]
+    reference: "Topp B et al. (2000) J Theor Biol 206:605-619"
+    locator: "TODO:LOCATE"
+
+  homa_ir:
+    description: 稳态模型胰岛素抵抗指数，等于空腹血糖乘空腹胰岛素除以 405。
+    value: 1.7
+    unit: index
+    type: state
+    bounds: [0, 200]
+    reference: "Matthews DR et al. (1985) Diabetologia 28:412-419"
+    locator: "TODO:LOCATE"
+
+  hba1c:
+    description: 糖化血红蛋白，以约 45 天时间常数跟随平均血糖。
+    value: 5.15
+    unit: percent
+    type: state
+    bounds: [3.5, 18.0]
+    reference: "Nathan DM et al. (2008) Diabetes Care 31:1473-1478"
+    locator: "TODO:LOCATE"
+
+equations:
+  exercise_memory:
+    description: 近期运动量的指数平滑，时间常数 1.5 天。
+    priority: 60
+    step_unit: day
+    reference: "本模型的指数平滑构造，时间常数为设定值"
+    dynamics:
+      exercise_recent: "exercise_recent + ((aerobic_min + 0.5 * resistance_min) / 30.0 - exercise_recent) * (1.0 - exp(-step / 1.5))"
+
+  insulin_sensitivity_dynamics:
+    description: 胰岛素敏感性向目标松弛，时间常数 10 天。目标为参考值乘偏离项的指数，内脏脂肪、肝脂肪、炎症、睡眠债、皮质醇、年龄、高血糖降低敏感性，体能和近期运动提高敏感性。
+    priority: 59
+    step_unit: day
+    reference: "Kahn SE et al. (2006) Nature 444:840-846；Richter EA, Hargreaves M (2013) Physiol Rev 93:993-1017，机制依据，时间常数与系数为设定值，未校准"
+    dynamics:
+      insulin_sensitivity: "insulin_sensitivity + (max(0.1, min(1.8, exp(-0.08 * min(8.0, visceral_fat_kg - visc_ref) - 0.025 * min(25.0, liver_fat - 4.0) - 0.10 * log(max(0.1, crp)) + 0.006 * (vo2max_rel - vo2_ref) - 0.02 * sleep_debt - 0.15 * (cortisol - 1.0) - 0.004 * (age_years - 35.0) - 0.0015 * min(150.0, max(0.0, fasting_glucose - 100.0)) + 0.15 * (exercise_recent - 0.75)))) - insulin_sensitivity) * (1.0 - exp(-step / 10.0))"
+
+  beta_cell_dynamics:
+    description: β 细胞功能受糖毒性和脂毒性侵蚀，血糖不超过 115 mg/dL 时按较快速率向 1 恢复，高于该值时恢复速率降低。
+    priority: 58
+    step_unit: day
+    reference: "Topp B et al. (2000) J Theor Biol 206:605-619"
+    dynamics:
+      beta_cell_function: "beta_cell_function + (-beta_cell_function * (0.0002 * max(0.0, fasting_glucose - 115.0) / 50.0 + 0.000050 * max(0.0, liver_fat - 8.0) / 8.0) + (1.0 - beta_cell_function) * 0.0008 * (1.0 if fasting_glucose <= 115.0 else 0.2)) * step"
+
+  glucose_insulin_steady_state:
+    description: 空腹胰岛素与血糖在日尺度上取准稳态。所需胰岛素为参考值除以敏感性，可分泌上限为 β 细胞功能乘 4，所需量不超过上限时血糖只随代偿量轻微上升，超过上限后随不足比例饱和上升。低碳水摄入下调胰岛素，酮症、皮质醇调节血糖。
+    priority: 57
+    step_unit: day
+    reference: "Topp B et al. (2000) J Theor Biol 206:605-619; Matthews DR et al. (1985) Diabetologia 28:412-419"
+    dynamics:
+      fasting_insulin: "max(0.5, min(200.0, 8.0 * min(1.0 / insulin_sensitivity, 5.00 * beta_cell_function) * (0.35 + 0.65 * min(1.3, absorbed_carb_g / 318.0))))"
+      fasting_glucose: "fasting_glucose + (max(40.0, min(400.0, 88.0 + 4.0 * (min(1.0 / insulin_sensitivity, 5.00 * beta_cell_function) - 1.0) + 220.0 * (1.0 - exp(-max(0.0, (1.0 / insulin_sensitivity) / (5.00 * beta_cell_function) - 1.0) / 1.9)) + 8.0 * (cortisol - 1.0) - 2.0 * min(3.0, ketone_bodies - 0.1) - 4.0 * max(0.0, 1.0 - absorbed_carb_g / 250.0) + 4.0 * max(0.0, absorbed_carb_g / 250.0 - 1.27))) - fasting_glucose) * (1.0 - exp(-step / 2.0))"
+      homa_ir: "fasting_glucose * fasting_insulin / 405.0"
+      hba1c: "hba1c + (((1.1 * fasting_glucose + 4.0) + 46.7) / 28.7 + 0.007 * (age_years - 35.0) - hba1c) * (1.0 - exp(-step / 45.0))"

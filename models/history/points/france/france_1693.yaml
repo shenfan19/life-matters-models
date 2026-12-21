@@ -1,0 +1,727 @@
+metadata:
+  name: france_1693
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: Villages of northern France around Paris and in the Beauvaisis, 1685 to 1700, during the Nine Years' War, with the great famine of 1693 and 1694. A cold and wet summer in 1692 gave a poor harvest; the cold and rainy spring and summer of 1693 ruined the next one. Wheat at Rozoy-en-Brie rose to about four times the median of the five years before in the harvest year 1693-94, and fevers spread in the autumn of 1693 and the spring of 1694. Most households of these villages held too little land to feed themselves and lived on wages, so the shortfall reached them through the price of bread. Inputs are deltas from an ordinary year in units of a person's yearly need, scaled by the exposure of each household. A harvest year runs from August to July, so the shortfall of a harvest is spread over the calendar years it touches. Deaths recorded in parish registers are kept as anchors for checking only.
+    result: 'A point of the surroundings: what the households of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The war of these years enters the point only through the inputs of the households at home; levies, taxes and service are described in the references and not yet written as inputs. The numbers are marked as sources, estimates or assumptions and do not stand for the position of any state, people or faith; corrections are welcome.
+    place: villages of northern France, the Beauvaisis and the country around Paris
+    strata:
+    - laboureur
+    - manouvrier
+    - poor
+    strata_source:
+      evidence_level: estimate
+      reference: 'Laboureurs, who held or rented enough land and owned a plough team; manouvriers, who held a house and a plot or none and lived mainly on day wages; and the poor who lived on alms. In six villages of the Beauvaisis the laboureurs were 3 of 86 householders at Loueuse, 10 of 93 at Saint-Omer-en-Chaussée, 6 of 70 at Crillon, 3 of 90 at Glatigny, 6 of 43 at Litz and 1 of 46 at La Houssaye, 29 of 428 together; at least 80 percent of the peasants owned only tiny plots; about 12 hectares were needed to live from the land in a good year and 27 in a year of shortage (Goubert 1956, The French peasantry of the seventeenth century: a regional example, Past and Present 10). The share of the poor in an ordinary year and the food of each stratum are estimates.'
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - france
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 1685
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1700
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1692
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1694
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: Nucleated grain villages, wells and ponds, people and animals under one roof in the poorer houses; no measure in hand.
+  marriage_age_female:
+    type: parameter
+    value: 25
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: estimate
+    reference: Late marriage in the parishes of northern France studied by family reconstitution, women marrying in their middle twenties (Gautier and Henry 1958, La population de Crulai, paroisse normande, INED Cahier 33; Goubert 1960, Beauvais et le Beauvaisis de 1600 à 1730). to_check
+  marriage_age_male:
+    type: parameter
+    value: 27
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: estimate
+    reference: Men marrying in their later twenties in the same studies (Gautier and Henry 1958; Goubert 1960). to_check
+  share_laboureur:
+    type: parameter
+    value: 0.07
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: laboureurs, holding or renting enough land with a plough team'
+    evidence_level: historical
+    reference: 29 laboureurs among 428 householders in six villages of the Beauvaisis (Goubert 1956, Past and Present 10).
+  food_laboureur:
+    type: parameter
+    value: 1.35
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: laboureurs'
+    evidence_level: estimate
+    reference: Holdings above the 12 hectares needed in a good year, after seed, tithe, taille and rent, which together took at least half of the wheat crop (Goubert 1956). The size is an estimate.
+  wealth_laboureur:
+    type: parameter
+    value: 0.6
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: laboureurs'
+    evidence_level: estimate
+    reference: Plough team, stock and seed of their own; the land mostly held by nobles, townsmen and other landlords (Goubert 1956). The size is an estimate.
+  activity_laboureur:
+    type: parameter
+    value: 0.65
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: laboureurs'
+    evidence_level: assumption
+    reference: Field work with the plough, with hired manouvriers at the harvest.
+  exposure_laboureur:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: laboureurs'
+    evidence_level: assumption
+    reference: Grain of their own harvest and seed to fall back on; the share of the shock is an assumption.
+  share_manouvrier:
+    type: parameter
+    value: 0.83
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: manouvriers, with a plot or none, living mainly on wages'
+    evidence_level: estimate
+    reference: The rest of the householders after the laboureurs (Goubert 1956), less the share of the poor, which is an assumption.
+  food_manouvrier:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: manouvriers'
+    evidence_level: estimate
+    reference: Most held less than 2 hectares and bought bread from day wages; one manouvrier in two had no cow (Goubert 1956). The size is an estimate.
+  wealth_manouvrier:
+    type: parameter
+    value: 0.15
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: manouvriers'
+    evidence_level: estimate
+    reference: A house, a garden and a small plot at most (Goubert 1956). The size is an estimate.
+  activity_manouvrier:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: manouvriers'
+    evidence_level: assumption
+    reference: Day labour in the fields of others, threshing in winter, spinning and weaving at home.
+  exposure_manouvrier:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: manouvriers'
+    evidence_level: estimate
+    reference: Bread bought at the market price while work became scarce in a dear year (Meuvret 1946; Goubert 1956). The size is an estimate.
+  share_poor:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: the poor living on alms'
+    evidence_level: assumption
+    reference: Goubert 1956 calls them the exception in an ordinary year; their number grew in dear years as manouvriers fell into begging (Meuvret 1946). The share is an assumption.
+  food_poor:
+    type: parameter
+    value: 0.85
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: the poor'
+    evidence_level: assumption
+    reference: Alms of the parish and of households; the size is an assumption.
+  wealth_poor:
+    type: parameter
+    value: 0.03
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: the poor'
+    evidence_level: assumption
+    reference: No land and no stock.
+  activity_poor:
+    type: parameter
+    value: 0.5
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: the poor'
+    evidence_level: assumption
+    reference: Odd work in the season, walking the roads for alms out of it.
+  exposure_poor:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: the poor'
+    evidence_level: assumption
+    reference: Alms fell as the givers grew short themselves; the size is an assumption.
+  usable_food_laboureur:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a laboureur household has in the year, after the shock reaches the household
+  usable_food_manouvrier:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a manouvrier household has in the year, after the shock reaches the household
+  usable_food_poor:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a poor household has in the year, after the shock reaches the household
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1692
+        food_delta: -0.1
+        evidence_level: historical
+        reference: Cold and wet spring and summer of 1692 and a poor harvest (Lachiver 1991, Les Années de misère); rain through June 1692 at the siege of Namur (Saint-Simon, Mémoires); wheat at Rozoy-en-Brie in the harvest year 1692-93 about twice the median of the five years before (Meuvret 1946, figure). The calendar year carries the late months of the harvest year 1692-93; the size of the shortfall is an estimate. to_check
+      - year: 1693
+        food_delta: -0.3
+        evidence_level: historical
+        reference: Dear bread through the spring and summer of 1693 from the short harvest of 1692, then the harvest of 1693 ruined by a cold and rainy spring and summer (Lachiver 1991); in the parish of Aubergenville the setier of wheat, Paris measure, was 45 livres 15 sous in 1693 (parish register of Aubergenville 1674-1720, p. 104, as quoted in the French Wikipedia article on the famine). The size of the shortfall is an estimate. to_check
+      - year: 1694
+        food_delta: -0.4
+        evidence_level: historical
+        reference: The worst months were the spring and early summer of 1694, before the harvest; wheat at Rozoy-en-Brie in the harvest year 1693-94 about four times the median of the five years before (Meuvret 1946, figure); 61 livres 3 sous the setier at Aubergenville in 1694 (parish register, p. 104, as quoted in the French Wikipedia article). The harvest of 1694 ended the dearth. The size of the shortfall is an estimate. to_check
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1692
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: No change of water recorded.
+      - year: 1693
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: No change of water recorded.
+      - year: 1694
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: No change of water recorded.
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1692
+        cold_level: 0.3
+        evidence_level: estimate
+        reference: A hard winter and a cold wet growing season in 1692 (Lachiver 1991; Le Roy Ladurie 2004, Histoire humaine et comparée du climat, volume 1). The level is an estimate. to_check
+      - year: 1693
+        cold_level: 0.3
+        evidence_level: estimate
+        reference: Cold and rainy spring and summer of 1693 (Lachiver 1991; Le Roy Ladurie 2004). The level is an estimate. to_check
+      - year: 1694
+        cold_level: 0.0
+        evidence_level: assumption
+        reference: No extra cold recorded for this year in the sources in hand.
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1692
+        epidemic_level: 0.0
+        evidence_level: assumption
+        reference: No epidemic recorded for this year in the sources in hand.
+      - year: 1693
+        epidemic_level: 0.3
+        evidence_level: estimate
+        reference: Fevers from the autumn of 1693, spread by the poor on the roads (Lachiver 1991; Meuvret 1946 on the movement of beggars). The level is an estimate. to_check
+      - year: 1694
+        epidemic_level: 0.6
+        evidence_level: estimate
+        reference: Fevers in the spring of 1694 with the peak of burials before the harvest (Lachiver 1991); burials three or four times the usual in the Beauvaisis (Goubert 1956). The level is an estimate. to_check
+  usable_food_laboureur:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of laboureur households
+    dynamics:
+      usable_food_laboureur: max(0, food_laboureur + food_delta * exposure_laboureur)
+  usable_food_manouvrier:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of manouvrier households
+    dynamics:
+      usable_food_manouvrier: max(0, food_manouvrier + food_delta * exposure_manouvrier)
+  usable_food_poor:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of poor households
+    dynamics:
+      usable_food_poor: max(0, food_poor + food_delta * exposure_poor)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1685-01-01'
+  end_date: '1700-12-31'
+  output_variables:
+  - usable_food_laboureur
+  - usable_food_manouvrier
+  - usable_food_poor
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- id: goubert1956
+  citation: Pierre Goubert, The French peasantry of the seventeenth century, a regional example, Past and Present 10 (1956), translated by G. Rudé
+  contributes: Laboureurs in six villages, holdings, the share of the crop taken before the household ate, the taille, village losses and burials in the crisis, the ages of the dead
+  side: modern_study
+  read: full
+- id: meuvret1946
+  citation: Jean Meuvret, Les crises de subsistances et la démographie de la France d'Ancien Régime, Population 1(4), 643-650 (1946); read in the Spanish translation, Contribuciones desde Coatepec 5, 131-140 (2003)
+  contributes: Wheat at Rozoy-en-Brie as a ratio to the median of the five years before, deaths over conceptions near Gien, beggars on the roads, marriages and conceptions in a crisis
+  side: modern_study
+  read: full
+- id: achard1975
+  citation: Claude Achard, Le recrutement de la Milice Royale à Pézenas de 1689 à 1788, Études sur Pézenas et sa région 1975-1
+  contributes: The militia of 1688, the lot, the quota of Pézenas in 1689, the ages and years of service from 1700; the first six pages read
+  side: modern_study
+  read: full
+- id: ganiage1999
+  citation: Jean Ganiage, Beauvais au XVIIIe siècle, CNRS Éditions (1999), chapter 4
+  contributes: A generation of children lost in 1692 to 1694 and the births of its adulthood; the opening paragraph of the chapter read
+  side: modern_study
+  read: summary
+- id: lachiver1991
+  citation: Marcel Lachiver, Les Années de misère, la famine au temps du Grand Roi, 1680-1720, Fayard (1991), pp. 203-208
+  contributes: Excess deaths and lost births in 1693 and 1694, the weather of 1692 and 1693, the fevers; as quoted in the French Wikipedia article on the famine
+  side: modern_study
+  read: summary
+- id: lebrun
+  citation: François Lebrun, title not identified
+  contributes: Population of 22.25 million in 1692 and 20.75 million in 1694, as quoted in the French Wikipedia article on the famine
+  side: modern_study
+  read: summary
+- id: aubergenville_register
+  citation: Parish register of Aubergenville 1674-1720, p. 104
+  contributes: Price of the setier of wheat in 1693 and 1694, as quoted in the French Wikipedia article on the famine
+  side: contemporary
+  read: summary
+- id: saint_simon
+  citation: Louis de Rouvroy, duc de Saint-Simon, Mémoires, chapter 1
+  contributes: Rain through June 1692 at the siege of Namur, as quoted in the French Wikipedia article on the famine
+  side: contemporary
+  read: summary
+- id: leroyladurie2004
+  citation: Emmanuel Le Roy Ladurie, Histoire humaine et comparée du climat, volume 1 (2004)
+  contributes: The cold and wet years 1692 and 1693
+  side: modern_study
+  read: summary
+- id: gautier_henry1958
+  citation: Étienne Gautier and Louis Henry, La population de Crulai, paroisse normande, INED Cahier 33 (1958)
+  contributes: Ages at first marriage
+  side: modern_study
+  read: summary
+- id: goubert1960
+  citation: Pierre Goubert, Beauvais et le Beauvaisis de 1600 à 1730 (1960)
+  contributes: Ages at first marriage, grain prices and households of the region
+  side: modern_study
+  read: summary
+- id: sautai1909
+  citation: Maurice Sautai, Les milices provinciales sous Louvois et Barbezieux (1688-1697) (1909)
+  contributes: Years of militia service in law
+  side: modern_study
+  read: summary
+- id: capitation1695
+  citation: Declaration of the king of 18 January 1695 establishing the capitation
+  contributes: The head tax from 1695
+  side: contemporary
+  read: summary
+- id: ryswick1697
+  citation: Treaties of Ryswick, 1697
+  contributes: The end of the Nine Years' War
+  side: contemporary
+  read: summary
+- strand: economy
+  years:
+  - 1685
+  - 1700
+  fact: At least 80 percent of the peasants of the Beauvaisis owned only tiny plots; about 12 hectares were needed to live from the land in a good year and 27 in a year of shortage. Most manouvriers held less than 2 hectares, and one in two had no cow.
+  evidence_level: historical
+  reference: Goubert 1956, Past and Present 10.
+- strand: economy
+  years:
+  - 1685
+  - 1700
+  fact: Seed took about a sixth of the crop, the tithe six to nine sheaves in a hundred, and in the north a share rent nine sheaves in a hundred; with the taille, at least half of the wheat crop went before the household ate.
+  value: 0.5
+  unit: share of the wheat crop, at least
+  evidence_level: historical
+  reference: Goubert 1956, Past and Present 10.
+- strand: economy
+  years:
+  - 1691
+  - 1691
+  fact: Wheat prices began to rise.
+  evidence_level: historical
+  reference: Meuvret 1946, Population 1(4), figure of wheat prices at Rozoy-en-Brie, read in the Spanish translation of 2003. Read from a chart.
+- strand: economy
+  years:
+  - 1692
+  - 1693
+  fact: After a cold and wet spring and summer the harvest of 1692 was poor; wheat at Rozoy-en-Brie in the harvest year 1692-93 was about twice the median of the five years before.
+  value: 2
+  unit: ratio to the median price of the five years before
+  evidence_level: historical
+  reference: Meuvret 1946, figure, read from a chart; Lachiver 1991, Les Années de misère, as quoted in the French Wikipedia article on the famine. to_check
+- strand: economy
+  years:
+  - 1693
+  - 1693
+  fact: In the parish of Aubergenville the setier of wheat, Paris measure, cost 45 livres 15 sous.
+  value: 45.75
+  unit: livres per setier
+  evidence_level: historical
+  reference: Parish register of Aubergenville 1674-1720, p. 104, as quoted in the French Wikipedia article on the famine. to_check
+- strand: economy
+  years:
+  - 1693
+  - 1694
+  fact: The cold and rainy spring and summer of 1693 ruined a second harvest; wheat at Rozoy-en-Brie in the harvest year 1693-94 was about four times the median of the five years before.
+  value: 4
+  unit: ratio to the median price of the five years before
+  evidence_level: historical
+  reference: Meuvret 1946, figure, read from a chart; Lachiver 1991 as quoted in the French Wikipedia article. to_check
+- strand: economy
+  years:
+  - 1694
+  - 1694
+  fact: At Aubergenville the setier of wheat cost 61 livres 3 sous.
+  value: 61.15
+  unit: livres per setier
+  evidence_level: historical
+  reference: Parish register of Aubergenville 1674-1720, p. 104, as quoted in the French Wikipedia article on the famine. to_check
+- strand: economy
+  years:
+  - 1694
+  - 1695
+  fact: The harvest of 1694 ended the dearth; prices of the harvest year 1694-95 fell back.
+  evidence_level: historical
+  reference: Meuvret 1946, figure, read from a chart.
+- strand: polity
+  years:
+  - 1685
+  - 1700
+  fact: The taille, the direct tax, came to at least 20 livres a household in the villages of the Beauvaisis.
+  value: 20
+  unit: livres per household per year, at least
+  evidence_level: historical
+  reference: Goubert 1956, Past and Present 10.
+- strand: polity
+  years:
+  - 1695
+  - 1698
+  fact: A new head tax, the capitation, was laid on every household by its rank from 1695 and lifted in 1698.
+  evidence_level: historical
+  reference: Declaration of the king of 18 January 1695 establishing the capitation. to_check
+- strand: military
+  years:
+  - 1688
+  - 1697
+  fact: The Nine Years' War, from 1688 to the Peace of Ryswick in 1697. The fighting was mostly in the Spanish Netherlands, the Rhineland, Italy and Catalonia.
+  evidence_level: historical
+  reference: Treaties of Ryswick, September and October 1697. to_check
+- strand: military
+  years:
+  - 1688
+  - 1697
+  fact: The standing army was raised mainly by enlistment. A royal militia was created in 1688; each parish owed a number of men, drawn by lot among those liable, and militiamen could be sent to the field army in war.
+  evidence_level: historical
+  reference: Achard 1975, Études sur Pézenas et sa région 1975-1.
+- strand: military
+  years:
+  - 1689
+  - 1689
+  fact: The town of Pézenas in Languedoc, of about 8000 people, was asked for 50 militiamen, about 0.6 percent of its people. No count for the villages of the north is in hand.
+  value: 0.006
+  unit: share of the population
+  evidence_level: historical
+  reference: Achard 1975, from the town council records of Pézenas.
+- strand: military
+  years:
+  - 1688
+  - 1697
+  fact: Militia service was set at two years in law; in war it could be prolonged.
+  value: 2
+  unit: year
+  evidence_level: historical
+  reference: Sautai 1909, Les milices provinciales sous Louvois et Barbezieux. to_check
+- strand: military
+  years:
+  - 1688
+  - 1697
+  fact: Yearly risk of death of a man in service, by the state of the year, 0.02 at peace, 0.04 in garrison and 0.10 on campaign.
+  evidence_level: assumption
+  reference: No source read for these sizes. Candidate studies are Lynn 1997, Giant of the Grand Siècle, and Corvisier 1964, L'armée française de la fin du XVIIe siècle au ministère de Choiseul. to_check
+- strand: military
+  years:
+  - 1700
+  - 1712
+  fact: From 1700 the militia was drawn by lot among unmarried men of 22 to 40, for three years. Men drawn hid or fled, and parents would rather have soldiers lodged in the house than give up a son.
+  value: 3
+  unit: year
+  evidence_level: historical
+  reference: Achard 1975, for Pézenas in the south.
+- strand: health
+  years:
+  - 1691
+  - 1694
+  fact: Burials in the Beauvaisis rose three or four times above normal; the dead were above all the old, infants and adolescents.
+  evidence_level: historical
+  reference: Goubert 1956, Past and Present 10.
+- strand: health
+  years:
+  - 1693
+  - 1693
+  fact: Fevers from the autumn of 1693. Beggars moving along the roads carried sickness from place to place.
+  evidence_level: historical
+  reference: Lachiver 1991 as quoted in the French Wikipedia article; Meuvret 1946. to_check
+- strand: health
+  years:
+  - 1694
+  - 1694
+  fact: Fevers in the spring of 1694 and most burials in the months before the harvest. A village lost ten to fifteen percent of its people in ten or twelve months; some parishes lost a quarter.
+  value:
+  - 0.1
+  - 0.15
+  unit: share of the village population
+  evidence_level: historical
+  reference: Goubert 1956, Past and Present 10; Lachiver 1991 as quoted in the French Wikipedia article. to_check
+- strand: health
+  years:
+  - 1693
+  - 1694
+  fact: In the region of Gien the deaths of the harvest year 1693-94 were about four times the conceptions.
+  value: 4
+  unit: deaths over conceptions
+  evidence_level: historical
+  reference: Meuvret 1946, figure, read from a chart.
+- strand: daily
+  years:
+  - 1685
+  - 1700
+  fact: Late marriage, women in their middle twenties and men in their later twenties.
+  evidence_level: estimate
+  reference: Gautier and Henry 1958, La population de Crulai; Goubert 1960, Beauvais et le Beauvaisis de 1600 à 1730. to_check
+- strand: daily
+  years:
+  - 1693
+  - 1694
+  fact: Marriages and conceptions fell sharply in the dear years.
+  evidence_level: historical
+  reference: Meuvret 1946.
+- strand: daily
+  years:
+  - 1695
+  - 1695
+  fact: After a crisis, marriages that had been put off were made and conceptions rose again.
+  evidence_level: estimate
+  reference: Meuvret 1946, on the general course of a subsistence crisis.
+- strand: daily
+  years:
+  - 1692
+  - 1694
+  fact: The crisis decimated a generation of children in Beauvais and the countryside around it; when that generation came of age, births fell in turn.
+  evidence_level: historical
+  reference: Ganiage 1999, Beauvais au XVIIIe siècle, chapter 4. to_check
+- strand: local
+  year: 1689
+  fact: Men are drawn by lot in the parish for the new militia; those drawn, mostly young unmarried men, leave home.
+  evidence_level: historical
+  reference: Achard 1975.
+- strand: local
+  year: 1692
+  fact: Rain through the summer and a poor wheat harvest; bread grows dear through the winter and spring.
+  evidence_level: historical
+  reference: Lachiver 1991 as quoted in the French Wikipedia article; Saint-Simon, Mémoires, chapter 1; Meuvret 1946, figure. to_check
+- strand: local
+  year: 1693
+  fact: A cold and rainy spring and summer ruin the harvest again; from the autumn, people in the village fall ill with fever.
+  evidence_level: historical
+  reference: Lachiver 1991 as quoted in the French Wikipedia article. to_check
+- strand: local
+  year: 1693
+  fact: Day labourers find no work and cannot buy bread; some leave the village and walk the roads begging.
+  evidence_level: historical
+  reference: Meuvret 1946.
+- strand: local
+  year: 1694
+  fact: Burials are most numerous in the months before the harvest, above all of the old, infants and adolescents.
+  evidence_level: historical
+  reference: Goubert 1956, Past and Present 10.
+- strand: local
+  year: 1694
+  fact: A good wheat harvest, and the price of grain falls back.
+  evidence_level: historical
+  reference: Meuvret 1946, figure.
+- strand: local
+  year: 1695
+  fact: Every household is assessed for the new head tax by its rank.
+  evidence_level: historical
+  reference: Declaration of the king of 18 January 1695 establishing the capitation. to_check
+- strand: local
+  year: 1697
+  fact: Peace is made and the war ends.
+  evidence_level: historical
+  reference: Treaties of Ryswick, 1697. to_check

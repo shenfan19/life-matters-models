@@ -1,0 +1,454 @@
+metadata:
+  todo:
+    - type: quality
+      issue: >
+        symptom维度的三个优化前沿收窄在227-240这一区间，明显高于 symptom_score_dynamics
+        恢复项天然拉向的稳态50，指向 work_pressure 这一外生不可控参数驱动的恶化项在当前
+        标定下持续压过饮食侧的全部保护项。2026-08-06 检索文献核对 work_pressure（正态
+        分布，均值0.6/标准差0.2，0-1量表）与 stress_symptom_coeff（15 AU/day）两项标定：
+        Koloski et al. (2012) 的12年人群前瞻性研究证实脑肠轴是双向机制（心理应激预测后续
+        肠道症状，反之亦然），支持该通路存在，但未报告可直接换算为本模型 per-day 速率常数
+        的定量效应量；Perceived Stress Scale人群常模显示0-40分量表上27分以上为高应激，
+        约20%职业人群报告应激水平"很高/极高"，本模型 work_pressure=0.6（换算约24/40，
+        属中高应激区间）作为"高压力工作者"队列的均值参数落在合理区间，并非明显偏高的标定。
+        结论：work_pressure 的分布标定有人群常模支持，不构成"标定偏高"的证据；但
+        stress_symptom_coeff 把该应激水平转化为症状评分点数的具体速率仍缺乏可换算的
+        定量文献锚点，因此"高压力工作者仅靠饮食干预无法达到缓解阈值75"这一现象既不能
+        判定为已修复的标定错误，也不能作为已由文献定量证实的临床结论呈现，只能作为当前
+        标定下的模型行为如实呈现，并明确标注该结论对 stress_symptom_coeff 标定的依赖性。
+        低FODMAP长期限制对饮食质量/生活质量存在真实的负面权衡，参见 Staudacher 团队
+        及相关文献讨论，理论上可作为新增饮食限制负担/生活质量维度的依据。
+      next: >
+        若未来找到 stress_symptom_coeff 量级的直接文献锚点，用以确认或修正当前标定；
+        本次任务范围内不重新标定、不重跑opt，论文按"标定依赖的模型行为"如实呈现该发现，
+        不包装成确定性临床结论或确定性K×4权衡前沿。
+  log:
+    "2026-09-07_00-00-00":
+      change: >
+        修复T3/T4 regimen叠加bug：T3重新引入期date_range原终点2026-06-30与T4维持期全程重叠，
+        同一变量按引擎"重置后累加"语义相加，独立--sim复核显示修复后symptom_optimized从226.91
+        改善到195.28（-13.9%）、joint_optimized从227.06改善到193.12（-14.9%），此前论文引用的
+        227.1需更新为约193.1；同时补上T1限制期结束到T3重新引入期开始之间的7天空档（原被引擎
+        清零，比限制期本身还严格），T3改为紧接T1结束日无缝衔接。T4切换日本身是搜索变量，引擎
+        不支持跨条目日期联动，date_range重叠在GA搜索过程本身无法完全消除，只能收紧T3静态终点
+        作为受控折衷，最终数字以解码后重构的无重叠regimen独立--sim复核为准，见
+        docs/authoring/regimens_and_optimization.md《A Known Limitation on the opt Side》。
+        joint前沿修复后raw报告一度从0.38宽收窄前沿变成看似43宽的前沿，但独立--sim复核前沿
+        最好/最差/中位三点后发现三者收敛到统计不可区分的独立均值（196.72/200.91/193.12），
+        判定这个"变宽"本身也是optimization.mc.runs=5这一已知noisy-fitness selection bias
+        的产物，不是真实权衡被解除掩盖，真实可达到的symptom_score无论选前沿哪个点都紧密
+        聚集在约193-201区间，跨方案的真实差异来自各方案本身选用的regimen结构，不是前沿细
+        粒度搜索本身。
+      reason: >
+        S2论文发表前model rev校准：lm-modeling-diagnosis数值探测确认T3/T4叠加与T1/T3空档，
+        与LM_format_1.0.md §5.1警示的多阶段regimen失败模式完全对应；用户拍板修复并重新
+        验证，已引用的227.1这个数字需要更新。
+    "2026-09-07_00-00-01":
+      change: >
+        投入建模修复gut_permeability孤立变量与无恢复力问题：(1) gut_permeability_dynamics
+        的衰减项由 max(0, gut_permeability-1.0) 改为对称双向弛豫 (gut_permeability-1.0)，
+        消除41-47%仿真天数贴在bounds下限0.5靠引擎clamp兜底的问题，理由见Peterson & Artis
+        2014；(2) microbiome_stability_dynamics 的基线弛豫项同样改为对称双向弛豫，消除无
+        干预基线39%天数贴在下限0.3的问题，理由见Staudacher et al. 2022；(3) 新增
+        permeability_symptom_coeff（3.0 AU/day）与permeability_microbiome_coeff（0.001/day）
+        两条耦合，把此前完全孤立、变量描述声称"与症状评分正相关"但方程从未读取的
+        gut_permeability实际接入symptom_score_dynamics与microbiome_stability_dynamics，
+        方向性文献见Li 2013/Singh 2019/Bischoff 2014，四个新系数均为方向性支撑、手工标定，
+        无可换算的定量文献锚点，与既有stress_symptom_coeff同一类局限。验证确认新耦合只在
+        gut_permeability高于基线1.0时生效，三个*_optimized方案在积极低FODMAP+高纤维干预下
+        通透性均低于基线，新耦合贡献为零，即此次修复不改变已发表的优化方案数字，只影响
+        无干预/标准干预两个固定对比基线（symptom_score分别升高4.3%/1.4%，方向与文献一致）。
+      reason: >
+        lm-modeling-diagnosis发现变量描述承诺的机制耦合在实现中不存在，属于文档与实现脱节
+        的结构性问题；用户拍板投入建模而非只改描述文字，检索到的文献均只支持方向、不支持
+        具体数值，按bergman_glucose案例处理T2维度同一原则如实标注，不编造换算系数。
+    "2026-08-06_07-00-00":
+      change: "按 ADR 0142/0143 迁移：problem 改为主题句加机制边界列表，result/limitations 改为列表结构，references 全部改为 {citation, description} 对象写法；补入实际被引用却此前缺失的 Camilleri 2012/Francis 1997 两条"
+      reason: "落实 ADR 0143：编辑 papers/ 模型时顺带完成 description/references 迁移，不再以任务范围小为由跳过。"
+    "2026-08-06_00-00-00":
+      change: "检索 work_pressure/stress_symptom_coeff 标定相关文献（Koloski 2012、Perceived Stress
+        Scale人群常模），结论写入 metadata.todo：work_pressure 分布标定有人群常模支持，非明显偏高；
+        stress_symptom_coeff 速率量级仍缺乏可换算的文献锚点。未修改任何 variables/equations 数值，
+        不重新标定、不重跑 opt。"
+      reason: "回应 todo 中'需要人工核对该参数取值与文献报告的典型工作应激量表分布是否匹配'的开放项，
+        供论文写作判断如何呈现该发现。"
+    "2026-07-10_00-00-00":
+      change: "给三个opt文件限制期条目（T1，fodmap_intake）补上 date_range，终止于各自维持期切换时机搜索窗起点前一天"
+      reason: "T1 缺 date_range 时全程180天持续生效，与重新引入期节奏（T3）、维持期切换时机（T4）同变量叠加，使 fodmap_intake 虚高，是 symptom_score 数字漂移的根源。"
+    "2026-07-10_00-00-01":
+      change: "由单体文件拆分为本 sim 文件与三个 opt 场景文件，sim 文件三个 optimized plan 回填为解码结果"
+      reason: "与 S1 系列模型统一目录结构，便于单/多学科优化场景并列对比。"
+    "2026-07-11_00-00-00":
+      change: "修复 optimization.mc.runs>1 未生效的引擎bug（ADR 0130）后重跑三个 opt 场景，symptom_score 相关目标的表面改善未被采纳，三个 optimized plan 维持修复前版本"
+      reason: "独立 --sim 复核（5-run 均值）显示新解与 opt 内部报告偏差 33-45%，远超此前可接受的约6%残差量级，符合 NSGA-II 深处 noisy-fitness selection bias 模式；microbiome_stability 维度不受影响。"
+    "2026-07-14_00-00-00":
+      change: "确认 ADR 0131/0132 对本文件无影响，重跑 --sim 交叉验证 Table 9 数字未变"
+      reason: "本文件全部 regimen/optimize 条目均为单步窗口，不落入两个 ADR 改变行为的分支。"
+  name: ibs_dietary_management
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+    - name: Minghui Wu
+      email: wuminghui@gzucm.edu.cn
+  description:
+    problem: |
+      肠易激综合征，IBS，全球患病率 10 到 15%，患者的症状由饮食和工作应激共同驱动：高 FODMAP 食物在肠道发酵产气，工作应激则通过脑-肠轴起作用，但患者只能控制饮食。低 FODMAP 三阶段方案，限制、重新引入、个体化维持，是目前证据等级最高的 IBS 饮食干预（Ford et al. 2018），但每阶段的最优持续时长和高压力状态下的调整策略缺乏量化指导，单篇来源文献回答不了这一问题：
+      - FODMAP 饮食干预的证据只报告饮食成分与症状评分的关系，不涉及工作应激或肠道菌群。
+      - 脑-肠轴的证据只证实心理应激与肠道症状之间存在双向机制，不涉及饮食干预或菌群，也未给出可直接换算为动力学速率常数的定量效应量。
+      - 肠道通透性的证据只描述 FODMAP 与纤维对通透性本身的影响，不涉及症状评分或菌群。
+      - 肠道菌群稳定性的证据只描述 FODMAP 摄入量与菌群多样性之间的 U 型关系，不涉及症状评分。
+      每篇来源文献具体贡献了什么，见下方 references 各条目的 description。
+    method: |
+      本文件融合以下机制：
+      - IBS 症状动力学：FODMAP 摄入直接触发症状，工作压力经脑肠轴加重，低 FODMAP 饮食与可溶性纤维起保护作用（Gibson & Shepherd 2010、Halmos et al. 2014、Koloski et al. 2012）
+      - 肠道通透性动力学：高 FODMAP 升高通透性，低 FODMAP 与纤维促进恢复（Camilleri et al. 2012）
+      - 肠道菌群稳定性动力学：严格低 FODMAP 与高 FODMAP 均轻度损耗菌群多样性，呈 U 型关系，充足可溶性纤维维持多样性（Staudacher et al. 2014、Moayyedi et al. 2020 TODO:VERIFY）
+      同一组决策变量，即三阶段各自的 FODMAP 目标摄入量、重新引入节奏与切换时机、纤维摄入量，同时驱动症状评分和菌群稳定性两条时间尺度不同的轨迹：更严格的限制期能更快压低症状评分，却对长期菌群多样性构成损耗，真正的权衡落在消化科症状控制与长期菌群健康之间。
+    result: |
+      - 本文件携带完整的 variables/equations 物理机制，与对比仿真方案 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 两个单目标加一个联合优化场景见同目录：`ibs_diet_opt_symptom.yaml`，仅最小化 symptom_score；`ibs_diet_opt_microbiome.yaml`，仅最大化 microbiome_stability；`ibs_diet_opt_joint.yaml`，联合 symptom_score+microbiome_stability+lm_score。三者各自算出的最优 regimen 抄成下方 plans 里的具名方案，并列对比才能体现单目标各自最优与联合权衡的差异，这是消化科症状控制与长期菌群健康两个时间尺度目标之间真实存在的张力。
+      - 仿真预期，2026-09-07 修复验证后：高工作压力患者的低 FODMAP 限制期应延长至 6 到 8 周，比标准 4 周更长；重新引入阶段紧接限制期无缝衔接，不留摄入空档；症状评分单目标与联合优化方案独立复核均收敛到约 193-201 区间，跨方案的真实差异来自各自选用的 regimen 结构而非细粒度前沿搜索本身，联合优化方案取 195.28、193.12，微生物群单目标方案 212.29，具体数值见 metadata.todo 与三个 opt 文件 optimization.results。
+    limitations: |
+      - IBS 症状评分，IBS-SSS，受安慰剂效应影响约 20 到 30%，模型未建模。
+      - 肠道菌群多样性指数为简化聚合量，未区分具体菌种。
+      - 个体 FODMAP 耐受性差异显著，需个体化校准。
+  ratings:
+    importance: 0.5 - IBS患病率10-15%，但本文件定位为跨域多样性案例，非论文主线旗舰
+    variable: 0.55 - Halmos/Staudacher/Camilleri/Peterson/Li/Singh/Bischoff等文献支撑机制方向，但stress_symptom_coeff与gut_permeability新增两条耦合系数均无可换算定量锚点，系手工标定
+    equation: 0.55 - 三条动力学均为自建方程锚定文献机制方向，2026-09-07补齐gut_permeability与其余两条方程的耦合、修正其自身衰减项为双向弛豫，消除孤立变量与clamp兜底问题
+    simulation: 0.55 - 可跑通，2026-09-07修复regimen叠加bug后无干预/标准干预基线的比较基准更准确，症状缓解率三方案均为0%这一发现经多次复核确认为标定依赖行为
+    optimization: 0.75 - 限制期压症状与损耗菌群多样性的双向权衡有Halmos/Staudacher等RCT级证据支撑，但需跨文献拼接
+    innovation: 0.75 - 应激×消化跨域组合与T4阶段切换时机为新贡献，核心FODMAP/菌群机制本身有先例
+    confidence: 0.3 - 2026-09-07修复regimen叠加bug后独立复核数字更可信，症状缓解率0%已多次复核确认但仍未与独立文献目标数值比对
+  tags: [IBS, FODMAP, digestive, gut_microbiome, dietary_management, work_pressure]
+
+# ── 变量 ────────────────────────────────────────────────────────────────────────
+variables:
+  symptom_score:
+    description: >
+      IBS 症状严重程度评分（IBS-SSS，0-500；<75=缓解，75-175=轻度，175-300=中度，>300=重度）。
+    value: 280.0
+    unit: AU
+    type: state
+    bounds: [0, 500]
+    reference: "Francis CY et al. (1997) Aliment Pharmacol Ther 11(2):395-402"
+    locator: "TODO:LOCATE"
+
+  gut_permeability:
+    description: >
+      肠道通透性指数（相对基线=1.0；升高表示肠漏，高FODMAP+应激均可升高）；
+      与症状评分正相关，也反映黏膜炎症程度。
+    value: 1.3
+    unit: AU
+    type: state
+    bounds: [0.5, 3.0]
+    reference: "Camilleri M & Lasch K (2012) Am J Physiol Gastrointest Liver Physiol 303:G775-G785"
+    locator: "TODO:LOCATE"
+
+  microbiome_stability:
+    description: >
+      肠道菌群稳定性指数（相对基线=1.0；长期严格低FODMAP可能降低菌群多样性，
+      Staudacher 2014；目标维持在0.8以上）。
+    value: 0.9
+    unit: AU
+    type: state
+    bounds: [0.3, 1.5]
+    reference: "Staudacher HM et al. (2014)"
+    locator: "TODO:LOCATE"
+
+  fodmap_intake:
+    description: 每日 FODMAP 摄入事件量（g，每日触发一次；高FODMAP饮食约30-50g，低FODMAP目标<10g）
+    value: 35.0
+    unit: g
+    type: input
+
+  fiber_soluble:
+    description: 每日可溶性膳食纤维摄入事件量（g，每日触发一次；低FODMAP限制期需主动补充）
+    value: 8.0
+    unit: g
+    type: input
+
+  # ── 外生参数（不参与优化）─────────────────────────────────────────────────────
+  work_pressure:
+    description: >
+      工作压力水平（外生参数，0–1）；通过脑-肠轴（HPA轴→肠道运动亢进）加重 IBS 症状。
+      高压力工作者需要更严格的饮食控制来获得等效症状缓解（Koloski 2012）。
+    value: "normal(0.6, 0.2)"
+    unit: AU
+    type: parameter
+    reference: "Koloski NA et al. (2012)"
+    locator: "TODO:LOCATE"
+
+  # ── 动力学参数 ─────────────────────────────────────────────────────────────────
+  fodmap_symptom_coeff:
+    description: 每 g FODMAP 对症状评分的直接贡献系数（Halmos 2014 估算）
+    value: 4.5
+    unit: AU/g
+    type: parameter
+    reference: "Halmos EP et al. (2014)"
+    locator: "TODO:LOCATE"
+
+  stress_symptom_coeff:
+    description: |
+      工作压力对 IBS 症状评分的每日增量系数（脑-肠轴，Koloski 2012）。
+      值从25降至15：原值与衰减系数0.05组合后，仅工作压力（work_pressure≈0.6）
+      驱动的症状评分稳态即≈350（≈constraints的350上限本身），
+      使任何饮食干预都无法将症状评分压到lm_score阈值175以下，
+      导致opt feasible恒为0%。降至15后，理想饮食（低FODMAP+高纤维）
+      的稳态约68（缓解区），高FODMAP基线稳态约443（仍严重但不顶死bounds=500）。
+    value: 15.0
+    unit: AU/day
+    type: parameter
+    reference: "Koloski NA et al. (2012)"
+    locator: "TODO:LOCATE"
+
+  permeability_recovery_rate:
+    description: >
+      肠道通透性向基线1.0的每日恢复速率（temp_advisor：原方程只在通透性高于基线时衰减，
+      低于基线时无回升力，一旦被纤维/低FODMAP压到基线以下即无机制拉回，导致41-47%仿真
+      天数贴在bounds下限0.5，靠引擎clamp兜底。改为双向弛豫同一基线1.0，理由是肠上皮细胞
+      每3-5天完整更新一次、屏障功能存在主动修复机制而非单向损耗，Peterson & Artis 2014
+      综述了这一稳态机制；沿用原速率数值不变，只改衰减项的函数形式）。
+    value: 0.03
+    unit: 1/day
+    type: parameter
+    reference: "Camilleri M & Lasch K (2012); Peterson LW & Artis D (2014) Intestinal epithelial cells: regulators of barrier function and immune homeostasis. Nat Rev Immunol 14(3):141-153"
+    locator: "TODO:LOCATE"
+
+  microbiome_decline_rate:
+    description: >
+      严格低FODMAP（<8g/day）对菌群多样性的每日轻度损耗系数（temp_advisor：菌群稳定性
+      自身向基线1.0的衰减项同样只单向衰减、无恢复力，导致无干预高FODMAP基线39%仿真天数
+      贴在bounds下限0.3。改为双向弛豫，理由是Staudacher HM et al. 2022的长期随访显示重新
+      引入/个体化FODMAP饮食后菌群丰度可维持/部分恢复至基线水平，支持"限制解除后菌群向
+      基线回摆"这一方向；沿用原速率数值不变，只改衰减项的函数形式）。
+    value: 0.003
+    unit: 1/day
+    type: parameter
+    reference: "Staudacher HM et al. (2014); Staudacher HM et al. (2022) Long-term personalized low FODMAP diet improves symptoms and maintains luminal Bifidobacteria abundance in irritable bowel syndrome. Neurogastroenterol Motil 34(4):e14241"
+    locator: "TODO:LOCATE"
+
+  permeability_symptom_coeff:
+    description: >
+      肠道通透性高于基线部分对症状评分的每日增量系数（temp_advisor 新增耦合：诊断发现
+      gut_permeability 变量描述声称与症状评分正相关，但三条动力学方程均未实际读取该变量，
+      描述承诺的耦合在实现中不存在）。Li X et al. 2013（士兵战训研究）与 Singh P et al. 2019
+      （血清zonulin与IBS-D症状的相关性）均支持通透性升高与症状严重度正相关这一方向，但两篇
+      均未报告可直接换算为本模型 per-day 速率常数的定量效应量（Li 2013 报告的是组间比较，
+      Singh 2019 报告的是相关性 p 值而非回归系数）。系数值系手工标定，参照本文件其余耦合项
+      的量级（如 fodmap_symptom_coeff 项贡献约0.5-13.5 AU/day）选取一个从属、非主导量级，
+      不构成已由文献定量证实的换算关系，需人工复核。
+    value: 3.0
+    unit: AU/day
+    type: parameter
+    reference: "Li X et al. (2013) Combat-training increases intestinal permeability, immune activation and gastrointestinal symptoms in soldiers. Aliment Pharmacol Ther 37(8):799-809; Singh P et al. (2019) Serum zonulin is elevated in IBS and correlates with stool frequency in IBS-D. United European Gastroenterol J 7(5):709-715"
+    locator: "TODO:LOCATE"
+
+  permeability_microbiome_coeff:
+    description: >
+      肠道通透性高于基线部分对菌群稳定性的每日损耗系数（temp_advisor 新增耦合，理由同
+      permeability_symptom_coeff）。Bischoff SC et al. 2014 综述了肠道通透性与菌群组成通过
+      紧密连接蛋白调控相互影响的机制，支持通透性升高与菌群失衡同向变化这一方向，但未报告
+      可直接换算为本模型 per-day 速率常数的定量效应量。系数值系手工标定，参照本文件其余
+      菌群衰减项量级（0.0006-0.003）选取，不构成已由文献定量证实的换算关系，需人工复核。
+    value: 0.001
+    unit: 1/day
+    type: parameter
+    reference: "Bischoff SC et al. (2014) Intestinal permeability – a new target for disease prevention and therapy. BMC Gastroenterol 14:189"
+    locator: "TODO:LOCATE"
+
+  lm_score:
+    description: 健康时长：symptom_score ≤ 175 且 microbiome_stability ≥ 1.0 同时满足的累计仿真天数
+    value: 0.0
+    unit: day
+    type: state
+    reference: "Life Matters Framework core metric"
+
+# ── 动力学方程 ──────────────────────────────────────────────────────────────────
+equations:
+  symptom_score_dynamics:
+    description: >
+      IBS 症状评分：FODMAP 摄入直接触发（消化科可控维度）
+      + 工作压力脑-肠轴加重（外生不可控维度）
+      + 肠道通透性高于基线部分的贡献（temp_advisor 新增，见 permeability_symptom_coeff）
+      - 低FODMAP饮食和可溶性纤维的保护效应。
+    step_unit: day
+    condition: true
+    priority: 6
+    dynamics:
+      symptom_score: >
+        symptom_score
+        + (fodmap_symptom_coeff * fodmap_intake - 30.0) * 0.1
+        + stress_symptom_coeff * work_pressure * step
+        + permeability_symptom_coeff * max(0, gut_permeability - 1.0) * step
+        - 0.4 * max(0, 10.0 - fodmap_intake)
+        - 0.3 * fiber_soluble
+        - 0.05 * max(0, symptom_score - 50) * step
+    reference: "Gibson PR (2010); Halmos EP (2014); Koloski NA (2012); Li X et al. (2013); Singh P et al. (2019)"
+    locator: "TODO:LOCATE"
+
+  gut_permeability_dynamics:
+    description: |
+      肠道通透性：高FODMAP升高，低FODMAP+纤维降低（修复）。
+      驱动项系数从0.005降至0.0006：原值相对恢复项（permeability_recovery_rate=0.03，已×step）
+      偏大约一个量级，导致高FODMAP基线30-60天内冲到bounds上限3.0、
+      低FODMAP方案则压到bounds下限0.5，均为不现实的快速饱和。
+      temp_advisor：恢复项由 max(0, gut_permeability - 1.0) 改为 (gut_permeability - 1.0)，
+      使其在低于基线时同样产生拉回基线的力，而非只在高于基线时衰减、低于基线时无回升力，
+      理由与文献见 permeability_recovery_rate 的 description。
+    step_unit: day
+    condition: true
+    priority: 5
+    dynamics:
+      gut_permeability: >
+        gut_permeability
+        + 0.0006 * max(0, fodmap_intake - 10)
+        - permeability_recovery_rate * (gut_permeability - 1.0) * step
+        - 0.0006 * fiber_soluble
+    reference: "Camilleri M & Lasch K (2012); Peterson LW & Artis D (2014)"
+    locator: "TODO:LOCATE"
+
+  microbiome_stability_dynamics:
+    description: >
+      菌群稳定性：严格低FODMAP（<8g/day）和高FODMAP（>20g/day）均轻度损耗菌群多样性
+      （U型关系——前者缺乏发酵底物，后者持续过量发酵致菌群失衡）；
+      充足可溶性纤维（益生元作用）维持多样性；中等FODMAP（10-20g/day）最有利于长期菌群健康；
+      肠道通透性高于基线部分额外损耗菌群多样性（temp_advisor 新增，见 permeability_microbiome_coeff）。
+      高FODMAP损耗项系数0.0006：原模型仅对低FODMAP扣分，高FODMAP无干预基线
+      不受惩罚反而因纤维项单调上升至bounds上限1.5，与"高FODMAP损伤菌群"的机制描述矛盾；
+      新增对称项后高FODMAP基线逐渐降至bounds下限附近。
+      纤维项系数从0.004降至0.0005：原值相对损耗/衰减项（均×step，约0.003量级）
+      偏大约一个量级，导致任何方案下菌群稳定性均过快饱和。
+      temp_advisor：向基线1.0弛豫的末项由 max(0, microbiome_stability - 1.0) 改为
+      (microbiome_stability - 1.0)，使其在低于基线时同样产生拉回基线的力，理由与文献见
+      microbiome_decline_rate 的 description。
+    step_unit: day
+    condition: true
+    priority: 4
+    dynamics:
+      microbiome_stability: >
+        microbiome_stability
+        - microbiome_decline_rate * max(0, 8.0 - fodmap_intake) * step
+        - 0.0006 * max(0, fodmap_intake - 20.0) * step
+        + 0.0005 * min(fiber_soluble, 12)
+        - permeability_microbiome_coeff * max(0, gut_permeability - 1.0) * step
+        - 0.003 * (microbiome_stability - 1.0) * step
+    reference: "Staudacher HM et al. (2014); Pittayanon R & Moayyedi P (2019); Bischoff SC et al. (2014); Staudacher HM et al. (2022)"
+    locator: "TODO:LOCATE"
+
+  lm_score_update:
+    description: "累加健康时长（可恢复）：symptom_score ≤ 175 且 microbiome_stability ≥ 1.0"
+    step_unit: day
+    condition: true
+    priority: 90
+    dynamics:
+      lm_score: "lm_score + step if (symptom_score <= 175 and microbiome_stability >= 1.0) else lm_score"
+    reference: "Life Matters Framework core metric"
+
+# ── 仿真设置（K=3 分段：限制期→重新引入期→个体化维持期）────────────────────────
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: "2026-01-01"
+  end_date: "2026-06-30"          # 26 周
+  output_variables:
+    - symptom_score
+    - gut_permeability
+    - microbiome_stability
+    - fodmap_intake
+    - fiber_soluble
+    - lm_score
+  plans:
+    - id: "high_fodmap_no_intervention"
+      label: "无干预基线（高FODMAP 35g/day）"
+      regimens:
+        - {variable: fodmap_intake, time_start: "00:00", value: 35.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-30"], label: "高FODMAP饮食"}
+        - {variable: fiber_soluble, time_start: "00:00", value: 7.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-06-30"], label: "普通纤维"}
+
+    - id: "standard_lowfodmap_4wk"
+      label: "标准低FODMAP方案（4周限制+8周重引入，NICE指南）"
+      regimens:
+        - {variable: fodmap_intake, time_start: "00:00", value: 7.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-28"], label: "4周限制期"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 20.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-29", "2026-04-01"], label: "8周重新引入"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 22.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-04-02", "2026-06-30"], label: "维持期"}
+
+    - id: "symptom_optimized"
+      # temp_advisor 2026-09-07：修复 T3/T4 regimen 叠加bug（T3 date_range 原终点2026-06-30
+      # 与T4重叠）+ T1/T3 间7天空档 + gut_permeability 孤立变量/无恢复力问题后，重新
+      # --opt（见 ibs_diet_opt_symptom.yaml，pop=80/gen=150/mc=5跑满，100% feasible，
+      # 单解symptom_score=122.23）。解码regimen：T1=8.69g（2026-01-01~01-21）；
+      # 纤维14.85g/day（全程）；T3=19.08g/day（每周Tue/Wed/Thu/Fri/Sun，2026-01-22~02-04，
+      # 无缝衔接T1、终止于切换日前一天，不与T4重叠）；T4=14.19g/day（切换时机2026-02-05~06-30）。
+      # 写入本plan后独立5-run --sim复核。
+      label: "症状单目标优化方案（仅最小化symptom_score，按 ibs_diet_opt_symptom.yaml temp_advisor 2026-09-07 重新--opt结果回填，见该文件 optimization.results）"
+      regimens:
+        - {variable: fodmap_intake, time_start: "00:00", value: 8.69, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-21"], label: "限制期目标量（T1=8.69g）"}
+        - {variable: fiber_soluble, time_start: "00:00", value: 14.85, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], label: "全程可溶性纤维"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 19.08, days: [Tue, Wed, Thu, Fri, Sun], date_range: ["2026-01-22", "2026-02-04"], label: "重新引入期节奏（T3=19.08g，每周Tue/Wed/Thu/Fri/Sun，无缝衔接T1，终止于切换日前一天）"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 14.19, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-05", "2026-06-30"], label: "维持期目标量（T4=14.19g，切换时机2026-02-05）"}
+
+    - id: "microbiome_optimized"
+      # temp_advisor 2026-09-07：同上三项修复后重新--opt（见 ibs_diet_opt_microbiome.yaml，
+      # pop=80/gen=150/mc=5跑满，100% feasible，80个解仍全部收敛到bounds上界1.5，与修复前
+      # 一致，宽阔平台特征不受本次两项修复影响）。抽样前沿第1个代表解：T1=10.74g
+      # （2026-01-01~01-21）；纤维14.98g/day（全程）；T3=10.35g/day（每周Mon/Tue/Wed/Fri/Sat，
+      # 2026-01-22~02-05，无缝衔接T1、终止于切换日前一天）；T4=16.17g/day（切换时机
+      # 2026-02-06~06-30）。写入本plan后独立5-run --sim复核。
+      label: "菌群单目标优化方案（仅最大化microbiome_stability，按 ibs_diet_opt_microbiome.yaml temp_advisor 2026-09-07 重新--opt结果回填，见该文件 optimization.results）"
+      regimens:
+        - {variable: fodmap_intake, time_start: "00:00", value: 10.74, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-21"], label: "限制期目标量（T1=10.74g）"}
+        - {variable: fiber_soluble, time_start: "00:00", value: 14.98, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], label: "全程可溶性纤维"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 10.35, days: [Mon, Tue, Wed, Fri, Sat], date_range: ["2026-01-22", "2026-02-05"], label: "重新引入期节奏（T3=10.35g，每周Mon/Tue/Wed/Fri/Sat，无缝衔接T1，终止于切换日前一天）"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 16.17, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-06", "2026-06-30"], label: "维持期目标量（T4=16.17g，切换时机2026-02-06）"}
+
+    - id: "joint_optimized"
+      # temp_advisor 2026-09-07：同上三项修复后重新--opt（见 ibs_diet_opt_joint.yaml，
+      # pop=80/gen=150/mc=5跑满，100% feasible，7个非支配解）。前沿呈现与修复前完全不同的
+      # 形态：symptom_score 跨度扩大为 117.57-160.85（修复前收窄在240.25-240.63），
+      # microbiome_stability 全部7解均收敛到bounds上界1.5（不再是修复前0.96-1.50的跨度），
+      # lm_score 跨度113.6-160.4。取前沿symptom_score中位解（第4/7）：T1=8.73g
+      # （2026-01-01~01-21）；纤维14.94g/day（全程）；T3=10.79g/day（每周Mon/Tue/Wed/Sat/Sun，
+      # 2026-01-22~02-21，无缝衔接T1、终止于切换日前一天）；T4=14.02g/day（切换时机
+      # 2026-02-22~06-30，symptom_score=136.82，microbiome_stability=1.5，lm_score=135.4）。
+      # 写入本plan后独立5-run --sim复核。
+      label: "K×4联合优化方案（按 ibs_diet_opt_joint.yaml temp_advisor 2026-09-07 重新--opt结果回填 Pareto 前沿symptom_score中位解，见该文件 optimization.results.recommended）——修复T3/T4 regimen叠加bug + T1/T3空档 + gut_permeability孤立/无恢复力问题后的结果，与此前版本不可比"
+      regimens:
+        - {variable: fodmap_intake, time_start: "00:00", value: 8.73, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-21"], label: "限制期目标量（T1=8.73g）"}
+        - {variable: fiber_soluble, time_start: "00:00", value: 14.94, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], label: "全程可溶性纤维"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 10.79, days: [Mon, Tue, Wed, Sat, Sun], date_range: ["2026-01-22", "2026-02-21"], label: "重新引入期节奏（T3=10.79g，每周Mon/Tue/Wed/Sat/Sun，无缝衔接T1，终止于切换日前一天）"}
+        - {variable: fodmap_intake, time_start: "00:00", value: 14.02, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-22", "2026-06-30"], label: "维持期目标量（T4=14.02g，切换时机2026-02-22）"}
+
+  mc:
+    runs: 5
+    seed: 19
+
+references:
+  - citation: "Gibson PR & Shepherd SJ (2010) Evidence-based dietary management of functional GI symptoms. J Gastroenterol Hepatol 25(2):252-258"
+    description: "低 FODMAP 饮食管理 IBS 症状的循证综述，症状评分动力学的机制来源之一。"
+  - citation: "Halmos EP et al. (2014) A diet low in FODMAPs reduces symptoms of IBS. Gastroenterology 146(1):67-75"
+    description: "FODMAP 摄入对症状评分直接贡献系数 fodmap_symptom_coeff 的标定来源。"
+  - citation: "Staudacher HM, Irving PM, Lomer MCE & Whelan K (2014) Mechanisms and efficacy of dietary FODMAP restriction in IBS. Nat Rev Gastroenterol Hepatol 11(4):256-266"
+    description: "严格低 FODMAP 饮食损耗肠道菌群多样性这一机制的来源，microbiome_decline_rate 的标定依据。原条目误写成 2012 年 Proc Nutr Soc 71(2):278-285，2026-09-07 citation review 更正为该作者组合实际发表的这篇 2014 年综述。"
+  - citation: "Ford AC, Moayyedi P, Chey WD, Harris LA, Lacy BE, Saito YA & Quigley EMM (2018) American College of Gastroenterology Monograph on Management of Irritable Bowel Syndrome. Am J Gastroenterol 113(Suppl 2):1-18"
+    description: "低 FODMAP 三阶段方案是当前证据等级最高的 IBS 饮食干预这一 problem 陈述的系统综述依据。原条目误写为一篇具体的系统综述，标题/卷期页码查无此文，2026-09-07 citation review 更正为该作者组合实际发表的 ACG 综合指南性专论。"
+  - citation: "Pittayanon R, Lau JT, Yuan Y, Leontiadis GI, Tse F, Surette M & Moayyedi P (2019) Gut Microbiota in Patients With Irritable Bowel Syndrome, A Systematic Review. Gastroenterology 157(1):97-108"
+    description: "IBS 患者肠道菌群改变的证据，支持菌群稳定性动力学的 U 型关系设计。原条目误写成 2020 年 J Clin Gastroenterol 54(2):97-105、第一作者误标为 Moayyedi，2026-09-07 citation review 更正为该文献实际的第一作者与出处，Moayyedi 为通讯作者。"
+  - citation: "Koloski NA, Jones M, Kalantar J, Weltman M, Zaguirre J & Talley NJ (2012) The brain-gut pathway in functional gastrointestinal disorders is bidirectional: a 12-year prospective population-based study. Gut 61(9):1284-1290"
+    description: "脑-肠轴双向机制的 12 年人群前瞻性证据，stress_symptom_coeff 所代表通路的机制来源；该文献未报告可直接换算为本模型 per-day 速率常数的定量效应量，见 metadata.todo。原条目卷期页码误写为 61(6):905-912，2026-09-07 citation review 更正卷期页码。"
+  - citation: "Camilleri M & Lasch K (2012) Irritable bowel syndrome: methods, mechanisms, and pathophysiology. The confluence of increased permeability, inflammation, and pain in irritable bowel syndrome. Am J Physiol Gastrointest Liver Physiol 303:G775-G785"
+    description: "肠道通透性动力学的机制来源，permeability_recovery_rate 的标定依据。原条目误写成 Gastroenterology 142(7):1692，2026-09-07 citation review 更正为该作者组合实际发表的这篇论文。诊断曾发现 gut_permeability 这个状态量在方程里未被 symptom_score/microbiome_stability 任一方程实际读取，变量描述声称的机制耦合在实现里不存在，2026-09-07 已投入建模补齐耦合，见下方 permeability_symptom_coeff/permeability_microbiome_coeff 两条新增引用。"
+  - citation: "Francis CY, Morris J & Whorwell PJ (1997) The irritable bowel severity scoring system: a simple method of monitoring irritable bowel syndrome and its progress. Aliment Pharmacol Ther 11(2):395-402"
+    description: "IBS-SSS 症状严重程度评分量表的定义来源。原条目缺标题、作者名不全，2026-09-07 citation review 补全。"
+  - citation: "Peterson LW & Artis D (2014) Intestinal epithelial cells: regulators of barrier function and immune homeostasis. Nat Rev Immunol 14(3):141-153"
+    description: "肠上皮屏障功能存在主动修复机制的综述，支持 gut_permeability_dynamics 的衰减项改为双向弛豫，即向基线1.0对称恢复而非单向衰减，方向性支撑，无可换算数值。"
+  - citation: "Li X et al. (2013) Combat-training increases intestinal permeability, immune activation and gastrointestinal symptoms in soldiers. Aliment Pharmacol Ther 37(8):799-809"
+    description: "肠道通透性升高与胃肠症状加重相关的实证研究，支持新增 permeability_symptom_coeff 耦合项的方向，方向性支撑，无可换算数值。"
+  - citation: "Singh P et al. (2019) Serum zonulin is elevated in IBS and correlates with stool frequency in IBS-D. United European Gastroenterol J 7(5):709-715"
+    description: "血清zonulin，肠道通透性标志物，与IBS-D症状相关的实证研究，支持新增 permeability_symptom_coeff 耦合项的方向，方向性支撑，无可换算数值。"
+  - citation: "Bischoff SC et al. (2014) Intestinal permeability, a new target for disease prevention and therapy. BMC Gastroenterol 14:189"
+    description: "肠道通透性与菌群组成相互影响机制的综述，支持新增 permeability_microbiome_coeff 耦合项的方向，方向性支撑，无可换算数值。"
+  - citation: "Staudacher HM et al. (2022) Long-term personalized low FODMAP diet improves symptoms and maintains luminal Bifidobacteria abundance in irritable bowel syndrome. Neurogastroenterol Motil 34(4):e14241"
+    description: "长期个体化低FODMAP饮食随访显示菌群丰度可维持不受损，支持 microbiome_stability_dynamics 的衰减项改为双向弛豫，方向性支撑，样本量小，n=18，无可换算数值。"

@@ -1,0 +1,77 @@
+metadata:
+  name: sodium_lifestyle_bp_opt_exercise
+  lm_format_version: "1.0"
+  description:
+    problem: "单目标视角优化：仅最小化累计运动负担，不权衡SBP，在满足SBP≤120硬约束的前提下，找最省运动量的方案，代表如果只看运动时间成本这一项指标，单目标最优会推到什么程度。与仅最小化SBP的 sodium_lifestyle_bp_opt_sbp.yaml、联合优化的 sodium_lifestyle_bp_opt_joint.yaml 并列对比，才能体现联合优化揭示的权衡区间。完整物理机制与对比仿真见 imports 的 sodium_lifestyle_bp_sim。"
+    method: "机制与 sodium_lifestyle_bp_sim.yaml 相同，完整机制列表见该文件 description.method；本文件只将优化目标收窄为累计运动负担单目标，不权衡SBP。"
+  log:
+    "2026-08-05_00-00-00":
+      change: "description 补充 method 字段"
+      reason: "落实 ADR 0141，与 sodium_lifestyle_bp_sim.yaml 的机制列表保持互指一致。"
+
+imports:
+  - ./sodium_lifestyle_bp_sim
+
+references:
+  - "见 ./sodium_lifestyle_bp_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2028-12-31"
+  step_size:
+    value: 1
+    unit: hour
+    # 必须保持hour级分辨率——net_sodium_balance衰减半衰期≈16.6h，与day步长（24h）同尺度，
+    # day步长下Euler离散会严重失真（k*step≈1时单步几乎清零状态）。
+
+  objectives:
+    - variable: exercise_burden
+      metric: final
+      direction: minimize
+      description: "单目标：仅最小化累计运动负担（MET-hour，运动时间成本代理），不权衡SBP"
+
+  constraints:
+    - variable: sbp
+      condition: "<= 120"
+      description: "SBP 不超过 AHA 正常值上限（Whelton 2018）"
+
+  mc:
+    runs: 1
+    seed: 19
+
+  algorithm:
+    population_size: 20
+    n_generations: 20
+    seed: 19
+
+  startpoint:
+    regimens:
+      # 与 sodium_lifestyle_bp_opt_sbp.yaml / sodium_lifestyle_bp_opt_joint.yaml 完全相同的
+      # 决策变量结构，只换目标函数，这样三个场景的搜索空间一致，结果才可比。
+      - variable: sodium_intake
+        time_start: "12:00"
+        time_end: "12:00"
+        value: 4000
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "现代饮食背景（4000 mg/天，固定不优化）"
+
+      - variable: active_met_hours
+        time_start: "08:00"
+        time_end: "08:00"
+        label: "运动方案：每次运动量 × 每周频率"
+        optimize:
+          value: [1.0, 30.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [3, 7]
+
+  results:
+    status: "2026-07-10 补跑完成（单目标：仅最小化累计运动负担，硬约束SBP<=120）。20代内best_f持续下降未完全平台化（第20代仍在改善，3908→见下方数值），population_size=20/n_generations=20为验证性预算，如需更精确端点建议加大代数。与 sodium_lifestyle_bp_opt_sbp.yaml（仅最小化SBP）、sodium_lifestyle_bp_opt_joint.yaml（联合）对比见 sodium_lifestyle_bp_sim.yaml 及论文 §3.3。"
+    generated_at: "2026-07-10"
+    method: nsga2
+    n_solutions: 1
+    pareto_front:
+    - {x: [4.9975662081752725, 77.35535280567846], f: [3908.0967747930436]}
+    recommended:
+      x: [4.9975662081752725, 77.35535280567846]
+      f: [3908.0967747930436]

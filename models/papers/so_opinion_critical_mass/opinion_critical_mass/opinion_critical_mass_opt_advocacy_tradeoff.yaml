@@ -1,0 +1,64 @@
+metadata:
+  name: opinion_critical_mass_so_opt_advocacy_tradeoff
+  lm_format_version: "1.0"
+  version: "1.0.0"
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  description:
+    problem: >
+      opinion_critical_mass机制内生了一个真实的权衡：推动力度越大，越快越可能越过临界质量
+      阈值触发自我维持的级联，但同一份推动力也按Klarman (2013)记录的历史模式诱发政治性
+      反弹，反弹本身拖累支持比例的增长。本文件搜索前90天推动强度这一决策变量的帕累托前沿，
+      检验"越猛推越好"这一直觉是否成立，还是存在推动过猛导致反弹压过收益的转折区间。
+    method: >
+      导入opinion_critical_mass_lab_validation.yaml的初始状态设定，决策变量为前90天
+      advocacy_push的推动强度，搜索范围0到1，此后90天不再施加任何推动，让系统自由演化满
+      一年，目标是同时最大化年末支持比例opinion_support_share、最小化全程反弹强度峰值
+      polarization_backlash。
+    result: >
+      使用NSGA-II算法，种群规模40，迭代40代，收敛得到的帕累托前沿并非平滑曲线，而是
+      集中在两端、中段陡峭跳变的形状：推动强度0到0.35区间，年末支持比例仅从0.1分缓慢升至
+      2.3分，反弹峰值随之从0.09分升至0.70分；推动强度0.48附近，年末支持比例在很窄的强度
+      区间内从25.7分跳升到88.3分，对应的反弹峰值只从0.96分升至1.06分；推动强度超过0.58后，
+      年末支持比例已接近饱和的99分以上，反弹峰值缓慢升至上限约1.98分。这说明"部分成功"，
+      即年末支持比例落在30到70分区间，只对应一段极窄的推动强度取值，多数可达结果集中在
+      "几乎不变"和"接近全面转向"两端，这一现象本身是双稳态机制的直接推论：决策者难以通过
+      微调推动力度换取中等程度的、可控的部分转变，多数可行选择要么力度不够、代价很低但
+      收效甚微，要么一旦越过阈值附近的窄区间就几乎必然导致收效与反弹同时接近各自的上限。
+    limitations: >
+      决策变量只搜索单一推动强度常数，不搜索推动力随时间变化的形状；90天窗口和评估时长
+      均为说明性设计，非对应任何真实历史推动活动的时长。
+
+imports:
+  - ./opinion_critical_mass_lab_validation
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-12-31"
+  step_size:
+    value: 1
+    unit: day
+  objectives:
+    - variable: opinion_support_share
+      metric: final
+      direction: maximize
+      description: "最大化年末支持比例"
+    - variable: polarization_backlash
+      metric: max
+      direction: minimize
+      description: "最小化全程反弹强度峰值"
+  constraints: []
+  algorithm:
+    population_size: 40
+    n_generations: 40
+    seed: 19
+  startpoint:
+    regimens:
+      - variable: advocacy_push
+        delivery: level
+        date_range: ["2026-01-01", "2026-04-01"]
+        label: "前90天推动强度（决策变量）"
+        optimize:
+          value: [0, 1]

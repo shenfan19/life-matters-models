@@ -1,0 +1,36 @@
+metadata:
+  name: paternal_grandpa_nocturia_sim
+  version: '1'
+  lm_format_version: '1.1'
+  description: A seven-day combined run of the grandfather profile and nocturia, with assisted night visits and the model's daily diabetes-care inputs.
+imports:
+  - games/care/people/paternal_grandpa
+variables:
+  has_nocturia: {type: parameter, value: 1, unit: dimensionless}
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [dm_glucose, dm_avg, toilet_level, urine_pressure, rest_level, sleep_debt]
+  plans:
+    - id: supported_nights
+      regimens:
+        - {variable: asleep, time_start: '21:30', time_end: '06:00', value: 1, delivery: level, label: Elder night schedule}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:00', time_end: '07:30', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '17:30', time_end: '18:00', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '08:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '11:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '14:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '20:30', value: 0.3, label: A drink before bed}
+        - {variable: medication_dose, time_start: '07:30', value: 1, label: Daily modeled medicine input}
+        - {variable: relief_sugar, time_start: '10:00', value: 1, label: Daily modeled glucose check}
+        - {variable: relief_toilet, time_start: '08:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '12:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '16:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '19:30', value: 0.8, label: Daytime bathroom visit}
+        - {variable: relief_toilet, time_start: '01:30', value: 0.8, label: Assisted night visit}
+        - {variable: relief_toilet, time_start: '04:30', value: 0.8, label: Assisted night visit}

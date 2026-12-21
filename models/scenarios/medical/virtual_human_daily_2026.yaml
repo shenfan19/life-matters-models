@@ -1,0 +1,617 @@
+metadata:
+  name: virtual_human_daily
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-09-18
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      - 肥胖、饥饿、糖代谢恶化、高血压、脂肪肝、贫血、甲状腺功能低下和感染各有独立的单病种模型，但同一个人的这些状态彼此牵连。内脏脂肪抬高炎症并降低胰岛素敏感性，睡眠不足抬高皮质醇和血压，能量不足压低三碘甲状腺原氨酸、瘦素和瘦体重。单病种模型回答不了同一组饮食、运动和睡眠输入之下，全身各系统一天一天如何同时演变。
+      - 各系统的文献多给出稳态关联或单一通路，缺少把消化、内分泌、肝脏、血脂、心血管、呼吸、肾脏、肌肉骨骼、免疫、神经、血液和衰老汇总放进同一个个体的时间轨迹。
+    method: |
+      - 本文件导入一个输入层文件和十四个人体系统文件，十四个系统为消化与肠道、体成分与能量、神经内分泌、糖与胰岛素、肝脏、血脂、心血管、呼吸、肾脏与体液、肌肉骨骼、免疫与炎症、神经睡眠与压力、血液与铁、衰老与健康汇总。所有系统共用同一变量命名空间，直接读取彼此状态，没有额外的耦合脚本。
+      - 全部方程按天标定，以一天为步长推进，改用三天或七天步长运行，各方案终值相对差异小于百分之一，因此周步长可用于快速迭代。
+      - 各系统状态以偏离参考值的线性或指数项向目标松弛，参考输入下所有状态等于参考值，基线方案是不动点，两年内体重变化小于 0.2 kg。
+      - 体成分系统保持能量守恒，扣除糖原储能后的组织能量按 Forbes 分配比拆给脂肪和瘦体重，分配比由肌肉骨骼系统的合成代谢评分修正。
+      - 十九个方案通过同一组输入变量的时间分段写入，覆盖饮食能量与成分、有氧与抗阻运动、睡眠、压力、吸烟饮酒、钠摄入、感染暴露、甲状腺功能低下、吸收不良和额外铁损失。
+    result: |
+      - 基线方案两年内体重从 76.5 kg 变为 76.4 kg，空腹血糖约 88 mg/dL，收缩压从 120 升到 121 mmHg，漂移只来自年龄项。
+      - 过量进食加久坐使体重两年内升至 107.1 kg，体脂率 45 percent，空腹血糖 132 mg/dL，糖化血红蛋白 6.6 percent，肝脂肪 25.1 percent，收缩压 158 mmHg，胰岛素敏感性降至参考值的 17 percent，空腹血糖在第 683 天越过 126 mg/dL，糖化血红蛋白在第 703 天越过 6.5 percent。
+      - 24 周半饥饿使体重从 76.2 降到 55.5 kg，瘦体重下降 20 percent，脂肪量从 16.9 降到 8.0 kg，静息心率降到 58 次每分，收缩压降到 111 mmHg，再喂养 12 周后体重回升，两年末为 74.5 kg。
+      - 21 天完全断食使体重下降 6.7 kg，血酮体升至 6.5 mmol/L，三碘甲状腺原氨酸下降 25 percent，尿酸升到 8.0 mg/dL，恢复进食后血酮体和三碘甲状腺原氨酸约两个月内回到基线，体重在两年内缓慢回到起点。
+      - 12 周极低热量节食使体重从 76.1 降到 63.7 kg，随后回到 2650 kcal 的饮食，两年末体重 81.6 kg，体脂率 26.6 percent，高于起点的 22.2 percent。
+      - 极低碳水生酮饮食使血酮体稳定在约 2.9 mmol/L，空腹血糖降到 78.8 mg/dL，低密度胆固醇升到 138 mg/dL，三酰甘油降到 86 mg/dL。
+      - 抗阻训练加高蛋白使肌肉量从 28.8 增加到 34.8 kg，肌力升到参考值的 1.51 倍，骨密度升到 1.25 g/cm2。每日 60 分钟有氧使最大摄氧量从 39.5 升到 49.7 mL/kg/min，静息心率下降约 7 次每分，收缩压下降约 7 mmHg。
+      - 久坐、高压力和睡眠 5.5 小时使收缩压升到 149 mmHg，抑郁症状评分升到 13.5，C 反应蛋白升到 5.2 mg/L，肝脂肪升到 15.7 percent。仅把睡眠限制到 5 小时，胰岛素敏感性降到参考值的 69 percent，收缩压升到 129 mmHg，免疫能力降到 0.75。
+      - 高钠加重度饮酒使收缩压升到 139 mmHg，肝脂肪升到 12 percent，转氨酶升到 65 U/L，尿酸升到 8.2 mg/dL。每日吸烟 20 支使两年内一秒用力呼气量降到 95.0 percent，高密度胆固醇降到 44 mg/dL。
+      - 肥胖一年后开始生活方式干预，第二年体重从 94 kg 降到 84 kg，肝脂肪降到 1.7 percent，糖化血红蛋白回到 5.1 percent，收缩压回到 118 mmHg。
+      - 两次急性感染使体温最高升高 1.6 摄氏度，C 反应蛋白峰值 20.9 mg/L，静息心率上升约 5 次每分，C 反应蛋白在峰值后约 16 天回到 1.5 mg/L 以下，感染负荷约两周多清零。半饥饿期间发生感染时体温峰值相近，体重最低降到 54.0 kg。
+      - 甲状腺功能低下一年使体重最多升高 5.7 kg，静息心率下降，低密度胆固醇升高 19 mg/dL，治疗后回落。吸收不良使体重最多降低 8.0 kg，改善后部分回升。慢性失血加低铁饮食使铁蛋白约 280 天降到 5 ug/L 以下，血红蛋白降到 10.7 g/dL，疲劳指数和静息心率上升。
+    limitations: |
+      - 摄入量是外部输入，本文件不含食欲反馈，因此长期过量或不足方案的体重偏离可能比自由生活人群更大。带食欲反馈的对照见 virtual_human_appetite_daily_2026.yaml。
+      - 各系统系数为经验取值，方向依据文献，幅度未与独立纵向数据校准，绝对数值只用于方案间相对比较。
+      - 只有一名参考成年男性，性别差异、月经周期、妊娠和儿童青少年阶段未纳入。
+      - 疾病用连续强度输入近似，未含药物治疗、手术、遗传病和肿瘤。
+  ratings:
+    importance: 1.0 - 把多系统联合推进的虚拟人体作为多种慢性病和急性病场景的共同底座，是 LM 框架的一个基础参照
+    variable: 0.25 - 大量系数为方向依据文献的经验取值，缺少逐项数值来源
+    equation: 0.25 - 各系统为自建的偏离形式松弛方程，能量守恒与糖胰岛素结构借鉴公开模型
+    simulation: 0.5 - 十九个方案跑通且基线为不动点，步长稳健，方向与量级合理，未与独立纵向数据比对
+    optimization: 0.0 - 本文件不含优化块，权衡结构由各方案的输入分段体现
+    innovation: 0.75 - 十四个系统组件在同一变量空间联合推进，同类开放格式中少见
+    confidence: 0.25 - 定性方向合理，定量幅度未校准
+  tags: [medical, human_body, virtual_human, obesity, starvation, diabetes, hypertension, nafld, anemia, infection, multi_system, scenario]
+  todo:
+    - type: quality
+      issue: "各系统系数为经验取值，联合轨迹幅度未与独立数据校准"
+      evidence: "饥饿方案体重与瘦体重损失与 Minnesota 实验量级相符，其余方案只做方向与量级的合理性检查"
+      next: "选取限食、过量进食、睡眠限制和抗阻训练的公开干预研究，逐系统比对轨迹并回填系数"
+
+imports:
+  - references/medical/physiology/human_body/lifestyle_inputs_2026
+  - references/medical/physiology/human_body/digestive_gut_2026
+  - references/medical/physiology/human_body/body_composition_energy_2026
+  - references/medical/physiology/human_body/neuroendocrine_axes_2026
+  - references/medical/physiology/human_body/glucose_insulin_2026
+  - references/medical/physiology/human_body/hepatic_metabolism_2026
+  - references/medical/physiology/human_body/lipid_profile_2026
+  - references/medical/physiology/human_body/cardiovascular_2026
+  - references/medical/physiology/human_body/respiratory_2026
+  - references/medical/physiology/human_body/renal_fluid_2026
+  - references/medical/physiology/human_body/musculoskeletal_2026
+  - references/medical/physiology/human_body/immune_inflammation_2026
+  - references/medical/physiology/human_body/nervous_sleep_stress_2026
+  - references/medical/physiology/human_body/hematology_iron_2026
+  - references/medical/physiology/human_body/aging_health_summary_2026
+
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: "2026-01-01"
+  end_date: "2027-12-31"
+  output_variables:
+    - body_weight
+    - fat_mass
+    - lean_mass
+    - body_fat_pct
+    - bmi
+    - waist_cm
+    - visceral_fat_kg
+    - glycogen_kg
+    - energy_balance
+    - energy_expenditure
+    - resting_metabolic_rate
+    - gut_absorption_efficiency
+    - gut_microbiome_diversity
+    - gut_barrier_integrity
+    - t3_level
+    - cortisol
+    - leptin
+    - ghrelin
+    - appetite_drive
+    - testosterone
+    - insulin_sensitivity
+    - beta_cell_function
+    - fasting_glucose
+    - fasting_insulin
+    - hba1c
+    - homa_ir
+    - liver_fat
+    - alt
+    - ketone_bodies
+    - liver_fibrosis
+    - triglycerides
+    - ldl_c
+    - hdl_c
+    - systolic_bp
+    - resting_hr
+    - vo2max_rel
+    - plaque_burden
+    - cvd_risk_10y_pct
+    - fev1_pct
+    - spo2
+    - gfr_effective
+    - serum_creatinine
+    - uric_acid
+    - ecf_excess_l
+    - hydration_index
+    - muscle_mass
+    - muscle_strength
+    - bone_density
+    - protein_g_per_kg
+    - infection_load
+    - immune_competence
+    - fever_c
+    - crp
+    - sleep_debt
+    - allostatic_load
+    - depressive_symptoms
+    - fatigue_index
+    - sympathetic_tone
+    - cognitive_performance
+    - ferritin
+    - hemoglobin
+    - age_years
+    - biological_age_delta
+    - health_score
+  plans:
+    - id: baseline_maintenance
+      label: "基线维持：参考成年男性，能量平衡，中等活动"
+      regimens: []
+    - id: overeating_sedentary
+      label: "肥胖：过量进食、久坐、睡眠短、饮酒"
+      regimens:
+        - variable: aerobic_min
+          value: 0.0
+          delivery: level
+        - variable: alcohol_g
+          value: 20.0
+          delivery: level
+        - variable: carb_pct
+          value: 0.52
+          delivery: level
+        - variable: diet_quality
+          value: 0.25
+          delivery: level
+        - variable: energy_intake
+          value: 2900.0
+          delivery: level
+        - variable: fiber_g
+          value: 12.0
+          delivery: level
+        - variable: protein_pct
+          value: 0.13
+          delivery: level
+        - variable: resistance_min
+          value: 0.0
+          delivery: level
+        - variable: sleep_hours
+          value: 6.5
+          delivery: level
+        - variable: sodium_g
+          value: 4.8
+          delivery: level
+        - variable: stress_load
+          value: 0.5
+          delivery: level
+    - id: severe_starvation_refeeding
+      label: "饥饿：24 周半饥饿后再喂养"
+      regimens:
+        - variable: energy_intake
+          value: 1300.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-06-18"]
+        - variable: energy_intake
+          value: 3200.0
+          delivery: level
+          date_range: ["2026-06-19", "2026-09-10"]
+        - variable: energy_intake
+          value: 2545.0
+          delivery: level
+          date_range: ["2026-09-11", "2027-12-31"]
+    - id: crash_diet_rebound
+      label: "溜溜球：12 周极低热量节食后反弹"
+      regimens:
+        - variable: aerobic_min
+          value: 20.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-03-25"]
+        - variable: aerobic_min
+          value: 10.0
+          delivery: level
+          date_range: ["2026-03-26", "2027-12-31"]
+        - variable: diet_quality
+          value: 0.6
+          delivery: level
+          date_range: ["2026-01-01", "2026-03-25"]
+        - variable: diet_quality
+          value: 0.45
+          delivery: level
+          date_range: ["2026-03-26", "2027-12-31"]
+        - variable: energy_intake
+          value: 1200.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-03-25"]
+        - variable: energy_intake
+          value: 2650.0
+          delivery: level
+          date_range: ["2026-03-26", "2027-12-31"]
+    - id: ketogenic_low_carb
+      label: "生酮：极低碳水高脂饮食"
+      regimens:
+        - variable: carb_pct
+          value: 0.05
+          delivery: level
+        - variable: energy_intake
+          value: 2450.0
+          delivery: level
+        - variable: fiber_g
+          value: 15.0
+          delivery: level
+        - variable: protein_pct
+          value: 0.25
+          delivery: level
+    - id: resistance_high_protein
+      label: "增肌：抗阻训练、高蛋白、能量盈余"
+      regimens:
+        - variable: aerobic_min
+          value: 20.0
+          delivery: level
+        - variable: carb_pct
+          value: 0.45
+          delivery: level
+        - variable: diet_quality
+          value: 0.8
+          delivery: level
+        - variable: energy_intake
+          value: 2900.0
+          delivery: level
+        - variable: protein_pct
+          value: 0.3
+          delivery: level
+        - variable: resistance_min
+          value: 45.0
+          delivery: level
+        - variable: sleep_hours
+          value: 8.0
+          delivery: level
+    - id: endurance_training
+      label: "耐力训练：每日 60 分钟有氧"
+      regimens:
+        - variable: aerobic_min
+          value: 60.0
+          delivery: level
+        - variable: diet_quality
+          value: 0.7
+          delivery: level
+        - variable: energy_intake
+          value: 2850.0
+          delivery: level
+        - variable: resistance_min
+          value: 5.0
+          delivery: level
+        - variable: sleep_hours
+          value: 7.8
+          delivery: level
+    - id: sedentary_stress_poor_sleep
+      label: "久坐、高压力、睡眠 5.5 小时"
+      regimens:
+        - variable: aerobic_min
+          value: 0.0
+          delivery: level
+        - variable: alcohol_g
+          value: 15.0
+          delivery: level
+        - variable: diet_quality
+          value: 0.3
+          delivery: level
+        - variable: energy_intake
+          value: 2500.0
+          delivery: level
+        - variable: resistance_min
+          value: 0.0
+          delivery: level
+        - variable: sleep_hours
+          value: 5.5
+          delivery: level
+        - variable: stress_load
+          value: 0.8
+          delivery: level
+    - id: sleep_deprivation
+      label: "慢性睡眠限制到 5 小时"
+      regimens:
+        - variable: sleep_hours
+          value: 5.0
+          delivery: level
+    - id: high_salt_high_alcohol
+      label: "高钠加重度饮酒"
+      regimens:
+        - variable: alcohol_g
+          value: 60.0
+          delivery: level
+        - variable: diet_quality
+          value: 0.4
+          delivery: level
+        - variable: energy_intake
+          value: 2300.0
+          delivery: level
+        - variable: sodium_g
+          value: 7.0
+          delivery: level
+    - id: smoker_20_per_day
+      label: "每日吸烟 20 支"
+      regimens:
+        - variable: smoking_cigs
+          value: 20.0
+          delivery: level
+    - id: high_sugar_processed_diet
+      label: "高糖加工饮食"
+      regimens:
+        - variable: aerobic_min
+          value: 10.0
+          delivery: level
+        - variable: carb_pct
+          value: 0.6
+          delivery: level
+        - variable: diet_quality
+          value: 0.1
+          delivery: level
+        - variable: energy_intake
+          value: 2750.0
+          delivery: level
+        - variable: fiber_g
+          value: 8.0
+          delivery: level
+        - variable: protein_pct
+          value: 0.12
+          delivery: level
+    - id: obesity_then_lifestyle_reversal
+      label: "肥胖一年后生活方式干预"
+      regimens:
+        - variable: aerobic_min
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: aerobic_min
+          value: 45.0
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: alcohol_g
+          value: 20.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: alcohol_g
+          value: 0.0
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: carb_pct
+          value: 0.52
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: carb_pct
+          value: 0.4
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: diet_quality
+          value: 0.25
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: diet_quality
+          value: 0.85
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: energy_intake
+          value: 2900.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: energy_intake
+          value: 2700.0
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: fiber_g
+          value: 12.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: fiber_g
+          value: 35.0
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: protein_pct
+          value: 0.13
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: protein_pct
+          value: 0.25
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: resistance_min
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: resistance_min
+          value: 20.0
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: sleep_hours
+          value: 6.5
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: sleep_hours
+          value: 7.5
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: sodium_g
+          value: 4.8
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: sodium_g
+          value: 2.3
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+        - variable: stress_load
+          value: 0.5
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: stress_load
+          value: 0.3
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+    - id: infection_episodes_healthy
+      label: "健康人两次急性感染"
+      regimens:
+        - variable: pathogen_challenge
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-02-28"]
+        - variable: pathogen_challenge
+          value: 0.5
+          delivery: level
+          date_range: ["2026-03-01", "2026-03-03"]
+        - variable: pathogen_challenge
+          value: 0.0
+          delivery: level
+          date_range: ["2026-03-04", "2026-08-31"]
+        - variable: pathogen_challenge
+          value: 0.5
+          delivery: level
+          date_range: ["2026-09-01", "2026-09-03"]
+        - variable: pathogen_challenge
+          value: 0.0
+          delivery: level
+          date_range: ["2026-09-04", "2027-12-31"]
+    - id: infection_in_malnutrition
+      label: "半饥饿期间发生感染"
+      regimens:
+        - variable: energy_intake
+          value: 1300.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-06-30"]
+        - variable: energy_intake
+          value: 2545.0
+          delivery: level
+          date_range: ["2026-07-01", "2027-12-31"]
+        - variable: pathogen_challenge
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-04-30"]
+        - variable: pathogen_challenge
+          value: 0.5
+          delivery: level
+          date_range: ["2026-05-01", "2026-05-03"]
+        - variable: pathogen_challenge
+          value: 0.0
+          delivery: level
+          date_range: ["2026-05-04", "2027-12-31"]
+    - id: hypothyroidism_then_treatment
+      label: "甲状腺功能低下一年后治疗恢复"
+      regimens:
+        - variable: hypothyroid_severity
+          value: 0.35
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: hypothyroid_severity
+          value: 0.0
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+    - id: malabsorption_then_gluten_free
+      label: "吸收不良一年后改善"
+      regimens:
+        - variable: malabsorption_severity
+          value: 0.4
+          delivery: level
+          date_range: ["2026-01-01", "2026-12-31"]
+        - variable: malabsorption_severity
+          value: 0.1
+          delivery: level
+          date_range: ["2027-01-01", "2027-12-31"]
+    - id: total_fasting_21d
+      label: "21 天完全断食后再喂养"
+      regimens:
+        - variable: aerobic_min
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-01-21"]
+        - variable: aerobic_min
+          value: 20.0
+          delivery: level
+          date_range: ["2026-01-22", "2027-12-31"]
+        - variable: alcohol_g
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-01-21"]
+        - variable: alcohol_g
+          value: 5.0
+          delivery: level
+          date_range: ["2026-01-22", "2027-12-31"]
+        - variable: energy_intake
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-01-21"]
+        - variable: energy_intake
+          value: 2545.0
+          delivery: level
+          date_range: ["2026-01-22", "2027-12-31"]
+        - variable: fiber_g
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-01-21"]
+        - variable: fiber_g
+          value: 25.0
+          delivery: level
+          date_range: ["2026-01-22", "2027-12-31"]
+        - variable: resistance_min
+          value: 0.0
+          delivery: level
+          date_range: ["2026-01-01", "2026-01-21"]
+        - variable: resistance_min
+          value: 5.0
+          delivery: level
+          date_range: ["2026-01-22", "2027-12-31"]
+        - variable: sodium_g
+          value: 0.5
+          delivery: level
+          date_range: ["2026-01-01", "2026-01-21"]
+        - variable: sodium_g
+          value: 3.4
+          delivery: level
+          date_range: ["2026-01-22", "2027-12-31"]
+    - id: iron_deficiency_blood_loss
+      label: "慢性失血加低铁饮食"
+      regimens:
+        - variable: diet_quality
+          value: 0.2
+          delivery: level
+        - variable: energy_intake
+          value: 2450.0
+          delivery: level
+        - variable: iron_loss_extra_mg
+          value: 3.0
+          delivery: level
+
+references:
+  - citation: "Hall KD et al. (2011) Quantification of the effect of energy imbalance on bodyweight. Lancet 378:826-837."
+    description: "能量守恒下脂肪与瘦体重的分配结构，以及能量消耗随体重变化的动态能量平衡框架。"
+  - citation: "Hall KD (2010) Predicting metabolic adaptation, body weight change, and energy intake in humans. Am J Physiol Endocrinol Metab 298:E449-E466."
+    description: "糖原池与能量平衡耦合、适应性产热和食物热效应的处理方式。"
+  - citation: "Forbes GB (1987) Human Body Composition: Growth, Aging, Nutrition, and Activity. Springer."
+    description: "瘦体重随脂肪量变化的经验关系，用于组织能量的分配比。"
+  - citation: "Keys A et al. (1950) The Biology of Human Starvation. University of Minnesota Press."
+    description: "长期半饥饿下体重、体成分、心率、血压、水肿和情绪变化的量级，用于检查饥饿方案的方向与幅度。"
+  - citation: "Cahill GF (1970) Starvation in man. N Engl J Med 282:668-675."
+    description: "饥饿中蛋白质分解随酮体升高而减少的保护机制。"
+  - citation: "Cahill GF (2006) Fuel metabolism in starvation. Annu Rev Nutr 26:1-22."
+    description: "断食后酮体、血糖和胰岛素的时间进程。"
+  - citation: "Rosenbaum M, Leibel RL (2010) Adaptive thermogenesis in humans. Int J Obes 34:S47-S55."
+    description: "热量限制后静息代谢率低于体成分预测值的适应性产热幅度。"
+  - citation: "Levine JA et al. (1999) Role of nonexercise activity thermogenesis in resistance to fat gain in humans. Science 283:212-214."
+    description: "过量进食时非运动活动消耗上升的幅度和个体差异。"
+  - citation: "Topp B et al. (2000) A model of beta-cell mass, insulin, and glucose kinetics. J Theor Biol 206:605-619."
+    description: "β 细胞量、胰岛素和血糖的联合动力学，以及糖毒性导致失代偿的定性结构。"
+  - citation: "Matthews DR et al. (1985) Homeostasis model assessment. Diabetologia 28:412-419."
+    description: "空腹血糖与胰岛素推算胰岛素抵抗的定义式。"
+  - citation: "Nathan DM et al. (2008) Translating the A1C assay into estimated average glucose values. Diabetes Care 31:1473-1478."
+    description: "糖化血红蛋白与平均血糖的线性换算。"
+  - citation: "Petersen KF et al. (2005) Reversal of nonalcoholic hepatic steatosis, hepatic insulin resistance, and hyperglycemia by moderate weight reduction in patients with type 2 diabetes. Diabetes 54:603-608."
+    description: "热量限制下肝脂肪在数周内显著下降的速度。"
+  - citation: "Guyton AC (1991) Blood pressure control, special role of the kidneys and body fluids. Science 252:813-816."
+    description: "细胞外液与钠平衡决定长期血压的框架。"
+  - citation: "Sacks FM et al. (2001) Effects on blood pressure of reduced dietary sodium and the DASH diet. N Engl J Med 344:3-10."
+    description: "钠摄入变化对血压的效应量。"
+  - citation: "Levey AS et al. (2009) A new equation to estimate glomerular filtration rate. Ann Intern Med 150:604-612."
+    description: "肾小球滤过率的量纲与参考范围。"
+  - citation: "Van Dongen HPA et al. (2003) The cumulative cost of additional wakefulness. Sleep 26:117-126."
+    description: "慢性睡眠限制下认知与疲劳累积的剂量反应。"
+  - citation: "Cook JD et al. (1974) Serum ferritin as a measure of iron stores in normal subjects. Am J Clin Nutr 27:681-687."
+    description: "铁蛋白与储存铁的换算关系。"
+  - citation: "Bassett DR, Howley ET (2000) Limiting factors for maximum oxygen uptake and determinants of endurance performance. Med Sci Sports Exerc 32:70-84."
+    description: "最大摄氧量对训练、血红蛋白和肺功能的依赖。"
+  - citation: "Fletcher C, Peto R (1977) The natural history of chronic airflow obstruction. BMJ 1:1645-1648."
+    description: "吸烟者与非吸烟者肺功能的年下降速率。"
+  - citation: "McEwen BS (1998) Protective and damaging effects of stress mediators. N Engl J Med 338:171-179."
+    description: "慢性压力通过皮质醇积累稳态负荷的框架。"
+  - citation: "D'Agostino RB et al. (2008) General cardiovascular risk profile for use in primary care. Circulation 117:743-753."
+    description: "十年心血管风险指数的量级参照。"

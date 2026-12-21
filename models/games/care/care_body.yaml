@@ -1,0 +1,142 @@
+metadata:
+  name: care_body
+  version: '5'
+  lm_format_version: '1.1'
+  description:
+    problem: The body of a family member in Care for You, stepped every five minutes of game time. Hunger, thirst, sleepiness, bathroom urgency, and the diabetes, arthritis and low-spirits channels join where one acts on another.
+    method: |
+      - Components: daily_needs for hunger, thirst and sleep; cond_diabetes, cond_arthritis and cond_depress, each switched on by has_diabetes, has_arthritis or has_depress, which are 0 here and set for a person by the game or a person file.
+      - Eating reaches the glucose: the carbohydrate of a step is carb_per_satiety times the rise of the hunger level the game gave, plus the change a choice of dish makes.
+      - High glucose makes thirsty: above 180 mg/dL the water deficit grows faster, in proportion to the excess.
+      - Pain spoils sleep: in sleep, sleep pressure falls more slowly in proportion to joint pain.
+      - Low spirits tire: awake, sleep pressure rises faster in proportion to how low the spirits are.
+      - Nocturia raises night-time bladder pressure; when urgency stays high during sleep it slows recovery. Frequent stools build pressure from meals and time awake. Both feed the one bathroom need in the game.
+      - The outputs ending in _level are the levels of the needs of the game, 1 satisfied and 0 at the bottom; the other outputs are quantities of the body for curves.
+      - The first plan, example_day, is a day with three meals, drinks and a night of sleep, for runs in the engine. The plan default only declares how the game writes its inputs; in play every meal and drink comes from the game.
+    limitations: |
+      - The couplings are chosen by direction and given hand-picked magnitudes, not calibrated on measurements.
+      - Mood and frailty stay with the game.
+      - Urine and stool urgency are simplified pressure stores; the game gives one shared bathroom action and the model applies its relief to both active stores.
+  ratings:
+    importance: 0.75 - the daily body of every family member
+    variable: 0.25 - coefficients chosen by hand
+    equation: 0.25 - first-order accumulation with relief and four couplings
+    simulation: 0.5 - matched to the rates of the built-in game
+    optimization: 0.25 - one decision, the carbohydrate of dinner
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./components/daily_needs
+  - ./components/cond_diabetes
+  - ./components/cond_arthritis
+  - ./components/cond_depress
+  - ./components/cond_toileting
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [hunger_level, thirst_level, rest_level, sugar_level, joint_level, lowmood_level, toilet_level, urine_pressure, stool_pressure, dm_glucose, dm_avg, sleep_debt, ar_flare]
+  plans:
+    - id: example_day
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: The hour is not given in this example}
+        - {variable: inpatient, value: 0, delivery: level, label: At home}
+        - {variable: company_need, value: 0.3, delivery: level, label: Some longing for company}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '08:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '11:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '14:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '21:30', value: 0.3, label: A drink}
+    - id: default
+      regimens:
+        - {variable: asleep, value: 0, delivery: level, label: Awake unless the game says the person sleeps}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the game gives the hour}
+        - {variable: inpatient, value: 0, delivery: level, label: At home unless the game says otherwise}
+        - {variable: company_need, value: 0.3, delivery: level, label: Longing for company unless the game gives it}
+variables:
+  has_diabetes: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has diabetes.}
+  has_arthritis: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has arthritis.}
+  has_depress: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person is in low spirits as a condition.}
+  carb_per_satiety: {type: parameter, value: 65.0, unit: g, description: Carbohydrate of a meal that raises fullness by one, a meal of 0.9 about 60 g.}
+  dm_k_thirst: {type: parameter, value: 0.02, unit: 1/hour, description: Extra water deficit per hour at 100 mg/dL of glucose above 180.}
+  ar_sleep_cut: {type: parameter, value: 0.5, unit: dimensionless, description: Share of the recovery in sleep lost at full joint pain.}
+  dp_rest_gain: {type: parameter, value: 0.5, unit: dimensionless, description: Extra rise of sleepiness at the lowest spirits, as a share of the normal rise.}
+  hunger_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the hunger need.}
+  thirst_level: {type: state, value: 0.85, unit: fraction, bounds: [0.0, 1.0], description: Level of the thirst need.}
+  rest_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the rest need.}
+  sugar_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the need to check the glucose.}
+  joint_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the joint need.}
+  lowmood_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: Level of the low-spirits need.}
+  toilet_level: {type: state, value: 1.0, unit: fraction, bounds: [0.0, 1.0], description: Level of the shared bathroom need, 1 no urgency and 0 urgent.}
+equations:
+  dm_carbs_eaten:
+    description: The carbohydrate of the step comes from what the game fed, plus the change a choice of dish makes.
+    priority: 42
+    condition: has_diabetes == 1
+    dynamics:
+      dm_carbs_in: carb_per_satiety * max(0.0, relief_hunger) + extra_carbs
+  glucose_thirst:
+    description: Glucose above 180 mg/dL makes the person thirsty faster.
+    priority: 39.5
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      water_deficit: water_deficit + step * dm_k_thirst * max(0.0, (dm_glucose - 180.0) / 100.0)
+  pain_sleep:
+    description: Joint pain slows the recovery of sleep.
+    priority: 35.5
+    condition: has_arthritis == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * ar_sleep_cut * ar_pain * (1.0 + sleep_pressure)
+  low_tires:
+    description: Low spirits make the person tire faster while awake.
+    priority: 35.4
+    condition: has_depress == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * (1.0 - asleep) * k_rest * speed_rest * dp_rest_gain * dp_low
+  nocturia_disturbs_sleep:
+    description: High bladder pressure during sleep makes recovery slower until the person gets up to use the toilet.
+    priority: 34.7
+    condition: has_nocturia == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * ur_sleep_cut * max(0.0, urine_pressure - ur_sleep_threshold) / (1.0 - ur_sleep_threshold) + asleep * ur_wake_cost * relief_toilet
+  levels:
+    description: Quantities of the body as levels of the needs of the game.
+    priority: -9000
+    dynamics:
+      hunger_level: satiety
+      thirst_level: 1.0 - water_deficit
+      rest_level: 1.0 - sleep_pressure
+      sugar_level: 1.0 - dm_check_debt
+      joint_level: 1.0 - ar_pain
+      lowmood_level: 1.0 - dp_low
+      toilet_level: 1.0 - max((urine_pressure if (has_nocturia == 1) else 0.0), (stool_pressure if (has_frequent_stool == 1) else 0.0))
+optimization:
+  method: nsga2
+  start_date: '2026-01-01'
+  end_date: '2026-01-02'
+  step_size: {value: 5, unit: minute}
+  objectives:
+    - variable: dm_glucose
+      metric: mean
+      direction: minimize
+      description: Mean glucose over the day after the dinner is chosen.
+  startpoint:
+    regimens:
+      - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+      - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+      - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+      - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}
+      - variable: extra_carbs
+        time_start: '18:30'
+        time_end: '19:00'
+        label: Carbohydrate added to or taken from dinner by the dish chosen
+        optimize:
+          value: [-20.0, 25.0]

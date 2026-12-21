@@ -1,0 +1,9 @@
+metadata:
+  name: test_valid_lm11_base
+  lm_format_version: "1.1"
+  description:
+    problem: Imported with a path that starts with / by test_valid_lm11_time_place.yaml (LM format 1.1, §4.1).
+    limitations: Not a real model; exists only to exercise the engine.
+  tags: [test, lm_format_1_1]
+variables:
+  ordinary_food: {type: parameter, value: 1.0, unit: yearly need, description: Food of an ordinary year}

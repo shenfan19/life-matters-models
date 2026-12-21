@@ -1,0 +1,283 @@
+metadata:
+  name: infectious_nutritional_disease
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      现代生活方式模型只有一个综合感染负荷，没有区分肠道感染、结核、疟疾、寄生虫和坏血病这类在古代常见、与医疗水平和生活环境密切相关的疾病。穿越到古代欧洲或三国时期，供水卫生、居住拥挤、蚊媒、蔬果摄入和医疗水平都不同，这些疾病决定了寿命与体力。
+    method: |
+      - 九个环境与医疗输入决定疾病暴露，分别是饮水与卫生条件 water_safety，居住拥挤 crowding，蚊媒暴露 vector_exposure，外伤暴露 injury_exposure，流行病压力 epidemic_pressure，维生素 C 摄入 vitamin_c_mg，碘摄入 iodine_ug，维生素 B1 摄入 thiamine_mg 和医疗水平 medical_era。现代参考值下全部暴露为零，所有疾病状态保持零，其余系统逐位不变。
+      - 肠道感染、结核、疟疾、肠道寄生虫、外伤感染和流行病六个负担指数各按流入与清除的线性平衡推进，流入由暴露决定，清除由免疫能力和医疗水平决定，一个步长内取精确解 x 等于稳态加偏差乘 exp(-(a+k)*步长)，因此对任意步长稳定。
+      - 维生素 C、碘和维生素 B1 三个库向摄入折算的目标松弛，时间常数分别为 45、180 和 30 天，库低于 0.2、0.5 和 0.4 时出现坏血病、碘缺乏和脚气病指数。
+      - 疾病经七个预留钩子作用于其他系统，吸收不良 disease_malab，能量消耗 disease_energy_kcal，失血折算的铁损失 disease_blood_loss_mg，疲劳 disease_fatigue，持续病原剂量 disease_pathogen，甲状腺功能低下 disease_hypothyroid，另有年死亡风险率 disease_hazard。
+    result: |
+      本文件是可选组件，依赖全身系统一并导入才能运行。负担指数是该环境下典型个体的期望负担，不是个体的病程，疾病的暴发与流行不在其中。
+    limitations: |
+      - 负担指数取期望值，不模拟个体发病、流行波与季节性，死亡风险是平均风险率。
+      - 含肠道感染、结核、疟疾、肠道寄生虫、外伤感染、流行病、坏血病、碘缺乏和脚气病，不含麻风、梅毒、佝偻病和寄生虫以外的慢性病。
+      - 各流入与清除系数为设定值，方向依据流行病学，幅度未校准。
+      - 没有获得性免疫，反复暴露不会降低后续风险。
+  ratings:
+    importance: 0.5 - 古代场景下疾病负担决定寿命，是跨时代比较的必要部分
+    variable: 0.25 - 系数方向依据文献，幅度为设定值
+    equation: 0.25 - 自建流入清除平衡形式
+    simulation: 0.25 - 刚接入，场景尚少
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, infection, malaria, tuberculosis, scurvy, parasites, iodine, thiamine, plague, history, component]
+  todo:
+    - type: noref
+      issue: "各疾病的流入与清除系数、死亡风险系数缺少直接数值来源"
+      evidence: "流入与清除系数为设定值，死亡风险系数按古代成年人全因年死亡率约百分之二到三的量级反推"
+      next: "对照各疾病的流行病学负担数据和古代人口寿命重建研究校准，补充鼠疫、天花等流行病"
+
+variables:
+  enteric_burden:
+    description: 肠道感染负担，霍乱、痢疾与伤寒类的期望负担，0 为无，1 为全部时间处于感染。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  tb_burden:
+    description: 结核负担，活动性空气传播慢性感染的期望严重度，0 为无。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  malaria_burden:
+    description: 疟疾负担，期望寄生虫血症严重度，0 为无。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  helminth_burden:
+    description: 肠道寄生虫负担，蛔虫与钩虫类的期望虫负荷，0 为无。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  vitc_pool:
+    description: 维生素 C 库，以现代推荐摄入下的稳态为 1。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0, 3]
+    reference: "库向摄入除以 90 mg 的目标松弛，时间常数 45 天，坏血病在库长期低于 0.2 时出现"
+
+  scurvy_index:
+    description: 坏血病指数，库低于 0.2 后线性上升，0 为无，1 为重症。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  wound_burden:
+    description: 外伤感染负担，战争与劳作创伤后化脓与败血症的期望负担，0 为无。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  epidemic_burden:
+    description: 流行病负担，鼠疫、天花一类急性高致死流行病的期望负担，0 为无。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  iodine_pool:
+    description: 碘库，以现代推荐摄入下的稳态为 1。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0, 3]
+    reference: "库向摄入除以 150 微克的目标松弛，时间常数 180 天"
+
+  goiter_index:
+    description: 碘缺乏指数，库低于 0.5 后线性上升，导致甲状腺功能低下。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  thiamine_pool:
+    description: 维生素 B1 库，以现代推荐摄入下的稳态为 1。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0, 3]
+    reference: "库向摄入除以 1.2 毫克的目标松弛，时间常数 30 天"
+
+  beriberi_index:
+    description: 脚气病指数，库低于 0.4 后线性上升，表现为疲劳与心力衰竭风险。
+    value: 0.0
+    unit: index
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  wnd_a:
+    description: 外伤感染的流入率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  wnd_k:
+    description: 外伤感染的清除率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  epi_a:
+    description: 流行病的流入率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  epi_k:
+    description: 流行病的清除率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  ent_a:
+    description: 肠道感染的流入率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  ent_k:
+    description: 肠道感染的清除率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  tb_a:
+    description: 结核的流入率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  tb_k:
+    description: 结核的清除率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  mal_a:
+    description: 疟疾的流入率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  mal_k:
+    description: 疟疾的清除率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  hel_a:
+    description: 寄生虫的流入率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+  hel_k:
+    description: 寄生虫的清除率，每日。
+    value: 0.0
+    unit: 1/day
+    type: state
+    bounds: [0, 5]
+    reference: "本模型的辅助量"
+
+equations:
+  burden_rates:
+    description: 各疾病的流入率由暴露决定，清除率由免疫能力和医疗水平决定。拥挤与脂肪量低于参考使结核流入增加。
+    priority: 26
+    step_unit: day
+    reference: "本模型自定义的流入清除平衡，方向依据 WHO 全球疾病负担与各疾病自然史，系数为设定值，未校准"
+    dynamics:
+      ent_a: "0.20 * (1.0 - water_safety)"
+      ent_k: "0.35 * immune_competence * (1.0 + 1.5 * medical_era)"
+      tb_a: "0.0005 * crowding * (1.0 + 2.0 * max(0.0, (fat_ref - fat_mass) / fat_ref))"
+      tb_k: "0.002 * immune_competence * (1.0 + 10.0 * medical_era)"
+      mal_a: "0.05 * vector_exposure"
+      mal_k: "0.08 * immune_competence * (1.0 + 4.0 * medical_era)"
+      hel_a: "0.01 * (1.0 - water_safety)"
+      hel_k: "0.004 * (1.0 + 10.0 * medical_era)"
+      wnd_a: "0.02 * injury_exposure"
+      wnd_k: "0.25 * immune_competence * (1.0 + 3.0 * medical_era)"
+      epi_a: "0.004 * epidemic_pressure"
+      epi_k: "0.05 * immune_competence * (1.0 + 3.0 * medical_era)"
+
+  burden_dynamics:
+    description: 四个负担指数按线性流入清除平衡推进，取一步精确解，对任意步长稳定。维生素 C 库向摄入折算的目标松弛，坏血病指数在库低于 0.2 后上升。
+    priority: 25
+    step_unit: day
+    reference: "本模型自定义的流入清除平衡，方向依据 WHO 全球疾病负担与各疾病自然史，系数为设定值，未校准"
+    dynamics:
+      enteric_burden: "ent_a / (ent_a + ent_k) + (enteric_burden - ent_a / (ent_a + ent_k)) * exp(-(ent_a + ent_k) * step)"
+      tb_burden: "tb_a / (tb_a + tb_k) + (tb_burden - tb_a / (tb_a + tb_k)) * exp(-(tb_a + tb_k) * step)"
+      malaria_burden: "mal_a / (mal_a + mal_k) + (malaria_burden - mal_a / (mal_a + mal_k)) * exp(-(mal_a + mal_k) * step)"
+      helminth_burden: "hel_a / (hel_a + hel_k) + (helminth_burden - hel_a / (hel_a + hel_k)) * exp(-(hel_a + hel_k) * step)"
+      vitc_pool: "vitc_pool + (min(3.0, vitamin_c_mg / 90.0) - vitc_pool) * (1.0 - exp(-step / 45.0))"
+      scurvy_index: "max(0.0, min(1.0, (0.2 - vitc_pool) / 0.2))"
+      wound_burden: "wnd_a / (wnd_a + wnd_k) + (wound_burden - wnd_a / (wnd_a + wnd_k)) * exp(-(wnd_a + wnd_k) * step)"
+      epidemic_burden: "epi_a / (epi_a + epi_k) + (epidemic_burden - epi_a / (epi_a + epi_k)) * exp(-(epi_a + epi_k) * step)"
+      iodine_pool: "iodine_pool + (min(3.0, iodine_ug / 150.0) - iodine_pool) * (1.0 - exp(-step / 180.0))"
+      goiter_index: "max(0.0, min(1.0, (0.5 - iodine_pool) / 0.5))"
+      thiamine_pool: "thiamine_pool + (min(3.0, thiamine_mg / 1.2) - thiamine_pool) * (1.0 - exp(-step / 30.0))"
+      beriberi_index: "max(0.0, min(1.0, (0.4 - thiamine_pool) / 0.4))"
+
+  disease_effects:
+    description: 疾病经预留钩子作用于吸收、能量消耗、铁损失、疲劳、病原剂量和死亡风险。死亡风险率中除坏血病外都随医疗水平下降。
+    priority: 24
+    step_unit: day
+    reference: "本模型自定义的流入清除平衡，方向依据 WHO 全球疾病负担与各疾病自然史，系数为设定值，未校准"
+    dynamics:
+      disease_malab: "min(0.8, 0.7 * enteric_burden + 0.15 * helminth_burden + 0.1 * tb_burden)"
+      disease_energy_kcal: "400.0 * tb_burden + 150.0 * malaria_burden + 200.0 * epidemic_burden"
+      disease_blood_loss_mg: "3.0 * malaria_burden + 2.5 * helminth_burden + 4.0 * scurvy_index"
+      disease_fatigue: "min(0.5, 0.3 * tb_burden + 0.2 * malaria_burden + 0.4 * scurvy_index + 0.2 * wound_burden + 0.3 * beriberi_index)"
+      disease_pathogen: "0.03 * tb_burden + 0.08 * malaria_burden + 0.02 * enteric_burden + 0.25 * wound_burden + 0.4 * epidemic_burden"
+      disease_hypothyroid: "0.6 * goiter_index"
+      disease_hazard: "(1.0 - 0.8 * medical_era) * (0.04 * enteric_burden + 0.06 * tb_burden + 0.03 * malaria_burden + 0.002 * helminth_burden + 0.5 * wound_burden + 1.5 * epidemic_burden) + 1.5 * scurvy_index + 0.3 * beriberi_index"

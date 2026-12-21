@@ -1,0 +1,70 @@
+metadata:
+  name: cassava
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of cassava: dated arrivals by region, years 100 to 1900.'
+    origin: Americas, South America, carried from Brazil in the 16th century
+    stages:
+      1: introduced
+      2: common_on_farms
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    origin_reference: cassava_4
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - crops
+variables:
+  cassava_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 2
+    description: 'How far cassava has reached the place: 0 not yet, 1 introduced, 2 common on farms'
+equations:
+  cassava_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      cassava_stage: '0'
+  cassava_africa_west_and_central_coast_introduced:
+    description: 'Africa, West and Central coast: introduced, years 1550 to 1600, taken from 1550. Brought by the Portuguese to their coastal forts, trading posts and islands before 1600; first taken up in the Congo region, where it gave food through drought, locusts and the hungry season. Evidence estimate.'
+    condition: (in_box(lonlat, [[-17.5, 14], [-12, 15]])) and year >= 1550
+    priority: 10
+    reference: cassava_1
+    dynamics:
+      cassava_stage: max(cassava_stage, 1)
+  cassava_africa_tropical_interior_common_on_farms:
+    description: 'Africa, tropical interior: common on farms, years 1600 to 1900, taken from 1600. Carried inland by African communities over two to three centuries. Evidence estimate.'
+    condition: (in_box(lonlat, [[-5, 35], [-15, 12]])) and year >= 1600
+    priority: 10
+    reference: cassava_2
+    dynamics:
+      cassava_stage: max(cassava_stage, 2)
+  cassava_indonesia_java_common_on_farms:
+    description: 'Indonesia, Java: common on farms, years 1850 to 1900, taken from 1850. Evidence estimate.'
+    condition: (in_box(lonlat, [[105, 115], [-9, -5.5]])) and year >= 1850
+    priority: 10
+    reference: cassava_3
+    dynamics:
+      cassava_stage: max(cassava_stage, 2)
+references:
+- id: cassava_1
+  citation: Carter S., Fresco L.O., Jones P., Fairbairn J. 1997, Introduction and diffusion of cassava in Africa, IITA Research Guide 49, abstract read; Nweke F.I., FAO, read
+- id: cassava_2
+  citation: Carter S., Fresco L.O., Jones P., Fairbairn J. 1997, Introduction and diffusion of cassava in Africa, IITA Research Guide 49, abstract read
+- id: cassava_3
+  citation: 'Boomgaard P. 2003, In the shadow of rice: roots and tubers in Indonesian history, 1500-1950, Agricultural History 77(4), 582-610, to_check'
+- id: cassava_4
+  citation: Nweke F.I., The Cassava Transformation in Africa, FAO, fao.org/4/a0154e/A0154E02.htm, read, citing Okigbo 1980

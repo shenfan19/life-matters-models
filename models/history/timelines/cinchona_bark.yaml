@@ -1,0 +1,129 @@
+metadata:
+  name: cinchona_bark
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of treatment against malaria: dated arrivals by region, years 100 to 1900.'
+    origin: Peru, Andes, 1630. Used by Jesuit missionaries in South America from about 1630, hence Jesuits' bark.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: treatment
+    target: malaria
+    origin_reference: cinchona_bark_5
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  cinchona_bark_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far treatment against malaria has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  cinchona_bark_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  cinchona_bark_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      cinchona_bark_stage: '0'
+      cinchona_bark_reach: '0'
+  cinchona_bark_spain_and_italy_rome_used_by_some:
+    description: 'Spain and Italy, Rome: used by some, years 1638 to 1655, taken from 1638. Known in Europe as Jesuits'' bark or cardinal''s bark; the bark was dried, ground and drunk in wine. Evidence estimate. Other years: 1638, the legend of the Countess of Chinchon bringing the bark to Spain, given as legend in Achan et al. 2011, read.'
+    condition: (in_box(lonlat, [[-9.3, 3.3], [36, 43.8]]) or near(lonlat, [12.5, 41.9], 1.0)) and year >= 1638
+    priority: 10
+    reference: cinchona_bark_1
+    dynamics:
+      cinchona_bark_stage: max(cinchona_bark_stage, 2)
+  cinchona_bark_china_qing_court_used_by_some:
+    description: 'China, Qing court: used by some, years 1693, taken from 1693. Jesuits at Beijing treated the Kangxi emperor''s fever with cinchona bark. Evidence historical.'
+    condition: (near(lonlat, [116.4, 39.9], 1.0)) and year >= 1693
+    priority: 10
+    reference: cinchona_bark_2
+    dynamics:
+      cinchona_bark_stage: max(cinchona_bark_stage, 2)
+  cinchona_bark_europe_used_by_some:
+    description: 'Europe: used by some, years 1820, taken from 1820. Pelletier and Caventou isolated and named quinine; purified quinine replaced the bark. Evidence historical.'
+    condition: (in_box(lonlat, [[-10, 40], [36, 71]])) and year >= 1820
+    priority: 10
+    reference: cinchona_bark_1
+    dynamics:
+      cinchona_bark_stage: max(cinchona_bark_stage, 2)
+  cinchona_bark_africa_west_coast_used_by_some:
+    description: 'Africa, West coast: used by some, years 1841 to 1850, taken from 1841. Quinine as a prophylactic found by Thomson in 1841 and published in 1846; European death rates on the West African coast fell by at least half after the medical reforms of the 1840s. Evidence historical.'
+    condition: (in_box(lonlat, [[-17.5, 10], [4, 15]])) and year >= 1841
+    priority: 10
+    reference: cinchona_bark_3
+    dynamics:
+      cinchona_bark_stage: max(cinchona_bark_stage, 2)
+  cinchona_bark_india_nilgiri_hills_and_bengal_used_by_some:
+    description: 'India, Nilgiri Hills and Bengal: used by some, years 1858 to 1880, taken from 1858. The Kew cinchona transfer began in 1858; plantations in Ceylon, India, then Java; by 1880 enough was grown to give ten million people a daily dose. Evidence historical.'
+    condition: (near(lonlat, [76.7, 11.4], 1.0) or in_box(lonlat, [[85, 92.5], [21, 27]])) and year >= 1858
+    priority: 10
+    reference: cinchona_bark_4
+    dynamics:
+      cinchona_bark_stage: max(cinchona_bark_stage, 2)
+  cinchona_bark_indonesia_java_used_by_some:
+    description: 'Indonesia, Java: used by some, years 1880 to 1900, taken from 1880. After 1890 Javan bark, richer in quinine, became the main supply. Evidence historical.'
+    condition: (in_box(lonlat, [[105, 115], [-9, -5.5]])) and year >= 1880
+    priority: 10
+    reference: cinchona_bark_1
+    dynamics:
+      cinchona_bark_stage: max(cinchona_bark_stage, 2)
+  cinchona_bark_reach_europe:
+    description: 'Europe, from 1640: courts, clergy and wealthy city households.'
+    condition: (in_box(lonlat, [[-10, 40], [36, 71]])) and year >= 1640
+    priority: 10
+    dynamics:
+      cinchona_bark_reach: '1'
+  cinchona_bark_reach_china_qing_court:
+    description: 'China, Qing court, from 1693: the emperor and court.'
+    condition: (near(lonlat, [116.4, 39.9], 1.0)) and year >= 1693
+    priority: 10
+    dynamics:
+      cinchona_bark_reach: '1'
+  cinchona_bark_reach_africa_west_coast:
+    description: 'Africa, West coast, from 1841: colonial officials and troops.'
+    condition: (in_box(lonlat, [[-17.5, 10], [4, 15]])) and year >= 1841
+    priority: 10
+    dynamics:
+      cinchona_bark_reach: '1'
+  cinchona_bark_reach_india:
+    description: 'India, from 1880: colonial officials and troops; ordinary households only where governments sold cheap quinine.'
+    condition: (in_box(lonlat, [[68, 92], [8, 35]])) and year >= 1880
+    priority: 10
+    dynamics:
+      cinchona_bark_reach: '1'
+references:
+- id: cinchona_bark_1
+  citation: Achan J. et al. 2011, Malaria Journal 10, 144, read
+- id: cinchona_bark_2
+  citation: Fontaney J. de, letter of 15 February 1703, in Lettres edifiantes et curieuses; Spence J. 1974, Emperor of China, to_check
+- id: cinchona_bark_3
+  citation: Nunn N. and Qian N. 2010, The Columbian Exchange, Journal of Economic Perspectives 24(2), 163-188, read, citing Curtin P. 1961
+- id: cinchona_bark_4
+  citation: Nunn N. and Qian N. 2010, The Columbian Exchange, Journal of Economic Perspectives 24(2), 163-188, read
+- id: cinchona_bark_5
+  citation: Achan J. et al. 2011, Quinine, an old anti-malarial drug in a modern world, Malaria Journal 10, 144, read

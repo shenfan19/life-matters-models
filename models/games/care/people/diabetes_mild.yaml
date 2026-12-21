@@ -1,0 +1,24 @@
+metadata:
+  name: diabetes_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Mild diabetes: higher insulin sensitivity and lower glucose at the start.'
+imports:
+- games/care/care_body
+variables:
+  has_diabetes:
+    type: parameter
+    value: 1
+    unit: dimensionless
+  dm_sens:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+  dm_glucose:
+    type: state
+    value: 125.0
+    unit: mg/dL
+  dm_avg:
+    type: state
+    value: 125.0
+    unit: mg/dL

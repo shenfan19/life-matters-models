@@ -1,0 +1,105 @@
+metadata:
+  name: sleep_schedule_opt_healthrisk
+  lm_format_version: "1.0"
+  description:
+    problem: "单目标视角优化：仅最小化4周末健康风险累积，不权衡认知表现，代表如果只看长期健康风险这一项指标，单目标最优会推到什么程度。本文件需要与仅最大化cognitive_performance的 sleep_schedule_opt_cognitive.yaml、联合优化的 sleep_schedule_opt_joint.yaml 并列对比。完整物理机制与对比仿真见 imports 的 sleep_schedule_sim。"
+    method: "机制与 sleep_schedule_sim.yaml 相同，完整机制列表见该文件 description.method；本文件只将优化目标收窄为单一健康风险视角，决策变量与搜索空间与 sleep_schedule_opt_cognitive.yaml/sleep_schedule_opt_joint.yaml 完全一致，便于三者并列比较。"
+    limitations: "sleep_schedule_sim.yaml metadata.todo 记录，在工作日6至7.5小时、周末7至9小时这一区间内，仅靠周末恢复就足以把health_risk_index压到接近0，该目标本身区分力有限，本场景预期收敛迅速且前沿退化，这是模型当前标定下的真实行为。"
+  log:
+    "2026-08-05_00-00-00":
+      change: "results 精简为 2026-07-15 的最终采信结果；2026-07-10 的旧记录（建立在迁移 delivery:level 新边界之前的搜索空间上，已被取代）迁移至 history/2026-08-05_sleep_schedule_opt_healthrisk.yaml"
+      reason: "落实 ADR 0141，主文件只保留当前有效结果。"
+
+imports:
+  - ./sleep_schedule_sim
+
+references:
+  - "见 ./sleep_schedule_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-01-28"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: health_risk_index
+      metric: final
+      direction: minimize
+      description: "单目标：仅最小化4周末健康风险累积，不权衡认知表现"
+
+  startpoint:
+    regimens:
+      # 与 sleep_schedule_opt_cognitive.yaml / sleep_schedule_opt_joint.yaml 完全相同的
+      # 决策变量结构，只换目标函数，这样三个场景的搜索空间一致，结果才可比。
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 7.5]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日就寝时机（时间营养学）"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末睡眠时长（含补觉）"
+        delivery: level
+        optimize:
+          value: [7, 9]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        label: "午睡频率策略"
+        optimize:
+          value: [0.0, 30.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [3, 7]
+
+  algorithm:
+    population_size: 60
+    n_generations: 100
+    seed: 19
+
+  results:
+    generated_at: "2026-07-15"
+    method: nsga2
+    n_solutions: 60
+    note: >
+      ADR 0131/0132 迁移 delivery:level 新边界后重跑，pop=60/gen=100，跑满全部预算，
+      100%可行。60个解全部收敛到同一目标值 health_risk_index=0.001875（决策变量之间有
+      一定差异，含午睡天数模式不同），与 sleep_schedule_opt_joint.yaml 2026-07-15重跑的
+      recommended解（0.001875）精确一致，交叉验证"单一支配解"诊断在新边界下依然成立。
+      独立 --sim 复现值（sleep_schedule_sim.yaml::healthrisk_optimized）与本处 opt 内部
+      报告值精确一致（0.001875000000000001）——注意新边界下该目标值恰好等于
+      2026-07-10版本"独立--sim复现值"（当时因opt内部N_steps口径bug只有--sim路径可信），
+      并非巧合：ADR 0131/0132 修复后opt内部读数本身已经等于--sim的真实语义。
+    recommended:
+      x: [7.5, 21.156169218197235, 8.625297150967711, 23.714513015059975, 29.305363523198928, 31.294266062029426]
+      f: [0.001875000000000001]
+      schedule: "工作日睡7.5h（约21:09就寝）；周末睡约8.63h（约23:43就寝）；周四五六午睡约29min（其余四天不午睡）"
+      sim_reproduced_f: [0.001875000000000001]
+      note: "同 opt_cognitive.yaml，本场景仅用于交叉验证，表4 K×4行数字取自 opt_joint.yaml 的 --sim 独立复现值。更早的重跑记录见 history/2026-08-05_sleep_schedule_opt_healthrisk.yaml。"

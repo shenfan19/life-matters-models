@@ -1,0 +1,64 @@
+metadata:
+  name: cond_toileting
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: Nocturia and frequent-stool urgency in a household care simulation.
+    method: |
+      - The nocturia channel fills faster at night and after a drink. If urgency stays high during sleep, it slows sleep-pressure recovery in the body model.
+      - The frequent-stool channel fills while awake and after meals.
+      - The game's single bathroom-need relief lowers both active pressure stores; neither channel runs unless its matching condition flag is on.
+    limitations: |
+      - Pressure is a game-scale urgency index, not a bladder volume, bowel transit time, stool count, or medical measurement.
+      - The single bathroom action cannot say whether the person urinated, passed stool, or both.
+  ratings:
+    importance: 0.5 - bathroom urgency and night waking change the rhythm of home care
+    variable: 0.25 - rates are hand-set for the game cadence
+    equation: 0.25 - bounded pressure stores with meal, drink and sleep inputs
+    simulation: 0.5 - checked over seven game days under regular and missed care schedules
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - illustrative experience model, not clinically calibrated
+imports:
+  - ./day
+  - ./daily_needs
+variables:
+  has_nocturia: {type: parameter, value: 0, unit: dimensionless, description: 1 when the nocturia condition is present.}
+  has_frequent_stool: {type: parameter, value: 0, unit: dimensionless, description: 1 when the frequent-stool condition is present.}
+  speed_toilet: {type: parameter, value: 1.0, unit: dimensionless, description: Rate multiplier for bathroom urgency.}
+  ur_k_day: {type: parameter, value: 0.035, unit: 1/hour, description: Daytime bladder-pressure growth.}
+  ur_k_night: {type: parameter, value: 0.18, unit: 1/hour, description: Bladder-pressure growth during sleep with nocturia.}
+  ur_k_drink: {type: parameter, value: 0.25, unit: dimensionless, description: Urgency added per unit of thirst relief from a drink.}
+  ur_sleep_threshold: {type: parameter, value: 0.7, unit: fraction, description: Bladder-pressure level above which sleep recovery is reduced.}
+  ur_sleep_cut: {type: parameter, value: 0.05, unit: 1/hour, description: Maximum sleep-recovery loss at full bladder pressure.}
+  ur_wake_cost: {type: parameter, value: 0.15, unit: fraction, description: Sleep pressure added when the nocturia channel triggers a bathroom trip while asleep.}
+  st_k_awake: {type: parameter, value: 0.07, unit: 1/hour, description: Frequent-stool urgency growth while awake.}
+  st_k_asleep: {type: parameter, value: 0.02, unit: 1/hour, description: Frequent-stool urgency growth during sleep.}
+  st_k_meal: {type: parameter, value: 0.3, unit: dimensionless, description: Urgency added per unit of meal relief.}
+  relief_toilet: {type: input, value: 0, unit: fraction, description: Rise of the bathroom-need level granted by an action or event.}
+  urine_pressure:
+    type: state
+    value: 0.2
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: Nocturia-related bladder urgency pressure.
+  stool_pressure:
+    type: state
+    value: 0.15
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: Frequent-stool urgency pressure.
+equations:
+  nocturia_pressure:
+    description: Bladder pressure grows through the day, faster during sleep and after drinking.
+    priority: 39
+    condition: has_nocturia == 1
+    step_unit: hour
+    dynamics:
+      urine_pressure: urine_pressure - relief_toilet + step * speed_toilet * (ur_k_day * (1.0 - asleep) + ur_k_night * asleep) + ur_k_drink * max(0.0, relief_thirst)
+  frequent_stool_pressure:
+    description: Stool urgency grows while awake and after meals.
+    priority: 38.8
+    condition: has_frequent_stool == 1
+    step_unit: hour
+    dynamics:
+      stool_pressure: stool_pressure - relief_toilet + step * speed_toilet * (st_k_awake * (1.0 - asleep) + st_k_asleep * asleep) + st_k_meal * max(0.0, relief_hunger)

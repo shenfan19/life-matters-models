@@ -1,0 +1,73 @@
+# The metrics anchors are recorded in, one name each, and how each is computed from simulated lives. A point may write
+# an anchor under one of the names in same_as; tools/collect_anchors.py files it under the standard name, with the
+# transform given. A metric that is not computed yet is kept as recorded and reported as not predicted.
+
+metrics:
+  excess_death_share:
+    meaning: share of the people alive when a shock begins who die in the shock years, less the same share without the shock
+    computed: yes, by tools/chain.mjs of the game
+    same_as: []
+  death_share_in_shock:
+    meaning: share of the people alive when a shock begins who die in the shock years
+    computed: yes, by tools/chain.mjs of the game
+    same_as: [death_share_of_population, epidemic_death_share]
+  population_change:
+    meaning: change of a population between two dates, as a share of the first; negative is a loss
+    computed: not yet, needs births and migration in a simulated population
+    same_as: [registered_population_change, population_change_late_second_to_third_century, {name: population_loss_share, transform: negate}]
+  population_count:
+    meaning: people counted or estimated at a date, of the whole place or of a group the anchor names
+    computed: not yet
+    same_as: [population, adult_men_in_poll_tax_register]
+  household_count:
+    meaning: households registered at a date
+    computed: not yet
+    same_as: [registered_households]
+  growth_rate:
+    meaning: yearly rate of growth of a population
+    computed: not yet
+    same_as: [annual_growth_rate]
+  life_expectancy_at_birth:
+    meaning: mean age at death of the lives born in the years of the anchor, of both sexes unless the anchor names one
+    computed: not yet in the anchor check; the game reports it per era
+    same_as: [e0, {name: female_life_expectancy_at_birth, sex: female}]
+  burials_ratio:
+    meaning: burials or deaths of a period over those of an ordinary period, of the area or sex the anchor names
+    computed: not yet
+    same_as: [burials_ratio_to_mean_1660_1664, burials_ratio_to_normal_outparishes, burials_ratio_to_normal_parish, {name: burials_ratio_to_normal_female, sex: female}, {name: burials_ratio_to_normal_male, sex: male}, burials_over_ordinary_year]
+  deaths_count:
+    meaning: burials or deaths counted in a period
+    computed: not yet
+    same_as: [burials, deaths_per_day_peak]
+  cause_share_of_deaths:
+    meaning: share of the deaths of a period put down to one cause
+    computed: not yet; the game records the cause of each death
+    same_as: [plague_share_of_burials]
+  deaths_over_births:
+    meaning: deaths over births or conceptions of the same period
+    computed: not yet
+    same_as: [deaths_over_conceptions_harvest_year]
+  mortality_gradient:
+    meaning: rise of mortality in one part of a place over the rise in another
+    computed: not yet
+    same_as: [rise_in_mortality_central_over_extramural]
+  age_structure:
+    meaning: shares of a population by age, at a census
+    computed: not yet
+    same_as: [population_share_age_0_9, population_share_age_70_plus, population_by_age_and_sex]
+  sex_structure:
+    meaning: the balance of the sexes in a population, as the anchor states it
+    computed: not yet
+    same_as: [population_share_female, sex_ratio_males_per_100_females]
+  marriage_timing:
+    meaning: share of women married by an age
+    computed: not yet
+    same_as: [share_of_women_married_by_20]
+  ages_most_affected:
+    meaning: the ages that died most in a shock, stated in words
+    computed: not yet
+    same_as: []
+  shock_year:
+    meaning: a recorded year of dryness, wetness or cold, checked against the grid by tools/check_shock_years.py
+    computed: yes
+    same_as: []

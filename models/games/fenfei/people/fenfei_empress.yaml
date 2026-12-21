@@ -1,0 +1,22 @@
+metadata:
+  name: fenfei_empress
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Adult fictional character in Buneng Fenfei: Empress. Values are game assumptions.'
+imports:
+  - ../palace_life
+variables:
+  age_years:
+    value: 32
+  wealth:
+    value: 175
+  appearance:
+    value: 0.68
+  ambition:
+    value: 0.72
+  cycle_day:
+    value: 4
+  rank_level:
+    value: 0.84
+  trust:
+    value: 0.32

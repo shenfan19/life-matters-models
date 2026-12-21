@@ -1,0 +1,6 @@
+year,food_supply,cold_level,epidemic_level,reference,note
+1845,0.85,,,ograda1999,"Blight took part of the potato crop in the autumn of 1845; about 15 percent less food"
+1846,0.55,0.2,0.2,ograda1999,"The potato crop failed almost entirely and a hard winter followed; about 45 percent less food"
+1847,0.65,,0.7,ograda1999,"Black '47: little was planted, and fever and dysentery spread; about 35 percent less food"
+1848,0.7,,0.4,ograda1999,"Blight returned in 1848; about 30 percent less food"
+1849,0.8,,0.4,ograda1999,"Hunger and cholera in 1849; about 20 percent less food"

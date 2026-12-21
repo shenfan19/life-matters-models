@@ -1,0 +1,544 @@
+metadata:
+  name: heme_stability
+  version: '1.0'
+  lm_format_version: '1.0'
+  updated: '2026-09-18'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: 单独检验 hematology_iron 系统在各种输入与初态下能否自稳定和自闭环，需要一组固定其余系统的对照方案。
+    method: 本文件只导入输入层和 hematology_iron 一个系统文件，该系统读取但不拥有的变量在根文件里固定为参考值。方案包含参考、每个相关输入的上下界常量、单次脉冲后恢复、随机常量组合和分段随机游走，共 9 个，七天步长运行八年。相关输入为 iron_loss_extra_mg。
+    result: 判据与逐变量结果见 human_body_stability_report.md。
+    limitations: 被固定的变量不随仿真变化，因此本文件只检验该系统内部回路，不含与其他系统的耦合。
+  tags: [medical, human_body, stability, verification]
+imports: [references/medical/physiology/human_body/lifestyle_inputs_2026, references/medical/physiology/human_body/hematology_iron_2026]
+variables:
+  crp:
+    description: 固定为参考值，替代未导入的系统
+    value: 1.0
+    unit: mg/L
+    type: parameter
+    bounds: [0.1, 300.0]
+    reference: 全身系统参考值
+  diet_quality_eff:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.6
+    unit: score
+    type: parameter
+    bounds: [0, 1]
+    reference: 全身系统参考值
+  energy_balance_ma:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.0
+    unit: kcal/day
+    type: parameter
+    bounds: [-4000, 4000]
+    reference: 全身系统参考值
+  energy_intake_eff:
+    description: 固定为参考值，替代未导入的系统
+    value: 2545.0
+    unit: kcal
+    type: parameter
+    bounds: [0, 12000]
+    reference: 全身系统参考值
+  gfr_effective:
+    description: 固定为参考值，替代未导入的系统
+    value: 105.0
+    unit: mL/min/1.73m2
+    type: parameter
+    bounds: [3.0, 140.0]
+    reference: 全身系统参考值
+  gut_absorption_efficiency:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.96
+    unit: fraction
+    type: parameter
+    bounds: [0.3, 0.99]
+    reference: 全身系统参考值
+  t3_level:
+    description: 固定为参考值，替代未导入的系统
+    value: 1.0
+    unit: ratio
+    type: parameter
+    bounds: [0.15, 1.2]
+    reference: 全身系统参考值
+simulation:
+  step_size:
+    value: 7
+    unit: day
+  start_date: '2026-01-01'
+  end_date: '2033-12-21'
+  output_variables: [dietary_iron_mg, iron_absorption_fraction, ferritin, hemoglobin]
+  plans:
+  - id: ref
+    label: ref
+    regimens: []
+  - id: iron_loss_extra_mg_hi
+    label: iron_loss_extra_mg_hi
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 4.0
+      delivery: level
+  - id: iron_loss_extra_mg_pulse
+    label: iron_loss_extra_mg_pulse
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 0.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: iron_loss_extra_mg
+      value: 4.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: iron_loss_extra_mg
+      value: 0.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: rand1
+    label: rand1
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 0.537457
+      delivery: level
+  - id: rand2
+    label: rand2
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 3.389735
+      delivery: level
+  - id: rand3
+    label: rand3
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 3.055098
+      delivery: level
+  - id: rand4
+    label: rand4
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 1.020276
+      delivery: level
+  - id: walk1
+    label: walk1
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 1.98174
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: iron_loss_extra_mg
+      value: 1.797964
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: iron_loss_extra_mg
+      value: 2.606372
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: iron_loss_extra_mg
+      value: 3.154893
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: iron_loss_extra_mg
+      value: 0.375438
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: iron_loss_extra_mg
+      value: 0.11339
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: iron_loss_extra_mg
+      value: 3.34306
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: iron_loss_extra_mg
+      value: 1.731068
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: iron_loss_extra_mg
+      value: 3.04912
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: iron_loss_extra_mg
+      value: 0.008424
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: iron_loss_extra_mg
+      value: 1.781549
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: iron_loss_extra_mg
+      value: 2.88616
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: iron_loss_extra_mg
+      value: 0.915049
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: iron_loss_extra_mg
+      value: 3.781083
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: iron_loss_extra_mg
+      value: 3.60571
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: iron_loss_extra_mg
+      value: 0.12236
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: iron_loss_extra_mg
+      value: 0.101783
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: iron_loss_extra_mg
+      value: 2.16565
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: iron_loss_extra_mg
+      value: 3.756597
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: iron_loss_extra_mg
+      value: 1.524817
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: iron_loss_extra_mg
+      value: 0.866398
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: iron_loss_extra_mg
+      value: 1.688466
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: iron_loss_extra_mg
+      value: 0.116163
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: iron_loss_extra_mg
+      value: 0.886767
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: iron_loss_extra_mg
+      value: 1.75155
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: iron_loss_extra_mg
+      value: 1.983249
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: iron_loss_extra_mg
+      value: 0.932338
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: iron_loss_extra_mg
+      value: 0.923466
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: iron_loss_extra_mg
+      value: 0.875124
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: iron_loss_extra_mg
+      value: 1.838414
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: iron_loss_extra_mg
+      value: 1.159126
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: iron_loss_extra_mg
+      value: 0.085959
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: iron_loss_extra_mg
+      value: 3.350312
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: iron_loss_extra_mg
+      value: 2.225817
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: iron_loss_extra_mg
+      value: 2.569177
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: iron_loss_extra_mg
+      value: 0.743625
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: iron_loss_extra_mg
+      value: 3.970174
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: iron_loss_extra_mg
+      value: 3.439786
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: iron_loss_extra_mg
+      value: 0.48356
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: iron_loss_extra_mg
+      value: 1.330781
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: iron_loss_extra_mg
+      value: 2.885938
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: iron_loss_extra_mg
+      value: 2.844767
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: iron_loss_extra_mg
+      value: 3.745762
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: iron_loss_extra_mg
+      value: 1.688428
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: iron_loss_extra_mg
+      value: 3.320143
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: iron_loss_extra_mg
+      value: 2.681222
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: iron_loss_extra_mg
+      value: 1.213474
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: iron_loss_extra_mg
+      value: 2.350322
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: iron_loss_extra_mg
+      value: 3.529916
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: iron_loss_extra_mg
+      value: 3.38479
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: iron_loss_extra_mg
+      value: 2.021135
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: iron_loss_extra_mg
+      value: 2.356009
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+  - id: walk2
+    label: walk2
+    regimens:
+    - variable: iron_loss_extra_mg
+      value: 0.138103
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: iron_loss_extra_mg
+      value: 0.97096
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: iron_loss_extra_mg
+      value: 3.189617
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: iron_loss_extra_mg
+      value: 1.657256
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: iron_loss_extra_mg
+      value: 0.69203
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: iron_loss_extra_mg
+      value: 2.195195
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: iron_loss_extra_mg
+      value: 2.812163
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: iron_loss_extra_mg
+      value: 2.697943
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: iron_loss_extra_mg
+      value: 1.498812
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: iron_loss_extra_mg
+      value: 1.755847
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: iron_loss_extra_mg
+      value: 2.033706
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: iron_loss_extra_mg
+      value: 3.11377
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: iron_loss_extra_mg
+      value: 2.083754
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: iron_loss_extra_mg
+      value: 1.57302
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: iron_loss_extra_mg
+      value: 1.958774
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: iron_loss_extra_mg
+      value: 0.1183
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: iron_loss_extra_mg
+      value: 0.173949
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: iron_loss_extra_mg
+      value: 2.813528
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: iron_loss_extra_mg
+      value: 3.932751
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: iron_loss_extra_mg
+      value: 2.372735
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: iron_loss_extra_mg
+      value: 1.574399
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: iron_loss_extra_mg
+      value: 0.681397
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: iron_loss_extra_mg
+      value: 2.008954
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: iron_loss_extra_mg
+      value: 3.928307
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: iron_loss_extra_mg
+      value: 3.082093
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: iron_loss_extra_mg
+      value: 2.15847
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: iron_loss_extra_mg
+      value: 3.441159
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: iron_loss_extra_mg
+      value: 0.928705
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: iron_loss_extra_mg
+      value: 2.055087
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: iron_loss_extra_mg
+      value: 3.80987
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: iron_loss_extra_mg
+      value: 2.311179
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: iron_loss_extra_mg
+      value: 1.836527
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: iron_loss_extra_mg
+      value: 1.077118
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: iron_loss_extra_mg
+      value: 2.191985
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: iron_loss_extra_mg
+      value: 3.828465
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: iron_loss_extra_mg
+      value: 0.022837
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: iron_loss_extra_mg
+      value: 3.134621
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: iron_loss_extra_mg
+      value: 3.281944
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: iron_loss_extra_mg
+      value: 3.544718
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: iron_loss_extra_mg
+      value: 2.962014
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: iron_loss_extra_mg
+      value: 3.23656
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: iron_loss_extra_mg
+      value: 2.074713
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: iron_loss_extra_mg
+      value: 2.245431
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: iron_loss_extra_mg
+      value: 1.704363
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: iron_loss_extra_mg
+      value: 0.224493
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: iron_loss_extra_mg
+      value: 3.480041
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: iron_loss_extra_mg
+      value: 2.279997
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: iron_loss_extra_mg
+      value: 0.799358
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: iron_loss_extra_mg
+      value: 2.018882
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: iron_loss_extra_mg
+      value: 1.9397
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: iron_loss_extra_mg
+      value: 1.42716
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: iron_loss_extra_mg
+      value: 1.384312
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']

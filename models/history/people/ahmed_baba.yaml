@@ -1,0 +1,45 @@
+metadata:
+  name: ahmed_baba
+  version: '1'
+  lm_format_version: '1.1'
+  description: Ahmad Baba al-Timbukti, scholar of law and grammar in Timbuktu.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  reviewed: false - Drafted with AI assistance; facts from the card of The Past Is Yet to Come, entries marked to_check not yet read against the source.
+variables:
+  lonlat: {type: state, unit: degree, description: Where he lived as longitude and latitude}
+equations:
+  timbuktu:
+    description: Timbuktu, where he was born and lived until 1594 and again from 1608.
+    priority: 2
+    reference: britannica_ahmad_baba
+    dynamics: {lonlat: '[-3.0, 16.77]'}
+  marrakesh:
+    description: Deported to Marrakesh in 1594, allowed home in 1608.
+    condition: year >= 1594 and year <= 1607
+    priority: 1
+    reference: britannica_ahmad_baba
+    dynamics: {lonlat: '[-8.0, 31.63]'}
+simulation:
+  step_size: {value: 1, unit: year}
+  start_date: '1556-01-01'
+  end_date: '1627-04-22'
+references:
+  - id: britannica_ahmad_baba
+    citation: Encyclopaedia Britannica, Aḥmad Bābā.
+  - id: moroccan_archives
+    citation: West Africa Seen from Moroccan Manuscript Archives, History in Africa, section on Aḥmad Bābā.
+  - id: btu_ahmad_baba
+    citation: BTU Cottbus, Report 2, Ahmed Baba al-Timbukti (1556 to 1627).
+    url: https://www-docs.b-tu.de/fg-technik-umwelt-soziologie/public/btu4future/Bilillee/Report_2_Ahmed%20Baba%20al-Timbukti%20(1556%E2%80%931627)_compressed.pdf
+  - {year: 1556, fact: Born., reference: btu_ahmad_baba}
+  - {year: 1591, fact: A Moroccan army took Timbuktu., reference: [britannica_ahmad_baba, btu_ahmad_baba]}
+  - {year: 1594, fact: Accused of resisting the authority of the sultan, he was deported to Marrakesh., reference: [britannica_ahmad_baba, moroccan_archives]}
+  - {year: 1608, fact: He was allowed to return to Timbuktu., reference: [britannica_ahmad_baba, btu_ahmad_baba]}
+  - {year: 1627, fact: He died in Timbuktu on 22 April 1627., reference: [britannica_ahmad_baba, btu_ahmad_baba]}

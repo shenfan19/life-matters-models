@@ -1,0 +1,797 @@
+metadata:
+  name: iceland_1783
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: 'Iceland under the Danish crown: the Laki eruption of June 1783 to February 1784 and the famine that followed, the Haze Hardships (Móðuharðindin), with the smallpox epidemic of 1785 to 1787. Households lived on sheep, cows and hay, and on fishing in the winter season on the south and west coasts; the eruption spread haze and fluorine over the pastures, and in two years most of the livestock died. The strata are those of the 1703 census, the last full count before the eruption: landed people, tenant farmers, cottars, servants and paupers. Inputs are deltas from an ordinary year in units of a person''s yearly need, scaled by the exposure of each stratum. Shares are of persons, not of households, because servants and paupers lived inside farm households. Relief from Denmark arrived from July 1784. The point has no military inputs. The population counts and the census of 1785 are kept as anchors for checking only.'
+    result: 'A point of the surroundings: what the people of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: 'Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The shares of strata are from 1703, eighty years before the eruption. The shock is national, while the record differs by district: the districts next to the fissure lost their livestock in weeks, and the north had the highest deaths in 1784. The numbers are marked as sources, estimates or assumptions; they do not represent the position of any state, people or faith, and corrections are welcome.'
+    place: Iceland
+    strata:
+    - landed
+    - tenant
+    - cottar
+    - servant
+    - pauper
+    strata_source:
+      evidence_level: estimate
+      reference: 'Eiríkur G. Guðmundsson 2015, The 1703 Census: Our Heritage, National Archives of Iceland, p. 25-26, from Manntalið 1703, Hagskýrslur Íslands II 21 (Reykjavík 1960), p. 19: in 1703 heads of household were 28% of the population, children 33%, relatives 6%, workers in service 18%, workers not in service 1%, paupers 13% and vagrants 1%; 8,191 households of 6.1 persons on average. Jón Kristinn Einarsson 2025, review of Guðmundur Jónsson (ed.) 2024, Ástand Íslands um 1700, 1700-tal 2025, doi:10.7557/8416: 96% of farmers were tenants, about 4% of land was held by owner-occupants. Shares are of persons in 1703. The split of heads, children and relatives between landed, tenant and cottar households is an assumption. Food, wealth, work and exposure are estimates; the order of exposure follows Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994,
+        doi:10.5194/nhess-24-2971-2024, supplement S3.2: hunger as a cause of death was most common among vagrants, then paupers, with cottars and servants between paupers and farmers, and rare among officials and merchants.'
+  ratings:
+    variable: 0.25 - The eruption, the livestock counts and the deaths are recorded; the sizes of the food shock are estimates
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - iceland
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 1778
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1790
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1782
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1787
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: Scattered farms with households of about six persons; smallpox came only with ships, so it returned at intervals of decades. The value is an assumption.
+  marriage_age_female:
+    type: parameter
+    value: 27
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: assumption
+    reference: 'Late marriage: a household needed a farm lease, and servants, about a fifth of the population, rarely married while in service. The ages are assumptions; the analysis of the 1703 and 1729 censuses by Ólöf Garðarsdóttir in Guðmundur Jónsson (ed.) 2024, Ástand Íslands um 1700, ch. 4, is the place to check them. to_check'
+  marriage_age_male:
+    type: parameter
+    value: 30
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: assumption
+    reference: As for women. to_check
+  share_landed:
+    type: parameter
+    value: 0.03
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of persons in this stratum: officials, merchants and farmers who owned their land'
+    evidence_level: estimate
+    reference: 'Jón Kristinn Einarsson 2025, review of Guðmundur Jónsson (ed.) 2024, Ástand Íslands um 1700, 1700-tal 2025, doi:10.7557/8416: about 4% of farmers owned the land they farmed; officials and merchants were a small elite. The share of persons is an estimate.'
+  food_landed:
+    type: parameter
+    value: 1.3
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: officials, merchants and farmers who owned their land'
+    evidence_level: estimate
+    reference: Milk, meat and fish in an ordinary year, little grain from the trade posts; the size is an estimate.
+  wealth_landed:
+    type: parameter
+    value: 0.6
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: officials, merchants and farmers who owned their land'
+    evidence_level: estimate
+    reference: Livestock and goods; the size is an estimate.
+  activity_landed:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: officials, merchants and farmers who owned their land'
+    evidence_level: estimate
+    reference: Haymaking, herding and the winter fishing season; the size is an estimate.
+  exposure_landed:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: officials, merchants and farmers who owned their land'
+    evidence_level: estimate
+    reference: 'Order of exposure from Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement S3.2, causes of death by social status, January 1784 to September 1785; the sizes are estimates.'
+  share_tenant:
+    type: parameter
+    value: 0.51
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of persons in this stratum: tenant farmers on a farm of their own lease, with their children and relatives'
+    evidence_level: estimate
+    reference: 'Eiríkur G. Guðmundsson 2015, The 1703 Census: Our Heritage, National Archives of Iceland, p. 25-26, from Manntalið 1703, Hagskýrslur Íslands II 21 (Reykjavík 1960), p. 19: heads, children and relatives 67% of persons; Jón Kristinn Einarsson 2025, review of Guðmundur Jónsson (ed.) 2024, Ástand Íslands um 1700, 1700-tal 2025, doi:10.7557/8416: 96% of farmers were tenants, leases mostly for one year. The part of the 67% in tenant households is an assumption.'
+  food_tenant:
+    type: parameter
+    value: 1.05
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: tenant farmers on a farm of their own lease, with their children and relatives'
+    evidence_level: estimate
+    reference: Milk, meat and fish in an ordinary year, little grain from the trade posts; the size is an estimate.
+  wealth_tenant:
+    type: parameter
+    value: 0.25
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: tenant farmers on a farm of their own lease, with their children and relatives'
+    evidence_level: estimate
+    reference: Livestock and goods; the size is an estimate.
+  activity_tenant:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: tenant farmers on a farm of their own lease, with their children and relatives'
+    evidence_level: estimate
+    reference: Haymaking, herding and the winter fishing season; the size is an estimate.
+  exposure_tenant:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: tenant farmers on a farm of their own lease, with their children and relatives'
+    evidence_level: estimate
+    reference: 'Order of exposure from Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement S3.2, causes of death by social status, January 1784 to September 1785; the sizes are estimates.'
+  share_cottar:
+    type: parameter
+    value: 0.13
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of persons in this stratum: cottars on outlying plots and fishing cottars with little or no livestock'
+    evidence_level: assumption
+    reference: 'Eiríkur G. Guðmundsson 2015, The 1703 Census: Our Heritage, National Archives of Iceland, p. 25-26, from Manntalið 1703, Hagskýrslur Íslands II 21 (Reykjavík 1960), p. 19: heads of household were farmers on assessed farms, farmers on outlying farms, cottars and lodgers. The share of persons in cottar households is an assumption.'
+  food_cottar:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: cottars on outlying plots and fishing cottars with little or no livestock'
+    evidence_level: estimate
+    reference: Milk, meat and fish in an ordinary year, little grain from the trade posts; the size is an estimate.
+  wealth_cottar:
+    type: parameter
+    value: 0.12
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: cottars on outlying plots and fishing cottars with little or no livestock'
+    evidence_level: estimate
+    reference: Livestock and goods; the size is an estimate.
+  activity_cottar:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: cottars on outlying plots and fishing cottars with little or no livestock'
+    evidence_level: estimate
+    reference: Haymaking, herding and the winter fishing season; the size is an estimate.
+  exposure_cottar:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: cottars on outlying plots and fishing cottars with little or no livestock'
+    evidence_level: estimate
+    reference: 'Order of exposure from Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement S3.2, causes of death by social status, January 1784 to September 1785; the sizes are estimates.'
+  share_servant:
+    type: parameter
+    value: 0.19
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of persons in this stratum: farm servants hired by the year into a farmer''s household'
+    evidence_level: historical
+    reference: 'Eiríkur G. Guðmundsson 2015, The 1703 Census: Our Heritage, National Archives of Iceland, p. 25-26, from Manntalið 1703, Hagskýrslur Íslands II 21 (Reykjavík 1960), p. 19: workers in service 18% and workers not in service 1% of the population in 1703. Everyone was required to belong to a household; servants changed places only on the moving days in late May and early June.'
+  food_servant:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: farm servants hired by the year into a farmer''s household'
+    evidence_level: estimate
+    reference: Milk, meat and fish in an ordinary year, little grain from the trade posts; the size is an estimate.
+  wealth_servant:
+    type: parameter
+    value: 0.05
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: farm servants hired by the year into a farmer''s household'
+    evidence_level: estimate
+    reference: Livestock and goods; the size is an estimate.
+  activity_servant:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: farm servants hired by the year into a farmer''s household'
+    evidence_level: estimate
+    reference: Haymaking, herding and the winter fishing season; the size is an estimate.
+  exposure_servant:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: farm servants hired by the year into a farmer''s household'
+    evidence_level: estimate
+    reference: 'Order of exposure from Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement S3.2, causes of death by social status, January 1784 to September 1785; the sizes are estimates.'
+  share_pauper:
+    type: parameter
+    value: 0.14
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of persons in this stratum: paupers boarded on farms by the district, and vagrants'
+    evidence_level: historical
+    reference: 'Eiríkur G. Guðmundsson 2015, The 1703 Census: Our Heritage, National Archives of Iceland, p. 25-26, from Manntalið 1703, Hagskýrslur Íslands II 21 (Reykjavík 1960), p. 19: paupers 13% and vagrants 1% of the population in 1703; paupers were placed in households by the district and listed last.'
+  food_pauper:
+    type: parameter
+    value: 0.85
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: paupers boarded on farms by the district, and vagrants'
+    evidence_level: estimate
+    reference: Milk, meat and fish in an ordinary year, little grain from the trade posts; the size is an estimate.
+  wealth_pauper:
+    type: parameter
+    value: 0.02
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: paupers boarded on farms by the district, and vagrants'
+    evidence_level: estimate
+    reference: Livestock and goods; the size is an estimate.
+  activity_pauper:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: paupers boarded on farms by the district, and vagrants'
+    evidence_level: estimate
+    reference: Haymaking, herding and the winter fishing season; the size is an estimate.
+  exposure_pauper:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: paupers boarded on farms by the district, and vagrants'
+    evidence_level: estimate
+    reference: 'Order of exposure from Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement S3.2, causes of death by social status, January 1784 to September 1785; the sizes are estimates.'
+  usable_food_landed:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: officials, merchants and farmers who owned their land'
+  usable_food_tenant:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: tenant farmers on a farm of their own lease, with their children and relatives'
+  usable_food_cottar:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: cottars on outlying plots and fishing cottars with little or no livestock'
+  usable_food_servant:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: farm servants hired by the year into a farmer''s household'
+  usable_food_pauper:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: 'Food a person of this stratum has in the year, after the shock reaches the household: paupers boarded on farms by the district, and vagrants'
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1782
+        food_delta: -0.05
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in the northeast a harsh winter in 1781-82, poor growth of grass in 1782 and another harsh winter in 1782-83. The record is regional; the national sizes are assumptions. to_check'
+      - year: 1783
+        food_delta: -0.15
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the Laki fissure erupted from June 1783 to February 1784; the haze largely stopped fishing in the summer of 1783, milk fell to half or less soon after the haze arrived, sheep near the fissure died within two weeks, elsewhere over months; the hay of 1783 was poor and the winter of 1783-84 severe. Deaths in 1783 were not above the mean of 1773-1782. The sizes are estimates. to_check'
+      - year: 1784
+        food_delta: -0.45
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in 1785 the counties held about 74% fewer ewes, 47% fewer cows and 52% fewer horses than in 1703 (supplement table S3, 1785 counts from Rafnsson 1984); sea ice blocked the spring fishing in the north in 1784 and a wet summer hindered the hay in the southwest; relief from Denmark arrived from July 1784 and came to about two weeks of extra provisions for the country; 5,625 deaths in 1784 against a mean of 1,370 in 1773-1782 (supplement table S2, summed over counties), mostly from hunger and the diseases that come with it. The size of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1785
+        food_delta: -0.35
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: 5,599 deaths in 1785 (supplement table S2, summed over counties); 99 deaths from scurvy registered, 88 of them in Gullbringusýsla, mostly early in 1785; smallpox arrived with a trade ship and spread from the southwest from October 1785. No record of the weather of 1785 was read. The sizes are estimates. to_check'
+      - year: 1786
+        food_delta: -0.15
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: smallpox spread over the country in 1786 and kept mortality high; it killed mostly people born after the outbreak of the early 1760s. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural decrease of 1,191 in 1786. The livestock was still far below its former size; the size of the shortfall is an assumption. to_check'
+      - year: 1787
+        food_delta: -0.05
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the smallpox epidemic lasted from 1785 to 1787. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural increase of 300 in 1787. The sizes are assumptions. to_check'
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1782
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in the northeast a harsh winter in 1781-82, poor growth of grass in 1782 and another harsh winter in 1782-83. The record is regional; the national sizes are assumptions. to_check'
+      - year: 1783
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the Laki fissure erupted from June 1783 to February 1784; the haze largely stopped fishing in the summer of 1783, milk fell to half or less soon after the haze arrived, sheep near the fissure died within two weeks, elsewhere over months; the hay of 1783 was poor and the winter of 1783-84 severe. Deaths in 1783 were not above the mean of 1773-1782. The sizes are estimates. to_check'
+      - year: 1784
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in 1785 the counties held about 74% fewer ewes, 47% fewer cows and 52% fewer horses than in 1703 (supplement table S3, 1785 counts from Rafnsson 1984); sea ice blocked the spring fishing in the north in 1784 and a wet summer hindered the hay in the southwest; relief from Denmark arrived from July 1784 and came to about two weeks of extra provisions for the country; 5,625 deaths in 1784 against a mean of 1,370 in 1773-1782 (supplement table S2, summed over counties), mostly from hunger and the diseases that come with it. The size of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1785
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: 5,599 deaths in 1785 (supplement table S2, summed over counties); 99 deaths from scurvy registered, 88 of them in Gullbringusýsla, mostly early in 1785; smallpox arrived with a trade ship and spread from the southwest from October 1785. No record of the weather of 1785 was read. The sizes are estimates. to_check'
+      - year: 1786
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: smallpox spread over the country in 1786 and kept mortality high; it killed mostly people born after the outbreak of the early 1760s. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural decrease of 1,191 in 1786. The livestock was still far below its former size; the size of the shortfall is an assumption. to_check'
+      - year: 1787
+        fluid_delta: 0.0
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the smallpox epidemic lasted from 1785 to 1787. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural increase of 300 in 1787. The sizes are assumptions. to_check'
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1782
+        cold_level: 0.3
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in the northeast a harsh winter in 1781-82, poor growth of grass in 1782 and another harsh winter in 1782-83. The record is regional; the national sizes are assumptions. to_check'
+      - year: 1783
+        cold_level: 0.3
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the Laki fissure erupted from June 1783 to February 1784; the haze largely stopped fishing in the summer of 1783, milk fell to half or less soon after the haze arrived, sheep near the fissure died within two weeks, elsewhere over months; the hay of 1783 was poor and the winter of 1783-84 severe. Deaths in 1783 were not above the mean of 1773-1782. The sizes are estimates. to_check'
+      - year: 1784
+        cold_level: 0.8
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in 1785 the counties held about 74% fewer ewes, 47% fewer cows and 52% fewer horses than in 1703 (supplement table S3, 1785 counts from Rafnsson 1984); sea ice blocked the spring fishing in the north in 1784 and a wet summer hindered the hay in the southwest; relief from Denmark arrived from July 1784 and came to about two weeks of extra provisions for the country; 5,625 deaths in 1784 against a mean of 1,370 in 1773-1782 (supplement table S2, summed over counties), mostly from hunger and the diseases that come with it. The size of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1785
+        cold_level: 0.0
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: 5,599 deaths in 1785 (supplement table S2, summed over counties); 99 deaths from scurvy registered, 88 of them in Gullbringusýsla, mostly early in 1785; smallpox arrived with a trade ship and spread from the southwest from October 1785. No record of the weather of 1785 was read. The sizes are estimates. to_check'
+      - year: 1786
+        cold_level: 0.0
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: smallpox spread over the country in 1786 and kept mortality high; it killed mostly people born after the outbreak of the early 1760s. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural decrease of 1,191 in 1786. The livestock was still far below its former size; the size of the shortfall is an assumption. to_check'
+      - year: 1787
+        cold_level: 0.0
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the smallpox epidemic lasted from 1785 to 1787. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural increase of 300 in 1787. The sizes are assumptions. to_check'
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1782
+        epidemic_level: 0.0
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in the northeast a harsh winter in 1781-82, poor growth of grass in 1782 and another harsh winter in 1782-83. The record is regional; the national sizes are assumptions. to_check'
+      - year: 1783
+        epidemic_level: 0.0
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the Laki fissure erupted from June 1783 to February 1784; the haze largely stopped fishing in the summer of 1783, milk fell to half or less soon after the haze arrived, sheep near the fissure died within two weeks, elsewhere over months; the hay of 1783 was poor and the winter of 1783-84 severe. Deaths in 1783 were not above the mean of 1773-1782. The sizes are estimates. to_check'
+      - year: 1784
+        epidemic_level: 0.2
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: in 1785 the counties held about 74% fewer ewes, 47% fewer cows and 52% fewer horses than in 1703 (supplement table S3, 1785 counts from Rafnsson 1984); sea ice blocked the spring fishing in the north in 1784 and a wet summer hindered the hay in the southwest; relief from Denmark arrived from July 1784 and came to about two weeks of extra provisions for the country; 5,625 deaths in 1784 against a mean of 1,370 in 1773-1782 (supplement table S2, summed over counties), mostly from hunger and the diseases that come with it. The size of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1785
+        epidemic_level: 0.3
+        evidence_level: estimate
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: 5,599 deaths in 1785 (supplement table S2, summed over counties); 99 deaths from scurvy registered, 88 of them in Gullbringusýsla, mostly early in 1785; smallpox arrived with a trade ship and spread from the southwest from October 1785. No record of the weather of 1785 was read. The sizes are estimates. to_check'
+      - year: 1786
+        epidemic_level: 0.6
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: smallpox spread over the country in 1786 and kept mortality high; it killed mostly people born after the outbreak of the early 1760s. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural decrease of 1,191 in 1786. The livestock was still far below its former size; the size of the shortfall is an assumption. to_check'
+      - year: 1787
+        epidemic_level: 0.2
+        evidence_level: assumption
+        reference: 'Wieners and Hálfdanarson 2024, "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland?, Natural Hazards and Earth System Sciences 24: 2971-2994, doi:10.5194/nhess-24-2971-2024: the smallpox epidemic lasted from 1785 to 1787. Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson and Magnússon (eds.) 1997, Hagskinna: natural increase of 300 in 1787. The sizes are assumptions. to_check'
+  usable_food_landed:
+    description: 'The food of an ordinary year plus the change of the year, scaled by the exposure of the stratum: officials, merchants and farmers who owned their land'
+    dynamics:
+      usable_food_landed: max(0, food_landed + food_delta * exposure_landed)
+  usable_food_tenant:
+    description: 'The food of an ordinary year plus the change of the year, scaled by the exposure of the stratum: tenant farmers on a farm of their own lease, with their children and relatives'
+    dynamics:
+      usable_food_tenant: max(0, food_tenant + food_delta * exposure_tenant)
+  usable_food_cottar:
+    description: 'The food of an ordinary year plus the change of the year, scaled by the exposure of the stratum: cottars on outlying plots and fishing cottars with little or no livestock'
+    dynamics:
+      usable_food_cottar: max(0, food_cottar + food_delta * exposure_cottar)
+  usable_food_servant:
+    description: 'The food of an ordinary year plus the change of the year, scaled by the exposure of the stratum: farm servants hired by the year into a farmer''s household'
+    dynamics:
+      usable_food_servant: max(0, food_servant + food_delta * exposure_servant)
+  usable_food_pauper:
+    description: 'The food of an ordinary year plus the change of the year, scaled by the exposure of the stratum: paupers boarded on farms by the district, and vagrants'
+    dynamics:
+      usable_food_pauper: max(0, food_pauper + food_delta * exposure_pauper)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1778-01-01'
+  end_date: '1790-12-31'
+  output_variables:
+  - usable_food_landed
+  - usable_food_tenant
+  - usable_food_cottar
+  - usable_food_servant
+  - usable_food_pauper
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: 'Wieners, C. and Hálfdanarson, G. 2024. "More poison than words can describe": what did people die of after the 1783 Laki eruption in Iceland? Natural Hazards and Earth System Sciences 24: 2971-2994. doi:10.5194/nhess-24-2971-2024'
+  contributes: The eruption and its effects on fishing, milk, livestock and hay; deaths by year and county; causes of death by status; relief; scurvy and smallpox; livestock in 1785
+  side: modern_study
+  read: full
+- citation: 'Statistics Iceland, table MAN00000, Population - key figures 1703-2026, after Jónsson, G. and Magnússon, M. S. (eds.) 1997, Hagskinna: Icelandic Historical Statistics, Reykjavík'
+  contributes: Population on 1 January and natural increase by year
+  side: own_people
+  read: full
+- citation: 'Statistics Iceland, table CEN9901, Census: population by sex and age groups 1703-2021'
+  contributes: Censuses of 1703 and 1785 by age and sex
+  side: own_people
+  read: full
+- citation: 'Eiríkur G. Guðmundsson 2015. The 1703 Census: Our Heritage. National Archives of Iceland; citing Manntalið 1703, Hagskýrslur Íslands II 21, Reykjavík 1960, p. 19'
+  contributes: Composition of the population in 1703; households; servants and paupers
+  side: own_people
+  read: full
+- citation: Jón Kristinn Einarsson 2025. Review of Guðmundur Jónsson (ed.) 2024, Ástand Íslands um 1700. 1700-tal. doi:10.7557/8416
+  contributes: Tenancy and owner-occupied land around 1700
+  side: modern_study
+  read: full
+- citation: 'Thordarson, T. and Self, S. 2003. Atmospheric and environmental effects of the 1783-1784 Laki eruption: a review and reassessment. Journal of Geophysical Research 108. doi:10.1029/2001JD002042'
+  contributes: Share of livestock that died
+  side: modern_study
+  read: summary
+- citation: 'Gísli Gunnarsson 1983. Monopoly Trade and Economic Stagnation: Studies in the Foreign Trade of Iceland 1602-1787. Lund'
+  contributes: Years of the royal trade monopoly
+  side: modern_study
+  read: summary
+- citation: 'Rafnsson, S. 1984, and other chapters in Skaftáreldar 1783-84: ritgerðir og heimildir. Mál og Menning, Reykjavík'
+  contributes: Livestock counts of 1785, through Wieners and Hálfdanarson 2024
+  side: modern_study
+  read: summary
+- citation: 'Jón Steingrímsson 1788, translated by Kunz, K. 1998, Fires of the Earth: The Laki Eruption 1783-1784'
+  contributes: Eyewitness account from the district next to the fissure, through Wieners and Hálfdanarson 2024
+  side: contemporary
+  read: summary
+- strand: economy
+  years:
+  - 1781
+  - 1782
+  fact: In the northeast a harsh winter in 1781-82, poor growth of grass in 1782 and another harsh winter in 1782-83.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: economy
+  years:
+  - 1783
+  - 1783
+  fact: The Laki fissure erupted from 8 June 1783 to February 1784. The haze largely stopped fishing in the summer, milk fell to half or less soon after the haze arrived, sheep near the fissure began to die within two weeks and elsewhere over months; the hay was poor and the winter of 1783-84 severe.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: economy
+  years:
+  - 1783
+  - 1784
+  fact: About four fifths of the sheep and half of the cattle and horses died.
+  evidence_level: historical
+  reference: 'Thordarson and Self 2003, Atmospheric and environmental effects of the 1783-1784 Laki eruption: a review and reassessment, Journal of Geophysical Research 108, doi:10.1029/2001JD002042; the base year of the shares was not read. to_check'
+- strand: economy
+  years:
+  - 1784
+  - 1784
+  fact: Sea ice blocked the spring fishing in the north, and a wet summer hindered the hay in the southwest.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: economy
+  years:
+  - 1785
+  - 1785
+  fact: 'Livestock counted in the counties: 43,895 ewes, 12,898 cows and 12,828 horses, 74%, 47% and 52% fewer than in 1703. With a cow counted as six ewes, about 20,200 cow units against about 52,400 in 1703, 61% fewer.'
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement table S3, the 1785 counts from Rafnsson 1984, in Skaftáreldar 1783-84: ritgerðir og heimildir, Mál og Menning; the cow units are computed here. to_check'
+- strand: polity
+  years:
+  - 1778
+  - 1787
+  fact: Iceland was ruled by the Danish king, and its trade was a royal monopoly. From 1788 the trade was opened to all subjects of the Danish crown.
+  evidence_level: historical
+  reference: 'Gísli Gunnarsson 1983, Monopoly Trade and Economic Stagnation: Studies in the Foreign Trade of Iceland 1602-1787, Lund; the years were not read against the source. to_check'
+- strand: polity
+  years:
+  - 1784
+  - 1784
+  fact: Relief from Denmark arrived from July 1784; it came to about two weeks of extra provisions for the country. Farmers near the eruption and people who had fled received cash aid, and the trading posts at Eyrarbakki and in Vestmannaeyjar supplied the refugees.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: military
+  years:
+  - 1778
+  - 1790
+  fact: Iceland had no standing army and no conscription, and no fighting is recorded in these years. Service, its length and its risks do not apply.
+  evidence_level: estimate
+  reference: No source specific to military service was read. to_check
+- strand: health
+  years:
+  - 1778
+  - 1782
+  fact: Deaths in an ordinary year, mean over 1773-1782.
+  value: 1370
+  unit: deaths per year
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement table S2, summed over counties. to_check'
+- strand: health
+  years:
+  - 1783
+  - 1783
+  fact: Deaths were not above the usual; respiratory causes were 3.2% of deaths in the second half of the year, against 3.0% a year earlier.
+  value: 1227
+  unit: deaths
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement table S2. to_check'
+- strand: health
+  years:
+  - 1784
+  - 1784
+  fact: Crude death rate 113 per thousand, 246 per thousand in Þingeyjarsýsla in the north. Most deaths came from hunger and the diseases that follow it; the paper finds the evidence for direct deaths from fluorine or air pollution weak.
+  value: 5625
+  unit: deaths
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement table S2. to_check'
+- strand: health
+  years:
+  - 1785
+  - 1785
+  fact: 99 deaths from scurvy were registered, 88 of them in Gullbringusýsla, mostly early in the year. From October smallpox, brought by a Danish trade ship, spread from the southwest.
+  value: 5599
+  unit: deaths
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024, supplement table S2. to_check'
+- strand: health
+  years:
+  - 1786
+  - 1787
+  fact: Smallpox spread over the whole country and lasted into 1787; most of those who died were born after the outbreak of the early 1760s.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: daily
+  years:
+  - 1778
+  - 1790
+  fact: Everyone had to belong to a household. Servants were hired by the year and lived in the farmer's house; they could change masters only on the moving days of late May and early June, and rarely married before they leased a farm. Paupers who could not keep themselves were boarded on the farms of the district.
+  evidence_level: historical
+  reference: 'Eiríkur G. Guðmundsson 2015, The 1703 Census: Our Heritage, National Archives of Iceland; the rule is described for 1703.'
+- strand: daily
+  years:
+  - 1783
+  - 1784
+  fact: About 500 of the 1,964 people of Vestur-Skaftafellssýsla, next to the fissure, fled their district.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: daily
+  years:
+  - 1785
+  - 1785
+  fact: The census of 1785 counted 40,623 persons.
+  value: 40623
+  unit: persons
+  evidence_level: historical
+  reference: 'Statistics Iceland, table CEN9901, Census: population by sex and age groups 1703-2021.'
+- strand: local
+  year: 1783
+  fact: Haze covers the sky in summer. Boats stay ashore, the milk falls to half, and the sheep begin to die.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: local
+  year: 1784
+  fact: Families from the district next to the fissure leave their farms and go west, and are fed at the trading posts on the coast.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: local
+  year: 1784
+  fact: In spring sea ice closes the harbours of the north and the boats cannot go out.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: local
+  year: 1784
+  fact: In July the relief ships from Denmark arrive; the grain is about two weeks of food for the country.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: local
+  year: 1785
+  fact: Early in the year, in the fishing places of the southwest with no milk or meat, people fall ill with scurvy.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'
+- strand: local
+  year: 1785
+  fact: The census of 1785 enters every member of the household.
+  evidence_level: historical
+  reference: Statistics Iceland, table CEN9901.
+- strand: local
+  year: 1786
+  fact: Smallpox comes from the southwest; the young, born after the last outbreak in the early 1760s, fall ill.
+  evidence_level: historical
+  reference: 'Wieners and Hálfdanarson 2024, NHESS 24: 2971-2994, doi:10.5194/nhess-24-2971-2024. to_check'

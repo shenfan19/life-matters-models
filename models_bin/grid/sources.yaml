@@ -1,0 +1,40 @@
+# Datasets the history grid draws on. Raw files are not kept in this repository; plugins/history/build_grid.py of the LM Reference Engine reads them from a folder
+# given on the command line and writes only derived values, each traceable to the source id here.
+# Licenses follow the data rule of the README: a source in the public domain, CC0 or CC BY gives values released under CC BY 4.0 with the source cited here;
+# a share-alike source gives files released under its own license, named in released_as; a source that is non-commercial, no-derivatives or of unknown license
+# is not used.
+
+sources:
+  lmr_v2_1:
+    citation: "Tardif R. et al. 2019, Last Millennium Reanalysis with an expanded proxy database and seasonal proxy modeling, Climate of the Past 15, 1251-1273"
+    url: https://atmos.washington.edu/~hakim/LMR/
+    files: [pdsi_MCruns_ensemble_mean_LMRv2.1.nc, air_MCruns_ensemble_mean_LMRv2.1.nc]
+    covers: global, about 2 degrees, annual, years 0 to 2000
+    used_for: [dryness, warmth]
+    license: CC0 1.0, as given by the NOAA NCEI catalog record of the LMR version 2 study
+  natural_earth_land_110m:
+    citation: Natural Earth, 1:110m physical vectors, land
+    url: https://github.com/nvkelso/natural-earth-vector
+    files: [geojson/ne_110m_land.geojson]
+    covers: global land outline
+    used_for: [cells]
+    license: public domain
+  biraben_plague_buntgen_2012:
+    citation: "Büntgen U. et al. 2012, Digitizing historical plague, Clinical Infectious Diseases 55(11), 1586-1588; from Biraben J.-N. 1975-1976, Les hommes et la peste en France et dans les pays européens et méditerranéens"
+    url: https://envidat.ch/dataset/digitizing-historical-plague
+    files: [Historical_plague_outbreaks.txt]
+    covers: towns of Europe and the Mediterranean, years 1347 to 1900, one row per recorded outbreak
+    used_for: [plague]
+    license: ODbL with Database Contents License
+    released_as: plague.i8 is released under ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/, with this citation as attribution
+    note: Known gaps in the Low Countries, Denmark, Scotland, Ireland and Central Europe (Roosen and Curtis 2018, Emerging Infectious Diseases 24(1)). The columns Lat_WGS84 and Lon_WGS84 hold longitude and latitude the other way round.
+  hyde_3_2_1:
+    citation: "Klein Goldewijk K. et al. 2017, Anthropogenic land use estimates for the Holocene, HYDE 3.2, Earth System Science Data 9, 927-953; data HYDE 3.2.1 baseline"
+    url: https://doi.org/10.17026/dans-25g-gez3
+    files: [popc, urbc, cropland, tot_rice, grazing, per century from 100 AD to 1900 AD, 5 arc-minute ascii grids]
+    covers: global, 5 arc-minutes, every century before 1700 and every decade after
+    used_for: [population, urban_population, cropland, rice, grazing]
+    license: CC0 1.0
+  # Checked to exist, to be added in later phases: OWDA, MADA, LBDA tree-ring drought atlases; ModE-RA; eVolv2k;
+  # HYDE 3.3 (CC BY 4.0, behind a browser check); D-PLACE (data files CC BY-NC, not usable under the rule above); Seshat Polaris2025; digitized Biraben plague outbreaks (ODbL);
+  # REACHES; Allen-Unger commodity prices (CC0 and CC BY-SA 4.0 versions).

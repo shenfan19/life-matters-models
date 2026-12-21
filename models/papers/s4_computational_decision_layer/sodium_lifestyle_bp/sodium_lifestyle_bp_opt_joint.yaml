@@ -1,0 +1,104 @@
+metadata:
+  name: sodium_lifestyle_bp_opt_joint
+  lm_format_version: "1.0"
+  description:
+    problem: "联合多目标优化同时调整运动量和每周运动频率，同时最小化SBP和最小化累计运动负担。完整物理机制与对比仿真见 imports 的 sodium_lifestyle_bp_sim。与仅体现单目标视角的 sodium_lifestyle_bp_opt_sbp.yaml 和 sodium_lifestyle_bp_opt_exercise.yaml 并列对比，才能体现联合优化揭示的权衡区间。"
+    method: "机制与 sodium_lifestyle_bp_sim.yaml 相同，完整机制列表见该文件 description.method；本文件把SBP与累计运动负担两个目标放进同一个多目标搜索，体现联合优化相对两个单目标最优各自能达到的权衡幅度。"
+  log:
+    "2026-08-05_00-00-00":
+      change: "description 补充 method 字段；results 移除已确认不可复现的历史前沿子块"
+      reason: "落实 ADR 0141：主文件只保留当前有效结论，历史前沿完整记录迁移至 history/2026-08-05_sodium_lifestyle_bp_opt_joint.yaml。"
+
+imports:
+  - ./sodium_lifestyle_bp_sim
+
+references:
+  - "见 ./sodium_lifestyle_bp_sim.yaml"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2028-12-31"
+  step_size:
+    value: 1
+    unit: hour
+    # 2026-06-22: 必须保持hour级分辨率——net_sodium_balance衰减半衰期≈16.6h，与day步长
+    # （24h）同尺度，day步长下Euler离散会严重失真（k*step≈1时单步几乎清零状态）。
+    # 靠下方mc.runs/algorithm缩减控制耗时，不能靠放大step_size。
+
+  objectives:
+    - variable: sbp
+      metric: final
+      direction: minimize
+      description: "最小化 3 年末 SBP（主要健康结局）"
+    - variable: exercise_burden
+      metric: final
+      direction: minimize
+      description: "最小化累计运动负担（MET-hour，运动时间成本代理）"
+
+  constraints:
+    - variable: sbp
+      condition: "<= 120"
+      description: "SBP 不超过 AHA 正常值上限（Whelton 2018）"
+
+  mc:
+    runs: 1
+    seed: 19
+    # 2026-06-22: 临时从5降为1做快速验证（k_pressure分布的个体差异在此先不纳入搜索）
+
+  algorithm:
+    population_size: 20
+    n_generations: 20
+    seed: 19
+    # 2026-06-22: 临时从80/150降为20/20做钠平衡修复后的快速验证（必须保持hour步长，
+    # 3年仿真单次评估仍较慢）；验证通过后如需更完整前沿可再调大重跑。
+
+  startpoint:
+    regimens:
+      # 背景：现代高钠饮食固定
+      - variable: sodium_intake
+        time_start: "12:00"
+        time_end: "12:00"
+        value: 4000
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "现代饮食背景（4000 mg/天，固定不优化）"
+
+      # T1+T3: 运动量 × 每周频率
+      - variable: active_met_hours
+        time_start: "08:00"
+        time_end: "08:00"
+        label: "运动方案：每次运动量 × 每周频率"
+        optimize:
+          value: [1.0, 30.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [3, 7]
+
+  results:
+    status: "2026-07-07 净钠盈余衰减状态bug修复后重新--opt核对通过，权衡结构（连续、单调）确认成立，替代2026-06-15建立在瞬时摄入/出汗脉冲不同步bug之上、不可复现的79解前沿。更早的历史前沿记录见 history/2026-08-05_sodium_lifestyle_bp_opt_joint.yaml。"
+    generated_at: "2026-07-07"
+    method: nsga2
+    n_solutions: 20
+    pareto_front:
+    - {x: [24.046851, 97.854483], f: [100.0, 26331.302136]}
+    - {x: [24.046851, 97.841736], f: [100.0, 26331.302136]}
+    - {x: [4.207237, 93.991491], f: [119.885508, 3946.388154]}
+    - {x: [19.110231, 79.96299], f: [108.456727, 14963.310489]}
+    - {x: [10.223856, 89.641316], f: [115.106455, 8005.279282]}
+    - {x: [10.917558, 91.602901], f: [113.38848, 10240.669805]}
+    - {x: [13.447421, 90.653934], f: [110.684839, 12627.127904]}
+    - {x: [8.551606, 72.859362], f: [116.572228, 6687.355883]}
+    - {x: [20.835507, 91.599684], f: [105.411582, 19543.705305]}
+    - {x: [5.007379, 90.65434], f: [118.694435, 4701.928723]}
+    - {x: [21.694779, 91.004179], f: [103.816753, 20371.397384]}
+    - {x: [20.806599, 88.492305], f: [108.123148, 16270.760787]}
+    - {x: [11.408653, 90.781862], f: [112.382647, 10712.725221]}
+    - {x: [26.536698, 90.856822], f: [101.556113, 24917.959841]}
+    - {x: [22.947257, 80.008956], f: [105.700922, 17967.70236]}
+    - {x: [12.415914, 90.781862], f: [111.543839, 11658.5429]}
+    - {x: [8.747544, 84.564341], f: [115.902446, 6849.327219]}
+    - {x: [23.344814, 90.781457], f: [102.442666, 21920.780701]}
+    - {x: [21.387329, 97.948499], f: [102.00098, 23419.125259]}
+    - {x: [21.694779, 76.221678], f: [106.909708, 16987.011876]}
+    recommended:
+      x: [4.207237, 93.991491]
+      f: [119.885508, 3946.388154]

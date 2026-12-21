@@ -1,0 +1,410 @@
+metadata:
+  name: england_1315
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: England in the Great Famine of 1315 to 1317, when rain ruined the harvests across northern Europe. Wet and cold rather than drought, so this card tests cold with food. No recorded outcome is kept as an anchor yet.
+    result: 'A point of the surroundings: what the households of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted.
+    place: a village in midland England
+    strata:
+    - landed
+    - holder
+    - landless
+    strata_source:
+      evidence_level: assumption
+      reference: Free tenants with land to spare, villeins holding a yardland or half, and cottars with a cottage and a garden who worked for others; shares and food are game assumptions.
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - england
+  status: draft
+imports:
+- /history/rules/strata_agrarian
+variables:
+  first_year:
+    type: parameter
+    value: 1310
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1325
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1315
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1317
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: nucleated villages, damp climate
+  marriage_age_female:
+    type: parameter
+    value: 21
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: assumption
+    reference: Free tenants with land to spare, villeins holding a yardland or half, and cottars with a cottage and a garden who worked for others; shares and food are game assumptions.
+  marriage_age_male:
+    type: parameter
+    value: 24
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: assumption
+    reference: Free tenants with land to spare, villeins holding a yardland or half, and cottars with a cottage and a garden who worked for others; shares and food are game assumptions.
+  share_landed:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: landed households'
+    evidence_level: assumption
+  food_landed:
+    type: parameter
+    value: 1.3
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: landed households'
+    evidence_level: assumption
+  wealth_landed:
+    type: parameter
+    value: 0.7
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: landed households'
+    evidence_level: assumption
+  activity_landed:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: landed households'
+    evidence_level: assumption
+  exposure_landed:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: landed households'
+    evidence_level: assumption
+  share_holder:
+    type: parameter
+    value: 0.5
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: holder households'
+    evidence_level: assumption
+  food_holder:
+    type: parameter
+    value: 1.12
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: holder households'
+    evidence_level: assumption
+  wealth_holder:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: holder households'
+    evidence_level: assumption
+  activity_holder:
+    type: parameter
+    value: 0.75
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: holder households'
+    evidence_level: assumption
+  exposure_holder:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: holder households'
+    evidence_level: assumption
+  share_landless:
+    type: parameter
+    value: 0.4
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: landless households'
+    evidence_level: assumption
+  food_landless:
+    type: parameter
+    value: 1.03
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: landless households'
+    evidence_level: assumption
+  wealth_landless:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: landless households'
+    evidence_level: assumption
+  activity_landless:
+    type: parameter
+    value: 0.85
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: landless households'
+    evidence_level: assumption
+  exposure_landless:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: landless households'
+    evidence_level: assumption
+  usable_food_landed:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a landed household has in the year, after the shock reaches the household
+  usable_food_holder:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a holder household has in the year, after the shock reaches the household
+  usable_food_landless:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of a landless household has in the year, after the shock reaches the household
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1315
+        food_delta: -0.25
+        evidence_level: historical
+        reference: Heavy rain from the spring of 1315 across northern Europe; the harvest failed and grain prices rose steeply. The sizes are assumptions. to_check
+      - year: 1316
+        food_delta: -0.35
+        evidence_level: historical
+        reference: The rains and the harvest failure came again in 1316, the worst year of the Great Famine. The sizes are assumptions. to_check
+      - year: 1317
+        food_delta: -0.15
+        evidence_level: historical
+        reference: The harvest of 1317 was still short; prices fell back from 1318. The sizes are assumptions. to_check
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1315
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: Heavy rain from the spring of 1315 across northern Europe; the harvest failed and grain prices rose steeply. The sizes are assumptions. to_check
+      - year: 1316
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: The rains and the harvest failure came again in 1316, the worst year of the Great Famine. The sizes are assumptions. to_check
+      - year: 1317
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: The harvest of 1317 was still short; prices fell back from 1318. The sizes are assumptions. to_check
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1315
+        cold_level: 0.3
+        evidence_level: historical
+        reference: Heavy rain from the spring of 1315 across northern Europe; the harvest failed and grain prices rose steeply. The sizes are assumptions. to_check
+      - year: 1316
+        cold_level: 0.3
+        evidence_level: historical
+        reference: The rains and the harvest failure came again in 1316, the worst year of the Great Famine. The sizes are assumptions. to_check
+      - year: 1317
+        cold_level: 0.1
+        evidence_level: historical
+        reference: The harvest of 1317 was still short; prices fell back from 1318. The sizes are assumptions. to_check
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1315
+        epidemic_level: 0.2
+        evidence_level: historical
+        reference: Heavy rain from the spring of 1315 across northern Europe; the harvest failed and grain prices rose steeply. The sizes are assumptions. to_check
+      - year: 1316
+        epidemic_level: 0.4
+        evidence_level: historical
+        reference: The rains and the harvest failure came again in 1316, the worst year of the Great Famine. The sizes are assumptions. to_check
+      - year: 1317
+        epidemic_level: 0.3
+        evidence_level: historical
+        reference: The harvest of 1317 was still short; prices fell back from 1318. The sizes are assumptions. to_check
+  usable_food_landed:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of landed households
+    dynamics:
+      usable_food_landed: max(0, food_landed + food_delta * exposure_landed)
+  usable_food_holder:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of holder households
+    dynamics:
+      usable_food_holder: max(0, food_holder + food_delta * exposure_holder)
+  usable_food_landless:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of landless households
+    dynamics:
+      usable_food_landless: max(0, food_landless + food_delta * exposure_landless)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1310-01-01'
+  end_date: '1325-12-31'
+  output_variables:
+  - usable_food_landed
+  - usable_food_holder
+  - usable_food_landless
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level

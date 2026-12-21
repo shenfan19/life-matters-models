@@ -1,0 +1,846 @@
+metadata:
+  name: jiangnan_1641
+  lm_format_version: '1.1'
+  updated: '2026-12-17'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. Entries marked to_check are not yet read against the source.
+  version: '2'
+  description:
+    problem: 'Countryside of the Taihu basin, Jiangnan, in the last years of the Ming, 1635 to 1644: the drought and locusts of 1640 and 1641, the famine prices of grain, and the epidemics of 1641 to 1643. Inputs are deltas from an ordinary year in units of a person''s yearly need, scaled by the exposure of each household. The game era data/eras/jiangnan_1641.yaml tells the same years. The Liaodong, suppression and training levies were added to the land tax per mu in these years (Mingshi, juan 78). The window ends with 1644, the year the capital fell; no fighting in this countryside falls within it.'
+    result: 'A point of the surroundings: what the households of this time and place had and met, year by year, in the input units of the body. It computes the food each stratum has after the shock and nothing else; the bodies are computed by the systems that read it. The strands record the world of the years by strand and enter no equation.'
+    limitations: Most sizes are estimates or assumptions; the evidence level of each value is given beside it. Outcomes kept as anchors are for checking only and are never fitted. The numbers are marked as historical, estimate or assumption and do not represent the position of any state, people or faith; corrections are welcome.
+    place: countryside of Suzhou, Jiaxing and Huzhou prefectures, Jiangnan, Ming China
+    strata:
+    - landed
+    - holder
+    - tenant
+    - hired
+    - bonded
+    strata_source:
+      evidence_level: estimate
+      reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou; Gu Yanwu, Rizhi lu, entry on servants: bondservants are most numerous in Wu, where some official families have one or two thousand; Adachi Keiji 1978, A farm enterprise of the late Ming and early Qing: the Shenshi nongshu reconsidered (in Japanese), Shirin 61(1), quoting the Shenshi nongshu (Huzhou, about 1640): a yearly hired hand costs five taels in wages and five shi five dou of rice, five taels five qian at the usual price. Landlord, owner-cultivator, tenant, hired labourer and bondservant households; the shares and food are estimates, the share of bondservant households an assumption.'
+  ratings:
+    variable: 0.25 - The events are recorded; their sizes are mostly estimates or assumptions
+    equation: 0.25 - One bookkeeping equation per stratum, no mechanism
+    simulation: 0.5 - Runs over the years of the point
+    optimization: 0.0 - Not an optimization model
+    importance: 0.5 - One point of the surroundings of a historical life
+    innovation: 0.25 - A recorded environment written in the input units of a body
+    confidence: 0.25 - Not yet reviewed against the sources
+  tags:
+  - historical
+  - surroundings
+  - ming
+  status: draft
+  visibility: public
+variables:
+  first_year:
+    type: parameter
+    value: 1635
+    unit: year
+    description: First year of the point
+  last_year:
+    type: parameter
+    value: 1644
+    unit: year
+    description: Last year of the point
+  shock_first:
+    type: parameter
+    value: 1636
+    unit: year
+    description: First year of the recorded shock
+  shock_last:
+    type: parameter
+    value: 1643
+    unit: year
+    description: Last year of the recorded shock
+  recorded:
+    type: input
+    value: 1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 for the years as recorded, 0 for the same years without the recorded changes
+  food_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of food from an ordinary year, in units of a person's yearly need, before the exposure of the household
+  fluid_delta:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - -1
+    - 1
+    description: Change of clean water from an ordinary year, in units of a person's yearly need
+  cold_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Extra cold of the year, 0 an ordinary year to 1 the hardest winter
+  epidemic_level:
+    type: state
+    value: 0.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Epidemic of the year, 0 none to 1 the worst
+  pathogen_exposure:
+    type: parameter
+    value: 0.45
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Exposure to pathogens in an ordinary year, 0 none to 1 the worst
+    evidence_level: assumption
+    reference: Humid rice country of the Taihu basin, dense villages and canals; the value is an assumption.
+  marriage_age_female:
+    type: parameter
+    value: 18
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, women
+    evidence_level: assumption
+    reference: No source for this place and these years has been read; the value is an assumption. Lineage genealogies of Jiangnan (Liu Ts'ui-jung 1992) are the source to check. to_check
+  marriage_age_male:
+    type: parameter
+    value: 21
+    unit: year
+    bounds:
+    - 10
+    - 40
+    description: Usual age at first marriage, men
+    evidence_level: assumption
+    reference: No source for this place and these years has been read; the value is an assumption. Lineage genealogies of Jiangnan (Liu Ts'ui-jung 1992) are the source to check. to_check
+  share_landed:
+    type: parameter
+    value: 0.05
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: landlord households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. Landlords and owner-cultivators together take the one in ten; the split between them, the food and the exposure are estimates. to_check'
+  food_landed:
+    type: parameter
+    value: 1.35
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: landlord households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. Landlords and owner-cultivators together take the one in ten; the split between them, the food and the exposure are estimates. to_check'
+  wealth_landed:
+    type: parameter
+    value: 0.75
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: landlord households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. Landlords and owner-cultivators together take the one in ten; the split between them, the food and the exposure are estimates. to_check'
+  activity_landed:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: landlord households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. Landlords and owner-cultivators together take the one in ten; the split between them, the food and the exposure are estimates. to_check'
+  exposure_landed:
+    type: parameter
+    value: 0.25
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: landlord households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. Landlords and owner-cultivators together take the one in ten; the split between them, the food and the exposure are estimates. to_check'
+  share_holder:
+    type: parameter
+    value: 0.07
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: owner-cultivator households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. The split between landlords and owner-cultivators, the food and the exposure are estimates. to_check'
+  food_holder:
+    type: parameter
+    value: 1.1
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: owner-cultivator households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. The split between landlords and owner-cultivators, the food and the exposure are estimates. to_check'
+  wealth_holder:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: owner-cultivator households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. The split between landlords and owner-cultivators, the food and the exposure are estimates. to_check'
+  activity_holder:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: owner-cultivator households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. The split between landlords and owner-cultivators, the food and the exposure are estimates. to_check'
+  exposure_holder:
+    type: parameter
+    value: 0.75
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: owner-cultivator households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou. The split between landlords and owner-cultivators, the food and the exposure are estimates. to_check'
+  share_tenant:
+    type: parameter
+    value: 0.65
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: tenant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou; the tenant after paying rent keeps a few dou, and some pay the rent one day and borrow the next. The share is reduced from nine in ten to make room for hired hands and bondservants; food and exposure are estimates.'
+  food_tenant:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: tenant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou; the tenant after paying rent keeps a few dou, and some pay the rent one day and borrow the next. The share is reduced from nine in ten to make room for hired hands and bondservants; food and exposure are estimates.'
+  wealth_tenant:
+    type: parameter
+    value: 0.12
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: tenant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou; the tenant after paying rent keeps a few dou, and some pay the rent one day and borrow the next. The share is reduced from nine in ten to make room for hired hands and bondservants; food and exposure are estimates.'
+  activity_tenant:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: tenant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou; the tenant after paying rent keeps a few dou, and some pay the rent one day and borrow the next. The share is reduced from nine in ten to make room for hired hands and bondservants; food and exposure are estimates.'
+  exposure_tenant:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: tenant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on the heavy land tax of Suzhou and Songjiang: of the people of Wu one in ten has land and nine in ten till land for others as tenants; a mu yields up to three shi, private rent eight or nine dou to one shi two or three dou; the tenant after paying rent keeps a few dou, and some pay the rent one day and borrow the next. The share is reduced from nine in ten to make room for hired hands and bondservants; food and exposure are estimates.'
+  share_hired:
+    type: parameter
+    value: 0.13
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: hired labourer households'
+    evidence_level: estimate
+    reference: 'Adachi Keiji 1978, A farm enterprise of the late Ming and early Qing: the Shenshi nongshu reconsidered (in Japanese), Shirin 61(1), quoting the Shenshi nongshu (Huzhou, about 1640): a yearly hired hand costs five taels in wages and five shi five dou of rice, five taels five qian at the usual price. Fujita 1985: in Jiashan in 1641 day labourers, vegetable sellers and beggars, who bought their rice, were hit hardest. The share, food and exposure are estimates.'
+  food_hired:
+    type: parameter
+    value: 0.95
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: hired labourer households'
+    evidence_level: estimate
+    reference: 'Adachi Keiji 1978, A farm enterprise of the late Ming and early Qing: the Shenshi nongshu reconsidered (in Japanese), Shirin 61(1), quoting the Shenshi nongshu (Huzhou, about 1640): a yearly hired hand costs five taels in wages and five shi five dou of rice, five taels five qian at the usual price. Fujita 1985: in Jiashan in 1641 day labourers, vegetable sellers and beggars, who bought their rice, were hit hardest. The share, food and exposure are estimates.'
+  wealth_hired:
+    type: parameter
+    value: 0.05
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: hired labourer households'
+    evidence_level: estimate
+    reference: 'Adachi Keiji 1978, A farm enterprise of the late Ming and early Qing: the Shenshi nongshu reconsidered (in Japanese), Shirin 61(1), quoting the Shenshi nongshu (Huzhou, about 1640): a yearly hired hand costs five taels in wages and five shi five dou of rice, five taels five qian at the usual price. Fujita 1985: in Jiashan in 1641 day labourers, vegetable sellers and beggars, who bought their rice, were hit hardest. The share, food and exposure are estimates.'
+  activity_hired:
+    type: parameter
+    value: 0.95
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: hired labourer households'
+    evidence_level: estimate
+    reference: 'Adachi Keiji 1978, A farm enterprise of the late Ming and early Qing: the Shenshi nongshu reconsidered (in Japanese), Shirin 61(1), quoting the Shenshi nongshu (Huzhou, about 1640): a yearly hired hand costs five taels in wages and five shi five dou of rice, five taels five qian at the usual price. Fujita 1985: in Jiashan in 1641 day labourers, vegetable sellers and beggars, who bought their rice, were hit hardest. The share, food and exposure are estimates.'
+  exposure_hired:
+    type: parameter
+    value: 1.0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: hired labourer households'
+    evidence_level: estimate
+    reference: 'Adachi Keiji 1978, A farm enterprise of the late Ming and early Qing: the Shenshi nongshu reconsidered (in Japanese), Shirin 61(1), quoting the Shenshi nongshu (Huzhou, about 1640): a yearly hired hand costs five taels in wages and five shi five dou of rice, five taels five qian at the usual price. Fujita 1985: in Jiashan in 1641 day labourers, vegetable sellers and beggars, who bought their rice, were hit hardest. The share, food and exposure are estimates.'
+  share_bonded:
+    type: parameter
+    value: 0.1
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Share of households in this stratum: bondservant households'
+    evidence_level: assumption
+    reference: 'Gu Yanwu, Rizhi lu, entry on servants: bondservants are most numerous in Wu, where some official families have one or two thousand. The share of households is an assumption; they are fed by the master household, and the exposure is an assumption.'
+  food_bonded:
+    type: parameter
+    value: 1.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 2
+    description: 'Food in an ordinary year, in units of what a person needs in a year: bondservant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on servants: bondservants are most numerous in Wu, where some official families have one or two thousand. The share of households is an assumption; they are fed by the master household, and the exposure is an assumption.'
+  wealth_bonded:
+    type: parameter
+    value: 0.02
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Wealth, 0 none to 1 the richest: bondservant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on servants: bondservants are most numerous in Wu, where some official families have one or two thousand. The share of households is an assumption; they are fed by the master household, and the exposure is an assumption.'
+  activity_bonded:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'Work of an adult, 0 none to 1 full field work: bondservant households'
+    evidence_level: estimate
+    reference: 'Gu Yanwu, Rizhi lu, entry on servants: bondservants are most numerous in Wu, where some official families have one or two thousand. The share of households is an assumption; they are fed by the master household, and the exposure is an assumption.'
+  exposure_bonded:
+    type: parameter
+    value: 0.5
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 'How much of a shock reaches the household, 0 none to 1 all: bondservant households'
+    evidence_level: assumption
+    reference: 'Gu Yanwu, Rizhi lu, entry on servants: bondservants are most numerous in Wu, where some official families have one or two thousand. The share of households is an assumption; they are fed by the master household, and the exposure is an assumption.'
+  usable_food_landed:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the landlord households has in the year, after the shock reaches the household
+  usable_food_holder:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the owner-cultivator households has in the year, after the shock reaches the household
+  usable_food_tenant:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the tenant households has in the year, after the shock reaches the household
+  usable_food_hired:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the hired labourer households has in the year, after the shock reaches the household
+  usable_food_bonded:
+    type: state
+    value: 0.0
+    unit: yearly need
+    bounds:
+    - 0
+    - 3
+    io_role: output
+    description: Food a person of the bondservant households has in the year, after the shock reaches the household
+equations:
+  ordinary_year:
+    description: Each step starts from an ordinary year; the recorded years overwrite it.
+    priority: 11
+    dynamics:
+      food_delta: '0'
+      fluid_delta: '0'
+      cold_level: '0'
+      epidemic_level: '0'
+  recorded_food_delta:
+    description: food_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1636
+        food_delta: -0.05
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1636 the drought of the lower Yangtze grew heavier, mostly grade II in Jiangxi and Zhejiang. The size of the shortfall is an estimate.'
+      - year: 1638
+        food_delta: -0.05
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1638 twenty counties on the borders of Jiangsu, Zhejiang and Anhui had drought of grade I or II, and locusts broke out in the lower Yangtze. The size of the shortfall is an estimate.'
+      - year: 1640
+        food_delta: -0.2
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1640 Jiaxing prefecture suffered drought and locusts and rice in Jiashan rose above two taels a shi; rice riots broke out in Suzhou in the sixth month and in other towns. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: grade IV drought in several places of Jiangsu, Zhejiang and Anhui. The usual price is about one tael a shi (Shenshi nongshu, as quoted by Adachi 1978). The size of the shortfall is an estimate.'
+      - year: 1641
+        food_delta: -0.4
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1641 an unprecedented drought and an outbreak of locusts in the Yangtze delta; in Jiashan the harvest was halved or lost and rice rose above three taels a shi. Chen Siying, Su Yun, Chen Xudong, Yang Liang Emlyn 2024, The spatio-temporal evolution of the Chongzhen drought (1627-1644) in China and its impact on famine, Climate of the Past 20: 2287-2307: the drought index of the Yangtze-Huai region peaked in 1641, with more than four months without rain in summer and autumn in the delta. Wu Youxing, Wenyi lun (1642), author''s preface: in 1641 epidemic qi spread in Shandong, Zhejiang and the two Zhili, worst in the fifth and sixth months, at times infecting whole households. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo,
+          Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: the epidemic peaked in 1641 in 174 counties. The sizes of the shortfall, of the water loss and of the epidemic are estimates.'
+      - year: 1642
+        food_delta: -0.25
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: Chen Longzheng wrote in 1642 that after years of flood and drought and last year''s locusts more than half the land within a thousand li had no harvest and nine households in ten dug roots and ground bark; refugees from Huzhou and Tongxiang came into Jiashan; gruel was carried out to the poor in the winter. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): epidemics in Suzhou prefecture in 1641 and 1642. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during
+          1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought of grade I along the lower Yangtze. The sizes of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1643
+        food_delta: -0.05
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought in the lower Yangtze in 1643. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): an epidemic with very high mortality is reported for the Suzhou area in 1643; the source of the figure is not named. The sizes are estimates. to_check'
+  recorded_fluid_delta:
+    description: fluid_delta of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1636
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1636 the drought of the lower Yangtze grew heavier, mostly grade II in Jiangxi and Zhejiang. The size of the shortfall is an estimate.'
+      - year: 1638
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1638 twenty counties on the borders of Jiangsu, Zhejiang and Anhui had drought of grade I or II, and locusts broke out in the lower Yangtze. The size of the shortfall is an estimate.'
+      - year: 1640
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1640 Jiaxing prefecture suffered drought and locusts and rice in Jiashan rose above two taels a shi; rice riots broke out in Suzhou in the sixth month and in other towns. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: grade IV drought in several places of Jiangsu, Zhejiang and Anhui. The usual price is about one tael a shi (Shenshi nongshu, as quoted by Adachi 1978). The size of the shortfall is an estimate.'
+      - year: 1641
+        fluid_delta: -0.1
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1641 an unprecedented drought and an outbreak of locusts in the Yangtze delta; in Jiashan the harvest was halved or lost and rice rose above three taels a shi. Chen Siying, Su Yun, Chen Xudong, Yang Liang Emlyn 2024, The spatio-temporal evolution of the Chongzhen drought (1627-1644) in China and its impact on famine, Climate of the Past 20: 2287-2307: the drought index of the Yangtze-Huai region peaked in 1641, with more than four months without rain in summer and autumn in the delta. Wu Youxing, Wenyi lun (1642), author''s preface: in 1641 epidemic qi spread in Shandong, Zhejiang and the two Zhili, worst in the fifth and sixth months, at times infecting whole households. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo,
+          Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: the epidemic peaked in 1641 in 174 counties. The sizes of the shortfall, of the water loss and of the epidemic are estimates.'
+      - year: 1642
+        fluid_delta: 0.0
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: Chen Longzheng wrote in 1642 that after years of flood and drought and last year''s locusts more than half the land within a thousand li had no harvest and nine households in ten dug roots and ground bark; refugees from Huzhou and Tongxiang came into Jiashan; gruel was carried out to the poor in the winter. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): epidemics in Suzhou prefecture in 1641 and 1642. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during
+          1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought of grade I along the lower Yangtze. The sizes of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1643
+        fluid_delta: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought in the lower Yangtze in 1643. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): an epidemic with very high mortality is reported for the Suzhou area in 1643; the source of the figure is not named. The sizes are estimates. to_check'
+  recorded_cold_level:
+    description: cold_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1636
+        cold_level: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1636 the drought of the lower Yangtze grew heavier, mostly grade II in Jiangxi and Zhejiang. The size of the shortfall is an estimate.'
+      - year: 1638
+        cold_level: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1638 twenty counties on the borders of Jiangsu, Zhejiang and Anhui had drought of grade I or II, and locusts broke out in the lower Yangtze. The size of the shortfall is an estimate.'
+      - year: 1640
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1640 Jiaxing prefecture suffered drought and locusts and rice in Jiashan rose above two taels a shi; rice riots broke out in Suzhou in the sixth month and in other towns. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: grade IV drought in several places of Jiangsu, Zhejiang and Anhui. The usual price is about one tael a shi (Shenshi nongshu, as quoted by Adachi 1978). The size of the shortfall is an estimate.'
+      - year: 1641
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1641 an unprecedented drought and an outbreak of locusts in the Yangtze delta; in Jiashan the harvest was halved or lost and rice rose above three taels a shi. Chen Siying, Su Yun, Chen Xudong, Yang Liang Emlyn 2024, The spatio-temporal evolution of the Chongzhen drought (1627-1644) in China and its impact on famine, Climate of the Past 20: 2287-2307: the drought index of the Yangtze-Huai region peaked in 1641, with more than four months without rain in summer and autumn in the delta. Wu Youxing, Wenyi lun (1642), author''s preface: in 1641 epidemic qi spread in Shandong, Zhejiang and the two Zhili, worst in the fifth and sixth months, at times infecting whole households. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo,
+          Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: the epidemic peaked in 1641 in 174 counties. The sizes of the shortfall, of the water loss and of the epidemic are estimates.'
+      - year: 1642
+        cold_level: 0.0
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: Chen Longzheng wrote in 1642 that after years of flood and drought and last year''s locusts more than half the land within a thousand li had no harvest and nine households in ten dug roots and ground bark; refugees from Huzhou and Tongxiang came into Jiashan; gruel was carried out to the poor in the winter. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): epidemics in Suzhou prefecture in 1641 and 1642. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during
+          1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought of grade I along the lower Yangtze. The sizes of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1643
+        cold_level: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought in the lower Yangtze in 1643. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): an epidemic with very high mortality is reported for the Suzhou area in 1643; the source of the figure is not named. The sizes are estimates. to_check'
+  recorded_epidemic_level:
+    description: epidemic_level of the recorded years, each with its evidence and source.
+    condition: recorded == 1
+    priority: 10
+    rows:
+      key: year
+      fill: none
+      data:
+      - year: 1636
+        epidemic_level: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1636 the drought of the lower Yangtze grew heavier, mostly grade II in Jiangxi and Zhejiang. The size of the shortfall is an estimate.'
+      - year: 1638
+        epidemic_level: 0.0
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: in 1638 twenty counties on the borders of Jiangsu, Zhejiang and Anhui had drought of grade I or II, and locusts broke out in the lower Yangtze. The size of the shortfall is an estimate.'
+      - year: 1640
+        epidemic_level: 0.0
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1640 Jiaxing prefecture suffered drought and locusts and rice in Jiashan rose above two taels a shi; rice riots broke out in Suzhou in the sixth month and in other towns. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: grade IV drought in several places of Jiangsu, Zhejiang and Anhui. The usual price is about one tael a shi (Shenshi nongshu, as quoted by Adachi 1978). The size of the shortfall is an estimate.'
+      - year: 1641
+        epidemic_level: 0.7
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: in 1641 an unprecedented drought and an outbreak of locusts in the Yangtze delta; in Jiashan the harvest was halved or lost and rice rose above three taels a shi. Chen Siying, Su Yun, Chen Xudong, Yang Liang Emlyn 2024, The spatio-temporal evolution of the Chongzhen drought (1627-1644) in China and its impact on famine, Climate of the Past 20: 2287-2307: the drought index of the Yangtze-Huai region peaked in 1641, with more than four months without rain in summer and autumn in the delta. Wu Youxing, Wenyi lun (1642), author''s preface: in 1641 epidemic qi spread in Shandong, Zhejiang and the two Zhili, worst in the fifth and sixth months, at times infecting whole households. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo,
+          Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: the epidemic peaked in 1641 in 174 counties. The sizes of the shortfall, of the water loss and of the epidemic are estimates.'
+      - year: 1642
+        epidemic_level: 0.5
+        evidence_level: historical
+        reference: 'Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18: 23-44, quoting Chen Longzheng, Jiting quanshu, and the Jiashan county regulations of the Tianqi and Chongzhen years: Chen Longzheng wrote in 1642 that after years of flood and drought and last year''s locusts more than half the land within a thousand li had no harvest and nine households in ten dug roots and ground bark; refugees from Huzhou and Tongxiang came into Jiashan; gruel was carried out to the poor in the winter. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): epidemics in Suzhou prefecture in 1641 and 1642. Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during
+          1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought of grade I along the lower Yangtze. The sizes of the shortfall and of the epidemic are estimates. to_check'
+      - year: 1643
+        epidemic_level: 0.3
+        evidence_level: estimate
+        reference: 'Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6): 71-79: residual drought in the lower Yangtze in 1643. Andrea Janku 2021, Living in dangerous times: Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics: a preliminary survey, Ch''ing-shih wen-t''i 3(3): an epidemic with very high mortality is reported for the Suzhou area in 1643; the source of the figure is not named. The sizes are estimates. to_check'
+  usable_food_landed:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the landlord households
+    dynamics:
+      usable_food_landed: max(0, food_landed + food_delta * exposure_landed)
+  usable_food_holder:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the owner-cultivator households
+    dynamics:
+      usable_food_holder: max(0, food_holder + food_delta * exposure_holder)
+  usable_food_tenant:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the tenant households
+    dynamics:
+      usable_food_tenant: max(0, food_tenant + food_delta * exposure_tenant)
+  usable_food_hired:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the hired labourer households
+    dynamics:
+      usable_food_hired: max(0, food_hired + food_delta * exposure_hired)
+  usable_food_bonded:
+    description: The food of an ordinary year plus the change of the year, scaled by the exposure of the bondservant households
+    dynamics:
+      usable_food_bonded: max(0, food_bonded + food_delta * exposure_bonded)
+simulation:
+  step_size:
+    value: 1
+    unit: day
+  start_date: '1635-01-01'
+  end_date: '1644-12-31'
+  output_variables:
+  - usable_food_landed
+  - usable_food_holder
+  - usable_food_tenant
+  - usable_food_hired
+  - usable_food_bonded
+  plans:
+  - id: history
+    label: The years as recorded
+    regimens: []
+  - id: no_shock
+    label: The same years without the recorded shock, for comparison
+    regimens:
+    - variable: recorded
+      value: 0
+      delivery: level
+references:
+- citation: Gao Xing, Li Gang, Wang Xingxing, Wang Shuo, Wang Yuxin, Zhang Cuiling 2021, Spatiotemporal process and climatic background of clustering disasters in China during 1635-1643, Acta Scientiarum Naturalium Universitatis Sunyatseni 60(6) 71-79
+  contributes: Drought and locusts by year and county in the lower Yangtze, the counties with epidemics
+  side: modern_study
+  read: full
+- citation: Chen Siying, Su Yun, Chen Xudong, Yang Liang Emlyn 2024, The spatio-temporal evolution of the Chongzhen drought (1627-1644) in China and its impact on famine, Climate of the Past 20 2287-2307
+  contributes: The peak of the drought in the Yangtze-Huai region in 1641
+  side: modern_study
+  read: summary
+- citation: Fujita Yoshimi 1985, Famine relief in Jiashan county, Jiaxing prefecture, in the late Ming (in Japanese), Machikaneyama Ronso, History 18 23-44
+  contributes: Rice prices, harvests, relief, refugees and the daily life of the famine in Jiashan, 1640 to 1642
+  side: modern_study
+  read: full
+- citation: Chen Longzheng, Jiting quanshu, juan 25, 26 and 47; Jiashan county regulations of the Tianqi and Chongzhen years
+  contributes: The account of a gentleman of Jiashan, through Fujita 1985
+  side: contemporary
+  read: summary
+- citation: Wu Youxing 1642, Wenyi lun, author's preface
+  contributes: The epidemic of 1641
+  side: contemporary
+  read: full
+- citation: Gu Yanwu, Rizhi lu, entries on the heavy land tax of Suzhou and Songjiang and on servants
+  contributes: Tenants, rents and bondservants in Wu
+  side: contemporary
+  read: full
+- citation: Mingshi, juan 78, Shihuo 2
+  contributes: The army levies added to the land tax
+  side: outsider
+  read: full
+- citation: Adachi Keiji 1978, A farm enterprise of the late Ming and early Qing, the Shenshi nongshu reconsidered (in Japanese), Shirin 61(1)
+  contributes: Wages and food of a hired hand and the usual price of rice, from the Shenshi nongshu of Huzhou
+  side: modern_study
+  read: full
+- citation: Timothy Brook 2023, The Price of Collapse, the Little Ice Age and the Fall of Ming China, Princeton University Press, chapter 1, with the Record of the famine by Chen Qide of Tongxiang
+  contributes: The price of rice in Tongxiang in 1641
+  side: modern_study
+  read: summary
+- citation: Andrea Janku 2021, Living in dangerous times, Liu Rushi and the late Ming epidemics, SOAS History Blog, citing Helen Dunstan 1975, The late Ming epidemics, a preliminary survey, Ch'ing-shih wen-t'i 3(3)
+  contributes: Epidemics in Suzhou and Hangzhou, 1641 to 1643
+  side: modern_study
+  read: full
+- strand: economy
+  years:
+  - 1635
+  - 1640
+  fact: Rice at the usual price is about one tael of silver a shi; a yearly hired hand costs five taels in wages and five shi five dou of rice.
+  value: 1
+  unit: tael per shi of rice
+  evidence_level: historical
+  reference: Adachi 1978, quoting the Shenshi nongshu (Huzhou, about 1640).
+- strand: economy
+  years:
+  - 1636
+  - 1636
+  fact: The drought of the lower Yangtze grows heavier, mostly grade II in Zhejiang.
+  evidence_level: historical
+  reference: Gao Xing et al. 2021.
+- strand: economy
+  years:
+  - 1638
+  - 1638
+  fact: Twenty counties on the borders of Jiangsu, Zhejiang and Anhui have drought of grade I or II; locusts break out in the lower Yangtze.
+  evidence_level: historical
+  reference: Gao Xing et al. 2021.
+- strand: economy
+  years:
+  - 1639
+  - 1639
+  fact: The drought on the borders of Jiangsu, Zhejiang and Anhui eases.
+  evidence_level: historical
+  reference: Gao Xing et al. 2021.
+- strand: economy
+  years:
+  - 1640
+  - 1640
+  fact: Drought and locusts in Jiaxing prefecture; rice in Jiashan rises above two taels a shi. Grade IV drought in several places of Jiangsu, Zhejiang and Anhui.
+  value: 2
+  unit: tael per shi of rice
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng; Gao Xing et al. 2021.
+- strand: economy
+  years:
+  - 1641
+  - 1641
+  fact: Drought and locusts in the Yangtze delta, more than four months without rain in summer and autumn; the lakes dry out; in Jiashan the harvest is halved or lost and rice rises above three taels a shi.
+  value: 3
+  unit: tael per shi of rice
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng; Chen Siying et al. 2024; Gao Xing et al. 2021, citing local gazetteers.
+- strand: economy
+  years:
+  - 1641
+  - 1641
+  fact: In Tongxiang rice sells at three qian a dou, about ten times the price of the early Wanli years.
+  value: 3
+  unit: tael per shi of rice
+  evidence_level: historical
+  reference: Chen Qide, Record of the famine, as told in Brook 2023, chapter 1, through a review. to_check
+- strand: economy
+  years:
+  - 1642
+  - 1642
+  fact: More than half the land within a thousand li has no harvest, after years of flood and drought and the locusts of the year before.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng, 1642.
+- strand: economy
+  years:
+  - 1642
+  - 1643
+  fact: Residual drought along the lower Yangtze.
+  evidence_level: historical
+  reference: Gao Xing et al. 2021.
+- strand: polity
+  years:
+  - 1635
+  - 1644
+  fact: A levy of one tenth on the land tax of official households is proposed, then laid on all at one qian for each tael of tax, as aid to the army pay.
+  evidence_level: historical
+  reference: Mingshi, juan 78, Shihuo 2. to_check
+- strand: polity
+  years:
+  - 1637
+  - 1637
+  fact: The suppression levy is laid on the land, six ge of rice a mu, paid in silver at eight qian a shi.
+  evidence_level: historical
+  reference: Mingshi, juan 78, Shihuo 2.
+- strand: polity
+  years:
+  - 1640
+  - 1640
+  fact: Suzhou and Songjiang forbid rice to leave their prefectures.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng.
+- strand: polity
+  years:
+  - 1644
+  - 1644
+  fact: In the third month the capital falls and the Chongzhen emperor dies.
+  evidence_level: historical
+  reference: Fujita 1985, chronology.
+- strand: military
+  id: training_levy
+  years:
+  - 1639
+  - 1644
+  fact: A levy of one fen of silver a mu is added to the land tax in the name of training troops; a memorial puts the Liaodong levy at nine million taels and the training levy at more than seven million three hundred thousand.
+  value: 0.01
+  unit: tael per mu
+  evidence_level: historical
+  reference: Mingshi, juan 78, Shihuo 2.
+- strand: health
+  years:
+  - 1641
+  - 1641
+  fact: Epidemic qi spreads in Shandong, Zhejiang and the two Zhili, worst in the fifth and sixth months, at times through whole households.
+  evidence_level: historical
+  reference: Wu Youxing, Wenyi lun, author's preface, 1642.
+- strand: health
+  years:
+  - 1641
+  - 1641
+  fact: The epidemics of the kingdom peak, recorded in 174 counties; a great epidemic in Hangzhou in summer and epidemics in Suzhou prefecture.
+  value: 174
+  unit: county
+  evidence_level: historical
+  reference: Gao Xing et al. 2021; Janku 2021, citing Dunstan 1975 and the gazetteers of Suzhou and Hangzhou.
+- strand: health
+  years:
+  - 1642
+  - 1642
+  fact: Epidemics in Suzhou prefecture.
+  evidence_level: historical
+  reference: Janku 2021, citing Dunstan 1975.
+- strand: health
+  years:
+  - 1643
+  - 1643
+  fact: An epidemic with very high mortality is reported for the Suzhou area; the source of the figure is not named.
+  evidence_level: historical
+  reference: Janku 2021. to_check
+- strand: daily
+  years:
+  - 1640
+  - 1640
+  fact: Rice riots break out in Suzhou in the sixth month and spread to other towns. In the eighth month landowners and pawnshops are urged to sell rice at a fair price in the Jiashan countryside, 24 wen a sheng.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng.
+- strand: daily
+  years:
+  - 1641
+  - 1641
+  fact: From the seventh to the tenth month the poor of each ward of Jiashan town are given tickets to buy rice at half price, three sheng a day for three people, about ten thousand shi in all. Day labourers and beggars, not on the registers, receive no ticket.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng and the Jiashan county regulations.
+- strand: daily
+  years:
+  - 1642
+  - 1642
+  fact: Nine households in ten dig roots and grind bark; refugees from Huzhou, Tongxiang and north of the Yangtze come into Jiashan; in winter gruel is carried to street corners and the outskirts, five or six sheng of rice a load feeding fifty or sixty people for a day.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng.
+- strand: local
+  year: 1639
+  fact: The training levy adds one fen of silver to the tax of each mu.
+  evidence_level: historical
+  reference: Mingshi, juan 78, Shihuo 2.
+- strand: local
+  year: 1640
+  fact: Rice riots in Suzhou and other towns; rice sold at a fair price in the Jiashan countryside.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng.
+- strand: local
+  year: 1641
+  fact: Relief tickets for rice at half price in Jiashan town; day labourers and beggars receive none.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng and the Jiashan county regulations.
+- strand: local
+  year: 1641
+  fact: An epidemic goes through whole households in the fifth and sixth months.
+  evidence_level: historical
+  reference: Wu Youxing, Wenyi lun, author's preface, 1642.
+- strand: local
+  year: 1642
+  fact: Digging roots and grinding bark in spring.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng.
+- strand: local
+  year: 1642
+  fact: Refugees from Huzhou and Tongxiang come into Jiashan.
+  evidence_level: historical
+  reference: Fujita 1985.
+- strand: local
+  year: 1642
+  fact: Gruel carried to the poor in winter, one ladle each.
+  evidence_level: historical
+  reference: Fujita 1985, quoting Chen Longzheng.

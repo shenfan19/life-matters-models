@@ -1,0 +1,230 @@
+metadata:
+  name: potato
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of potato: dated arrivals by region, years 100 to 1900.'
+    origin: Americas, Andes, first recorded outside South America in 1567
+    stages:
+      1: introduced
+      2: common_on_farms
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    origin_reference: potato_14
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - crops
+variables:
+  potato_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 2
+    description: 'How far potato has reached the place: 0 not yet, 1 introduced, 2 common on farms'
+equations:
+  potato_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      potato_stage: '0'
+  potato_canary_islands_introduced:
+    description: 'Canary Islands: introduced, years 1567, taken from 1567. Potatoes shipped from Gran Canaria to Antwerp. Evidence historical.'
+    condition: (in_box(lonlat, [[-18.2, -13.4], [27.6, 29.5]])) and year >= 1567
+    priority: 10
+    reference: potato_1
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_spain_introduced:
+    description: 'Spain: introduced, years 1573, taken from 1573. Hospital accounts in Seville record purchases of potatoes in 1573 and 1576. Evidence historical.'
+    condition: (in_box(lonlat, [[-9.3, 3.3], [36, 43.8]])) and year >= 1573
+    priority: 10
+    reference: potato_2
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_italy_and_germany_introduced:
+    description: 'Italy and Germany: introduced, years 1601, taken from 1601. Clusius reports the potato grown in gardens. Evidence historical.'
+    condition: (in_box(lonlat, [[6.6, 18.5], [36.6, 47.1]]) or in_box(lonlat, [[6, 15], [47.3, 55]])) and year >= 1601
+    priority: 10
+    reference: potato_3
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_france_alsace_franche_comte_lorraine_burgundy_lyonnais_common_on_farms:
+    description: 'France, Alsace, Franche-Comte, Lorraine, Burgundy, Lyonnais: common on farms, years 1660 to 1724, taken from 1660. First cultivation in Alsace in 1623; field crop from 1660 by Vandenbroeke, from 1714-1724 by Laufer; late 17th century in Franche-Comte, Lorraine, Burgundy and Lyonnais. Evidence estimate. Other years: 1660, Vandenbroeke 1971, field crop in Alsace; [1714, 1724], Laufer 1938, onset of adoption in Alsace.'
+    condition: (in_box(lonlat, [[3, 8.2], [45.3, 49.6]])) and year >= 1660
+    priority: 10
+    reference: potato_4
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_france_common_on_farms:
+    description: 'France: common on farms, years 1771 to 1781, taken from 1771. Parmentier won the Besancon prize in 1771 and published in 1781 on foods to replace cereals in famine; national spread followed. Evidence estimate.'
+    condition: (in_box(lonlat, [[-5, 8.2], [42.3, 51.1]])) and year >= 1771
+    priority: 10
+    reference: potato_5
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_belgium_flanders_common_on_farms:
+    description: 'Belgium, Flanders: common on farms, years 1670 to 1708, taken from 1670. Field crop in West Flanders by 1670, rising sharply 1680-1698; fields in East Flanders by 1708. Evidence historical.'
+    condition: (in_box(lonlat, [[2.5, 5], [50.6, 51.5]])) and year >= 1670
+    priority: 10
+    reference: potato_6
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_england_lancashire_common_on_farms:
+    description: 'England, Lancashire: common on farms, years 1699, taken from 1699. Reported very common, brought over from Ireland. Evidence historical.'
+    condition: (in_box(lonlat, [[-3.2, -2], [53.3, 54.3]])) and year >= 1699
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_scotland_highlands_common_on_farms:
+    description: 'Scotland, Highlands: common on farms, years 1743 to 1775, taken from 1743. Adopted in South Uist and Benbecula by 1743; spread through the Highlands before 1775. Evidence historical.'
+    condition: (in_box(lonlat, [[-7.5, -3], [56.5, 58.7]])) and year >= 1743
+    priority: 10
+    reference: potato_8
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_sweden_introduced:
+    description: 'Sweden: introduced, years 1725, taken from 1725. Brought by Jonas Alstromer. Evidence historical.'
+    condition: (in_box(lonlat, [[11, 24.2], [55.3, 69.1]])) and year >= 1725
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_sweden_common_on_farms:
+    description: 'Sweden: common on farms, years 1764, taken from 1764. A royal edict promoted cultivation and general adoption followed. Evidence historical.'
+    condition: (in_box(lonlat, [[11, 24.2], [55.3, 69.1]])) and year >= 1764
+    priority: 10
+    reference: potato_3
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_prussia_introduced:
+    description: 'Prussia: introduced, years 1744, taken from 1744. Frederick II gave out seed potatoes and ordered subjects to grow them. Evidence historical.'
+    condition: (in_box(lonlat, [[9, 23], [50, 55.8]])) and year >= 1744
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_prussia_common_on_farms:
+    description: 'Prussia: common on farms, years 1756 to 1790, taken from 1756. Adoption widened during the Seven Years War and the famine of 1770; within decades a staple. Evidence estimate.'
+    condition: (in_box(lonlat, [[9, 23], [50, 55.8]])) and year >= 1756
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_norway_common_on_farms:
+    description: 'Norway: common on farms, years 1758 to 1808, taken from 1758. First grown in 1758, spreading quickly over the next 50 years. Evidence estimate.'
+    condition: (in_box(lonlat, [[4.5, 31], [58, 71.2]])) and year >= 1758
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_caucasus_georgia_armenia_azerbaijan_introduced:
+    description: 'Caucasus, Georgia, Armenia, Azerbaijan: introduced, years 1818, taken from 1818. Brought by settlers from Wurttemberg. Evidence historical.'
+    condition: (in_box(lonlat, [[40, 50.5], [38.8, 43.6]])) and year >= 1818
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_india_introduced:
+    description: 'India: introduced, years 1672 to 1681, taken from 1672. John Fryer''s travels give the first written account of potatoes grown and eaten in India. Evidence historical.'
+    condition: (in_box(lonlat, [[68, 92], [8, 35]])) and year >= 1672
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_india_bengal_introduced:
+    description: 'India, Bengal: introduced, years 1772 to 1785, taken from 1772. Cultivation reported in Bengal under Warren Hastings. Evidence historical.'
+    condition: (in_box(lonlat, [[85, 92.5], [21, 27]])) and year >= 1772
+    priority: 10
+    reference: potato_3
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_nepal_introduced:
+    description: 'Nepal: introduced, years 1793, taken from 1793. Kirkpatrick describes potato cultivation; popularity grew over the following decades. Evidence historical.'
+    condition: (in_box(lonlat, [[80, 88.2], [26.3, 30.5]])) and year >= 1793
+    priority: 10
+    reference: potato_9
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_indonesia_introduced:
+    description: 'Indonesia: introduced, years 1780, taken from 1780. Reported to have gained local prominence. Evidence historical.'
+    condition: (in_box(lonlat, [[95, 141], [-11, 6]])) and year >= 1780
+    priority: 10
+    reference: potato_10
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_japan_introduced:
+    description: 'Japan: introduced, years 1680 to 1683, taken from 1680. Grown for cattle feed in the Tenwa era. Evidence historical.'
+    condition: (in_box(lonlat, [[129, 146], [30, 46]])) and year >= 1680
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_japan_hokkaido_introduced:
+    description: 'Japan, Hokkaido: introduced, years 1789 to 1800, taken from 1789. Brought by Russians to Hokkaido, from where it moved to Honshu; widely known in Japan by the early 19th century. Evidence historical.'
+    condition: (in_box(lonlat, [[139.3, 146], [41.3, 45.6]])) and year >= 1789
+    priority: 10
+    reference: potato_7
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+  potato_china_southwest_common_on_farms:
+    description: 'China, Southwest: common on farms, years 1780 to 1800, taken from 1780. Populations of the southwest had replaced barley and oats with potatoes and other American crops by about 1800. Evidence estimate.'
+    condition: (in_box(lonlat, [[97.5, 110], [21, 34]])) and year >= 1780
+    priority: 10
+    reference: potato_11
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_china_common_on_farms:
+    description: 'China: common on farms, years 1850 to 1900, taken from 1850. Scattered accounts of cultivation in the early 1800s; wider spread in the second half of the 19th century. Evidence estimate. Other years: 1847, Chen and Kung: the potato is first named in a Chinese text in Wu Qijun''s Zhiwu mingshi tukao; 1800, Lee 1982: already a staple in parts of the southwest by about 1800.'
+    condition: (in_box(lonlat, [[97, 123], [18, 42]])) and year >= 1850
+    priority: 10
+    reference: potato_12
+    dynamics:
+      potato_stage: max(potato_stage, 2)
+  potato_korea_introduced:
+    description: 'Korea: introduced, years 1824 to 1825, taken from 1824. Entered from the north, through Gwanbuk. Evidence historical.'
+    condition: (in_box(lonlat, [[124.5, 130.9], [33.1, 43]])) and year >= 1824
+    priority: 10
+    reference: potato_13
+    dynamics:
+      potato_stage: max(potato_stage, 1)
+references:
+- id: potato_1
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Hawkes J.G. and Francisco-Ortega J. 1993, Euphytica 70, 1-7
+- id: potato_2
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Hawkes J.G. and Francisco-Ortega J. 1992, Economic Botany 46, 86-97
+- id: potato_3
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Stuart W. 1923
+- id: potato_4
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Laufer B. 1938 and Vandenbroeke C. 1971
+- id: potato_5
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Stuart W. 1923 and Parmentier A. 1781
+- id: potato_6
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Vandenbroeke C. 1971
+- id: potato_7
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Laufer B. 1938
+- id: potato_8
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing the Statistical Account of Scotland 1795
+- id: potato_9
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Rhoades R.E. 1985
+- id: potato_10
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Boomgaard P. 2003, Agricultural History 77, 582-610
+- id: potato_11
+  citation: Nunn and Qian 2011, web appendix Table X, read, citing Lee J. 1982, Journal of Asian Studies 41, 711-746
+- id: potato_12
+  citation: Chen S. and Kung J.K. 2016, Of maize and men, Journal of Economic Growth 21(1), 71-99, working paper version of December 2015 read
+- id: potato_13
+  citation: Yi Gyu-gyeong, Oju yeonmun jangjeon sango, as cited in the Encyclopedia of Korean Culture, to_check
+- id: potato_14
+  citation: Nunn N. and Qian N. 2011, The potato's contribution to population and urbanization, Quarterly Journal of Economics 126(2), 593-650, web appendix Table X, read

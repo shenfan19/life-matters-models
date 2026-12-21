@@ -4,12 +4,16 @@ _saved_/
 
 # per-model debug history (superseded YAML versions), author's own record only (ADR 0141)
 **/history/
+# models/history is the folder of the history layers (ADR 0180), not a debug history
+!/models/history/
 
 # ad-hoc draft/probe directories created next to a model file (lm-modeling-diagnosis,
 # lm-modeling-advisor agents/), any depth, any suffix after temp_
 **/temp_*/
 
-# per-model literature cache: the .bib and cite_review.md files under reference/ are published
-# with the repository, but the original PDFs (mostly paywalled literature) are not published,
-# kept locally only for human/AI use in checking citation locations
+# per-model literature cache: reference/ 下的 .bib 与 cite_review.md 随仓库发布，
+# 但 PDF 原文（多为付费墙文献）不发布，仅本地保留供人工/AI 核对引用位置用
 **/reference/*.pdf
+
+# Python bytecode
+__pycache__/

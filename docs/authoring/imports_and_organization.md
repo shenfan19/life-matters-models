@@ -44,6 +44,16 @@ When the GUI loads a model, it displays the resolved model: variables, equations
 
 ---
 
+## Coupled Multi-System Components
+
+When several physiological systems feed back on each other, for example visceral fat lowers insulin sensitivity while hyperinsulinemia raises extracellular fluid and blood pressure, splitting them into separate component files cannot follow the dependency direction, since an `imports` chain that mirrors the feedback would be circular and circular imports are rejected. The pattern that works is to keep every component a pure file, meaning it declares only the variables it owns and contains no `simulation` block, and to let equations read other systems' variables by name. The scenario file imports every component once, and name resolution happens after the full merge, where all references are already declared.
+
+A pure component cannot run on its own, which the `references/` conventions above already permit, and its coupling can only be exercised through a scenario, so a scenario that imports the whole set doubles as the validation harness. Writing each state's target as the reference value plus a sum of linear or exponential deviation terms also makes the reference input a fixed point of the whole system, so the baseline plan shows directly whether a newly added coupling introduced drift. Optional mechanisms attach through hook variables owned by an always-present component. The digestive component computes the effective intake as the planned intake plus `intake_shift_kcal`, a state that stays at zero unless something updates it, and every downstream system reads the effective value. An optional appetite component only adds equations that write `intake_shift_kcal`, so scenarios that do not import it are bit-identical to before, which a regression comparison of the earlier scenarios' outputs confirms. A subset of components can likewise run without the rest by importing a stub file that fixes the variables it reads from the omitted systems at their reference values, provided the stub file is never imported alongside the real owners of those variables.
+
+The set under `references/medical/physiology/human_body/` and the scenarios `virtual_human_daily_2026.yaml` and `virtual_human_decade_weekly_2026.yaml` follow this pattern.
+
+---
+
 ## Model Classification System
 
 A three-level directory: `models/references/{L1}/{L2}/{L3}/file.yaml`

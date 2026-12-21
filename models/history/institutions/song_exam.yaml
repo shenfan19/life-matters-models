@@ -1,0 +1,35 @@
+metadata:
+  name: song_exam
+  version: '1'
+  lm_format_version: '1.1'
+  description: The civil examinations of the Song as a door. Whether a son of a household may sit them is decided from the literacy of the household; how the try goes is left to the game.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+imports:
+  - ../rules/strata_agrarian
+variables:
+  exam_literacy: {type: parameter, value: 0.3, unit: dimensionless, bounds: [0, 1], description: Literacy below which the sons of a household are not prepared, reference: TODO:SOURCE}
+  door_exam_landed: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a landed household may sit the examinations}
+  door_exam_holder: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a holder household may sit the examinations}
+  door_exam_landless: {type: state, unit: dimensionless, bounds: [0, 1], description: 1 when a son of a landless household may sit the examinations}
+equations:
+  door_exam:
+    description: In the Song, 960 to 1279, households whose literacy reaches the threshold may send a son.
+    condition: in_box(lonlat, [[97, 123], [18, 42]]) and 960 <= year <= 1279
+    reference: [song_shi_xuanju, chaffee1995]
+    dynamics:
+      door_exam_landed: 1 if literacy_landed >= exam_literacy else 0
+      door_exam_holder: 1 if literacy_holder >= exam_literacy else 0
+      door_exam_landless: 1 if literacy_landless >= exam_literacy else 0
+references:
+  - id: song_shi_xuanju
+    citation: Song shi, Xuanju zhi. to_check
+  - id: chaffee1995
+    citation: Chaffee J. W. 1995, The Thorny Gates of Learning in Sung China, State University of New York Press. to_check

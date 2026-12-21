@@ -1,0 +1,42 @@
+metadata:
+  name: traveler_stay
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: The travelling employee's body under the historical exposures of a Past-yet dispatch.
+    method: Imports the shared traveler body system, advances in thirty-minute steps, and exposes the nine normalized readouts used by the game. The game writes daily inputs for the traveller and an unexposed reference subject, then uses their difference to update staff attributes and evacuation risk.
+    limitations: Loneliness remains a game rule. Daily exposures and readout thresholds are game assumptions; historical calibration varies by era.
+imports:
+  - systems/traveler_stay
+simulation:
+  step_size: {value: 30, unit: minute}
+  output_variables: [fatigue, infection_burden, hydration_deficit, energy_deficit, injury_burden, mobility_loss, psychological_strain, oxygen_deficit, nutrient_deficit]
+  plans:
+    - id: default
+      regimens:
+        - {variable: water_l, value: 2.0, delivery: level}
+        - {variable: aerobic_min, value: 60, delivery: level}
+        - {variable: sleep_hours, value: 8, delivery: level}
+        - {variable: stress_load, value: 0.2, delivery: level}
+        - {variable: injury_exposure, value: 0.05, delivery: level}
+        - {variable: epidemic_pressure, value: 0, delivery: level}
+variables:
+  infection_burden: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Maximum burden from modeled infections and wounds.}
+  energy_deficit: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Normalized energy deficit used by the game.}
+  injury_burden: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Wound burden used by the game.}
+  mobility_loss: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Loss of mobility derived from muscle strength.}
+  psychological_strain: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Normalized psychological strain derived from sympathetic tone.}
+  oxygen_deficit: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Oxygen deficit derived from oxygen saturation.}
+  nutrient_deficit: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Deficit derived from the lowest modeled vitamin stores.}
+equations:
+  past_yet_readouts:
+    description: Scale body state into the normalized burdens consumed by Past-yet.
+    priority: -9001
+    dynamics:
+      infection_burden: max(enteric_burden, tb_burden, malaria_burden, helminth_burden, wound_burden, epidemic_burden)
+      energy_deficit: min(1, max(0, -energy_balance / 1500.0))
+      injury_burden: wound_burden
+      mobility_loss: min(1, max(0, (1.0 - muscle_strength) / 0.5))
+      psychological_strain: min(1, max(0, sympathetic_tone - 1.0))
+      oxygen_deficit: min(1, max(0, (98.0 - spo2) / 13.0))
+      nutrient_deficit: max(0, 1.0 - min(vitc_pool, thiamine_pool, iodine_pool))

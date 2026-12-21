@@ -1,0 +1,146 @@
+metadata:
+  name: smoking_stress_opt_joint
+  lm_format_version: "1.0"
+  description:
+    problem: "联合多目标优化：减量期日吸烟量、严格减量日模式、压力管理活动时间窗、减量期启动时机同时搜索，目标是同时最大化fev1、戒断期最低work_output、health_economic_index与lm_score。完整物理机制与对比仿真见 imports 的 smoking_stress_sim。本文件需要与单学科视角的 smoking_stress_opt_fev1.yaml、smoking_stress_opt_workoutput.yaml 并列对比，才能体现联合优化揭示的权衡区间。"
+    method: "机制与 smoking_stress_sim.yaml 相同，完整机制列表见该文件 description.method；本文件把 FEV1、戒断期最低工作产出、健康经济综合指数、健康时长四个目标放进同一个多目标搜索，体现联合优化相对两个单学科最优各自能达到的权衡幅度。"
+
+imports:
+  - ./smoking_stress_sim
+
+references:
+  - "见 ./smoking_stress_sim.yaml"
+
+# 2026-06-25 起 T2/T3 标号按论文§5.2叙事重新对齐："严格减量日模式选择"原标注T3，
+# 实际对应论文"控制变量为削减节奏（T1+T2）"中的T2（减量节奏的日模式维度）；
+# 新增的压力管理活动时机维度才是论文真正所指的T3（"压力管理活动的时间窗安排"）。
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2030-12-31"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: fev1
+      metric: final
+      direction: maximize
+      description: "最大化5年末FEV1（长期肺功能保留）"
+    - variable: work_output
+      metric: min
+      direction: maximize
+      description: "最大化戒断期最低工作产出（短期代价最小化）"
+    - variable: health_economic_index
+      metric: final
+      direction: maximize
+      description: "最大化5年末健康-经济综合指数"
+    - variable: lm_score
+      metric: final
+      direction: maximize
+      description: "最大化吸烟-压力健康时长（fev1 ≥ 2.5 L 且 cortisol_level ≤ 2.5 且 work_output ≥ 0.75 的累计天数）"
+
+  constraints:
+    - variable: work_output
+      condition: ">= 0.75"
+      description: "戒断期工作产出不低于75%基线（社会功能底线）"
+
+  startpoint:
+    regimens:
+      # T1: 减量期日吸烟量（不为0，表示减量而非立即戒断）
+      - variable: cigarettes_per_day
+        time_start: "09:00"
+        time_end: "09:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "减量期吸烟量（支/天）"
+        optimize:
+          value: [0.0, 15.0]
+
+      # T2: 减量期哪几天严格戒（0支）vs 哪几天允许少量（原误标T3，2026-06-25重新对齐见上）
+      # 科学意义：工作日结构化环境（同事监督+任务专注）抑制冲动吸烟
+      # vs 周末自由时间可能增加吸烟冲动（社交饮酒等）
+      - variable: cigarettes_per_day
+        time_start: "09:00"
+        time_end: "09:00"
+        label: "严格减量日模式选择"
+        optimize:
+          value: [0.0, 8.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [2, 7]
+
+      # T3: 压力管理活动时间窗安排（2026-06-25新增，论文§5.2原声称的T3维度，
+      # 此前模型未实现，详见stress_mgmt_min/stress_mgmt_effect的description与metadata.todo）
+      # 科学意义：Taylor et al. (2007)——单次运动可使吸烟渴望/戒断症状快速下降，
+      # 效应持续至运动后约50分钟；安排在皮质醇日内峰值附近（临近下一次吸烟触发前，
+      # 多巴胺已回落基线）收益更大（见cortisol_dynamics的max(0,cortisol_level-1.0)交互项）
+      - variable: stress_mgmt_min
+        time_start: "08:00"
+        time_end: "08:00"
+        value: 20.0
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        date_range: ["2027-01-01", "2027-12-31"]
+        label: "压力管理活动时间窗（每天20分钟，仅搜索时机）"
+        optimize:
+          time_start: ["00:00", "23:59"]
+          time_step: "1h"
+
+      # T4: 减量期起始时机（在第6-30个月窗口内搜索）
+      # 科学意义：选择工作压力相对低的季节启动减量→戒断期皮质醇峰值更低
+      - variable: cigarettes_per_day
+        time_start: "09:00"
+        time_end: "09:00"
+        days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+        label: "减量期启动时机（哪个月开始减量）"
+        optimize:
+          value: [5.0, 15.0]
+          date_range: [["2026-06-01", "2027-06-30"], ["2030-12-31", "2030-12-31"]]
+
+  # 2026-06-25：population_size/n_generations 从 100/200 临时降至 20/12 ——
+  # 本案例为5年逐时仿真（43800步/次评估），单次评估耗时显著高于sleep_schedule/
+  # burnout_allostatic（4周/12周逐时），100×200=20000次评估在当前环境下需要数十小时，
+  # 不可行。20×12=240次评估约耗时数十分钟，足以验证T3压力管理活动时机机制是否
+  # 在优化压力下产生真实差异，但代数有限，不代表收敛的最终前沿。
+  # 2026-09-07：升级至 50/100（5000次评估，预计数小时），是历史声明100/200与验证性
+  # 20/12之间的折中预算，不等同于论文§5.2已声明的完整历史配置，结果写回后需在论文
+  # 正文与本条注释里都明确标注这一点，不能当作"已用完整预算验证"处理。
+  # 【若仍需要论文声明的完整100/200前沿，应在此基础上再次升级重跑】。
+  algorithm:
+    population_size: 50
+    n_generations: 100
+    seed: 19
+
+  # optimization.results 待重新--sim/--opt后填入：原2026-06-15前沿建立在delta_fev1_age
+  # 24倍放大bug之上（且x向量结构已随新增T3压力管理活动时机维度而改变），不再具有
+  # 参考价值，已整体移除（不保留误导性旧数字）。
+  # 2026-09-07：population_size/n_generations 从验证性预算 20/12 升级至折中预算
+  # 50/100（5000次评估，非论文最初声明的完整100/200=20000次评估），重跑确认前沿
+  # 权衡随预算扩大保持稳定，见下方 note 与 c_paper_s3_cn.md §5.2 2026-09-07 记录。
+  # recommended 字段仍是 2026-08-18 那次20/12前沿解码回填的折中点，尚未按本次
+  # 50/100前沿重新选点解码+--sim复现，是已知的收尾遗留项。
+  results:
+    generated_at: "2026-09-07"
+    method: nsga2
+    n_solutions: 50
+    status: "跑满折中预算（pop=50/gen=100，5000次评估），100%可行，未提前终止；非论文最初声明的完整100/200预算。"
+    note: >
+      折中预算（50/100）下的前沿：fev1∈[3.3323,3.3532]，work_output∈[0.8500,0.9662]，
+      health_economic_index∈[0.98563,0.98742]（窄幅但非退化），lm_score恒为1825
+      （与验证性预算20/12下的诊断一致，work_output>=0.75约束阈值定得过松导致该
+      目标在当前搜索空间内完全无区分力，不是本次重跑新发现的问题）。
+      fev1与work_output的皮尔逊相关系数为−0.994，比验证性预算下的−0.986更强，
+      50个解均为互不相同的非支配解，前沿单调光滑，确认这一权衡是真实、稳定的
+      结构，不是搜索预算不足下的噪声。T3（压力管理活动时间窗）本次未单独重新
+      统计与两个主目标的相关性，沿用验证性预算下"未观察到系统性关联"的结论。
+      论文最初声明的完整100/200预算（20000次评估）仍未跑通，相关系数随预算
+      扩大而增强这一信号已经降低了继续等待完整预算的必要性，但如需最终定稿
+      数字仍应补齐。
+    recommended:
+      x: [0.6167643529799305, 0.7414378001192041, 6.673441400763828, 11.55131531184774, 5.152676912160853, 259.05591261084044]
+      f: [3.3450561056505532, 0.851271140948167, 0.9171697813709847, 1825.0000000010843]
+      schedule: "全程基础吸烟量约0.62支/天（T1）；周二四额外约0.74支/天（T2）；
+        2027-02-15起额外约5.15支/天维持至期末（T4）；压力管理活动固定12:00（T3）。
+        从20个非支配解中取fev1/work_output折中点（fev1接近opt_fev1单目标最优的3.348，
+        work_output接近该前沿工作产出较高一端）。"
+      sim_reproduced_f: [3.3451, 0.8513]
+      note: "sim_reproduced_f 为解码回填 smoking_stress_sim.yaml::joint_optimized 后独立
+        --sim 得到的值，与opt内部报告值差异<0.01%（5年尺度下N_steps口径差异可忽略）。"

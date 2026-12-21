@@ -1,0 +1,58 @@
+metadata:
+  name: past_life_infection_injury_frailty
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: How pathogen exposure, poor energy and nutrition, dehydration and injury accumulate into infection and frailty during a historical life.
+    method: |
+      - Background exposure seeds infection; low energy, poor nutrition and age-related vulnerability increase susceptibility.
+      - Infection clears over time, more slowly with poor nutrition or frailty.
+      - Injury follows work and event exposure, then heals; infection, injury, dehydration and poor nutrition feed a slower frailty state.
+    limitations: |
+      - The infection and injury states are unitless gameplay burdens, not pathogen counts, wounds or diagnoses.
+      - The equations and rates port the Past Life middle-state core with a modest late-life vulnerability term; no independent historical cohort calibration has been done.
+  ratings:
+    importance: 0.75 - infection and injury are important mortality pathways in historical life
+    variable: 0.25 - exposure and burdens use game-scale indices
+    equation: 0.25 - bounded inflow, clearance and repair equations
+    simulation: 0.5 - checked for recovery and persistent exposure
+    optimization: 0.0 - no decision target
+    confidence: 0.25 - magnitudes remain assumptions
+variables:
+  hydration_infection_gain: {type: parameter, value: 0.5, unit: dimensionless}
+  infection_base: {type: parameter, value: 1.07, unit: 1/year}
+  infection_sus_energy: {type: parameter, value: 1.2, unit: dimensionless}
+  infection_sus_nutrient: {type: parameter, value: 1.5, unit: dimensionless}
+  infection_clear: {type: parameter, value: 6.0, unit: 1/year}
+  infection_clear_frailty: {type: parameter, value: 0.5, unit: dimensionless}
+  infection_clear_nutrient: {type: parameter, value: 0.4, unit: dimensionless}
+  injury_gain: {type: parameter, value: 2.0, unit: 1/year}
+  injury_heal: {type: parameter, value: 2.0, unit: 1/year}
+  frailty_nutrient_gain: {type: parameter, value: 0.5, unit: dimensionless}
+  frailty_infection_gain: {type: parameter, value: 0.6, unit: dimensionless}
+  frailty_injury_gain: {type: parameter, value: 0.4, unit: dimensionless}
+  frailty_hydration_gain: {type: parameter, value: 0.3, unit: dimensionless}
+  frailty_rise_rate: {type: parameter, value: 0.8, unit: 1/year}
+  frailty_fall_rate: {type: parameter, value: 0.3, unit: 1/year}
+  infection_burden: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Infection burden read by the game.}
+  injury_burden: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Injury burden read by the game.}
+  frailty: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Slow frailty burden read by the game.}
+equations:
+  infection_balance:
+    description: Background pathogen exposure drives infection; low energy, nutrition and age vulnerability increase susceptibility.
+    priority: 57.5
+    step_unit: year
+    dynamics:
+      infection_burden: infection_burden + step * (pathogen_exposure * infection_base * (1.0 + infection_sus_energy * energy_deficit + infection_sus_nutrient * nutrient_deficit + age_vulnerability + frailty) - infection_clear * (1.0 - infection_clear_frailty * frailty) * (1.0 - infection_clear_nutrient * nutrient_deficit) * infection_burden)
+  injury_balance:
+    description: Injury exposure accumulates injury burden and the burden recovers over time.
+    priority: 49
+    step_unit: year
+    dynamics:
+      injury_burden: injury_burden + step * (injury_gain * injury_exposure - injury_heal * injury_burden)
+  frailty_balance:
+    description: Frailty moves more quickly toward a worsening target than it recovers after hardship eases.
+    priority: 48
+    step_unit: year
+    dynamics:
+      frailty: frailty + step * (frailty_rise_rate if (0.5 * nutrient_deficit + 0.6 * infection_burden + 0.4 * injury_burden + 0.3 * hydration_deficit + age_vulnerability) > frailty else frailty_fall_rate) * (min(1.0, max(0.0, 0.5 * nutrient_deficit + 0.6 * infection_burden + 0.4 * injury_burden + 0.3 * hydration_deficit + age_vulnerability)) - frailty)

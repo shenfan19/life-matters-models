@@ -1,0 +1,80 @@
+metadata:
+  name: cond_depress
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: A family member in low spirits. Spirits sink the longer the person is left alone; someone quietly keeping company, or a walk outside together, holds them up for a while.
+    method: |
+      - Low spirits dp_low rise faster when the person longs for company, given by the game as the pressure of the company need, and slower while held up by company.
+      - The lift dp_lift rises after listening to the person or walking out together and fades with a time constant of twelve hours.
+      - Care for the low spirits, given as the rise of the level of the need, lowers them.
+      - Every equation runs only while has_depress is 1.
+    limitations: |
+      - A small model of looking after someone, not a clinical description of depression: no diagnosis, treatment or medicine.
+      - It says only that company slows the sinking, not that company can replace professional help.
+  ratings:
+    importance: 0.5 - low spirits change how a day goes for the person and the family
+    variable: 0.25 - coefficients chosen by hand
+    equation: 0.25 - linear accumulation with a fading lift
+    simulation: 0.5 - matched to the rhythm of the game
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+variables:
+  has_depress: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person is in low spirits as a condition.}
+  speed_lowmood: {type: parameter, value: 1.0, unit: dimensionless}
+  dp_k: {type: parameter, value: 0.04, unit: 1/hour}
+  dp_company_gain: {type: parameter, value: 1.2, unit: dimensionless}
+  dp_lift_cut: {type: parameter, value: 0.8, unit: dimensionless}
+  dp_tau_lift_h: {type: parameter, value: 12.0, unit: hour}
+  company_need: {type: input, value: 0.3, unit: fraction, description: How much the person longs for company, 1 minus the level of the company need of the game.}
+  company_lift: {type: input, value: 0, unit: index, description: Listening or a walk outside together in the step, 1 each.}
+  relief_lowmood: {type: input, value: 0, unit: fraction, description: Rise of the level of the low-spirits need the game gave in the step.}
+  dp_low:
+    type: state
+    value: 0.25
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: How low the spirits are.
+  dp_lift:
+    type: state
+    value: 0.0
+    unit: index
+    bounds: [0.0, 1.5]
+    description: Lift from company.
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [dp_low, dp_lift]
+  plans:
+    - id: regular_company
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: company_need, value: 0.3, delivery: level, label: Some longing for company}
+        - {variable: company_lift, time_start: '11:00', value: 1, label: Listening or a walk together}
+        - {variable: relief_lowmood, time_start: '11:00', value: 0.7, label: Listening effect supplied by the game}
+        - {variable: company_lift, time_start: '19:00', value: 1, label: A second opportunity for company}
+        - {variable: relief_lowmood, time_start: '19:00', value: 0.7, label: Second care opportunity in the stress scenario}
+    - id: no_company
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: company_need, value: 0.3, delivery: level, label: Some longing for company}
+equations:
+  dp_lift_dynamics:
+    description: The lift fades and rises by company given.
+    priority: 40
+    condition: has_depress == 1
+    step_unit: hour
+    dynamics:
+      dp_lift: dp_lift * exp(-step / dp_tau_lift_h) + company_lift
+  dp_low_dynamics:
+    description: Spirits sink, faster when lonely, held up by company; care lifts them.
+    priority: 39
+    condition: has_depress == 1
+    step_unit: hour
+    dynamics:
+      dp_low: dp_low - relief_lowmood + step * dp_k * speed_lowmood * (1.0 + dp_company_gain * company_need) * (1.0 - dp_lift_cut * min(1.0, dp_lift)) * (1.0 - 0.6 * asleep)

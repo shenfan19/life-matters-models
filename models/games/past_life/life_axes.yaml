@@ -1,0 +1,43 @@
+metadata:
+  name: past_life_life_axes
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: The axes on which the goals module of Past Life judges a life, written as states of the body so that each axis is an output of LM and not a count kept by the game.
+    method: Two accumulators read readouts of the Past Life body month by month. years_lived grows with time; years_fed grows while energy_deficit stays below fed_below; years_settled grows while psychological_strain stays below settled_below. The share of fed and settled years is the ratio to years_lived, as the game shows it.
+    limitations: The game counts by the yearly mean of a readout and this model by each step, so the two agree only as the step shortens toward a month. The thresholds are the cutoffs of the game, data/modules/goals.yaml, set from the spread of lives at default choices and not from any measure of hunger or distress. Imported into past_life_body only when the game reads the axes from the pack.
+  tags: [games, past_life, goals]
+variables:
+  energy_deficit: {type: input, value: 0.0, unit: fraction, bounds: [0, 1], description: Read from the Past Life body; an input here so the model runs alone}
+  psychological_strain: {type: input, value: 0.1, unit: fraction, bounds: [0, 1], description: Read from the Past Life body; an input here so the model runs alone}
+  fed_below: {type: parameter, value: 0.05, unit: fraction, bounds: [0, 1], description: A step counts as fed while energy_deficit is below this, reference: past_life_goals}
+  settled_below: {type: parameter, value: 0.13, unit: fraction, bounds: [0, 1], description: A step counts as settled while psychological_strain is below this, reference: past_life_goals}
+  years_lived: {type: state, value: 0.0, unit: year, bounds: [0, 120], description: Years since the start of the run}
+  years_fed: {type: state, value: 0.0, unit: year, bounds: [0, 120], description: Years in which energy_deficit stayed below fed_below}
+  years_settled: {type: state, value: 0.0, unit: year, bounds: [0, 120], description: Years in which psychological_strain stayed below settled_below}
+equations:
+  life_axes:
+    description: Count the time lived, fed and settled.
+    priority: 90
+    step_unit: day
+    dynamics:
+      years_lived: years_lived + step / 365
+      years_fed: years_fed + (step / 365 if energy_deficit < fed_below else 0)
+      years_settled: years_settled + (step / 365 if psychological_strain < settled_below else 0)
+simulation:
+  start_date: '1700-01-01'
+  end_date: '1704-01-01'
+  step_size: {value: 30, unit: day}
+  output_variables: [years_lived, years_fed, years_settled]
+  plans:
+    - id: fed_and_settled
+      regimens:
+        - {variable: energy_deficit, value: 0.0, delivery: level}
+        - {variable: psychological_strain, value: 0.1, delivery: level}
+    - id: hungry_and_troubled
+      regimens:
+        - {variable: energy_deficit, value: 0.2, delivery: level}
+        - {variable: psychological_strain, value: 0.3, delivery: level}
+references:
+  - id: past_life_goals
+    citation: data/modules/goals.yaml of the Past Life game, the cutoffs of the axes fed and ease.

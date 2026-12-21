@@ -1,0 +1,40 @@
+metadata:
+  name: china_south_rice
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: 'Region of known staple: china south rice, from 100 to 1900; the box is coarse.'
+    staple: rice
+    limitations: The box is a coarse rectangle, to be replaced by a polygon; to be checked against its reference.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - region
+  - staple
+variables:
+  storage:
+    type: state
+    unit: share of a yearly shortfall
+    bounds:
+    - 0
+    - 1
+    description: Share of a yearly shortfall a household carries from its stores
+equations:
+  china_south_rice:
+    description: The staple of the region is rice.
+    condition: in_box(lonlat, [[103, 122.5], [21, 32.5]]) and 100 <= year <= 1900
+    priority: 20
+    reference: staple_china_south_rice
+    dynamics:
+      storage: '0.3'
+references:
+- id: staple_china_south_rice
+  citation: Rice south of the Qinling mountains and the Huai river, wheat and millet north of them, the long-standing divide of Chinese farming; Bray F. 1984, Science and Civilisation in China vol. 6 part 2, Agriculture. to_check

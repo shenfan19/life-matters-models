@@ -1,0 +1,195 @@
+metadata:
+  name: neuroendocrine_axes
+  version: "1.0"
+  lm_format_version: "1.0"
+  updated: 2026-10-23
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: |
+      饥饿、过量进食、睡眠不足、慢性压力和感染会通过甲状腺轴、肾上腺皮质轴、瘦素和胃饥饿素等激素系统改变能量消耗、食欲、合成代谢和免疫状态。这些激素回路是适应性产热、饥饿中的基础代谢下降和压力性内脏脂肪堆积的共同中介，单独的能量平衡模型把它们全部省去。
+    method: |
+      - 用 10 天滑动平均的能量平衡作为共同的能量状态信号，驱动三碘甲状腺原氨酸、瘦素、胃饥饿素、睾酮和胰岛素样生长因子。
+      - 三碘甲状腺原氨酸经甲状腺代谢因子调节静息代谢率，是饥饿中适应性产热的实现路径，甲状腺功能低下作为独立扰动叠加。
+      - 皮质醇由压力、睡眠债、能量不足、感染和肥胖共同抬高，向体成分、免疫、糖代谢和神经系统输出。
+      - 所有激素以偏离参考值的线性项向目标松弛，时间常数按各自生物学节律取 3 至 20 天。
+    result: |
+      本文件是纯组件，依赖全身系统一并导入才能运行。参考输入下各激素保持在参考值，能量平衡持续为负时三碘甲状腺原氨酸和瘦素下降，胃饥饿素上升。
+    limitations: |
+      - 一日内的昼夜节律和脉冲分泌被压缩为日均水平，未模拟皮质醇日节律。
+      - 瘦素按性别取参考比例，雌激素和月经周期未单独建模，绝经只通过读取 meno 的其他系统体现。
+      - 各激素对能量平衡的响应斜率为经验取值。
+      - 睾酮与 IGF1 的年龄斜率取横断面队列量级。低体脂时 T3、睾酮、皮质醇的响应方向有共识，幅度为设计选择，不是逐点文献取值。
+  ratings:
+    importance: 0.75 - 激素轴把行为输入与代谢适应连接起来，是饥饿与压力类场景的关键中介
+    variable: 0.25 - 响应方向依据文献，斜率多为经验取值
+    equation: 0.25 - 自建的线性松弛结构，无独立复现
+    simulation: 0.5 - 已在全身场景内跑通，未与实测激素轨迹比对
+    optimization: 0.0 - 组件本身不含决策目标
+    confidence: 0.25 - 方向合理但幅度未校准
+  tags: [physiology, human_body, endocrine, thyroid, cortisol, leptin, ghrelin, adaptive_thermogenesis, component]
+  todo:
+    - type: noref
+      issue: "激素对能量平衡的响应斜率缺少直接数值来源"
+      evidence: "三碘甲状腺原氨酸每 kcal 赤字下降 0.00025，瘦素指数衰减率 0.0006，均为经验取值"
+      next: "用 Minnesota 饥饿实验和 CALERIE 限食试验的激素与静息代谢数据校准"
+
+variables:
+  energy_balance_ma:
+    description: 能量平衡的十天滑动平均，作为各激素共同的能量状态信号。
+    value: 0.0
+    unit: kcal/day
+    type: state
+    bounds: [-4000, 4000]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  t3_level:
+    description: 三碘甲状腺原氨酸的相对水平，1 为甲状腺功能正常，饥饿和急性疾病时下降，甲状腺功能低下时进一步下降。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.15, 1.2]
+    reference: "Rosenbaum M, Leibel RL (2010) Int J Obes 34:S47-S55"
+    locator: "TODO:LOCATE"
+
+  thyroid_metabolic_factor:
+    description: 甲状腺状态对静息代谢率的乘数，三碘甲状腺原氨酸为 1 时取 1。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.4, 1.3]
+    reference: "Rosenbaum M, Leibel RL (2010) Int J Obes 34:S47-S55"
+    locator: "TODO:LOCATE"
+
+  adaptive_thermogenesis_kcal:
+    description: 甲状腺代谢因子带来的静息代谢偏离量，饥饿时为负值，是适应性产热的度量。
+    value: 0.0
+    unit: kcal/day
+    type: state
+    bounds: [-1500, 500]
+    reference: "Rosenbaum M, Leibel RL (2010) Int J Obes 34:S47-S55"
+    locator: "TODO:LOCATE"
+
+  neat_factor:
+    description: 非运动活动强度的乘数，正能量平衡时上升，负能量平衡和疲劳时下降。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.55, 1.6]
+    reference: "Levine JA et al. (1999) Science 283:212-214; Keys A et al. (1950) The Biology of Human Starvation"
+    locator: "TODO:LOCATE"
+
+  cortisol:
+    description: 皮质醇的相对水平，1 为参考值，压力、睡眠债、能量不足、感染和肥胖使其升高。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.4, 4.0]
+    reference: "McEwen BS (1998) N Engl J Med 338:171-179"
+    locator: "TODO:LOCATE"
+
+  leptin:
+    description: 瘦素浓度，静息水平与脂肪量成正比，能量赤字使其快速下降，正平衡使其略升。
+    value: 8.0
+    unit: ng/mL
+    type: state
+    bounds: [0.3, 150.0]
+    reference: "Considine RV et al. (1996) N Engl J Med 334:292-295"
+    locator: "TODO:LOCATE"
+
+  ghrelin:
+    description: 胃饥饿素的相对水平，能量赤字和睡眠债使其升高，肥胖使其下降。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.3, 3.0]
+    reference: "Cummings DE et al. (2002) N Engl J Med 346:1623-1630"
+    locator: "TODO:LOCATE"
+
+  appetite_drive:
+    description: 饥饿驱动指数，由胃饥饿素与瘦素综合决定，1 为参考。仅作输出指标，不反馈改变输入摄入量。
+    value: 1.0
+    unit: index
+    type: state
+    bounds: [0.2, 3.5]
+    reference: "本模型自定义的状态指数，无对应实测量"
+
+  testosterone:
+    description: 睾酮的相对水平，肥胖、能量不足和皮质醇升高使其下降，睡眠充足和抗阻训练使其上升。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.15, 1.3]
+    reference: "Dandona P, Dhindsa S (2011) J Clin Endocrinol Metab 96:2643-2651"
+    locator: "TODO:LOCATE"
+
+  igf1:
+    description: 胰岛素样生长因子的相对水平，蛋白质摄入和睡眠使其升高，能量赤字使其下降。
+    value: 1.0
+    unit: ratio
+    type: state
+    bounds: [0.3, 1.6]
+    reference: "Thissen JP et al. (1994) Endocr Rev 15:80-101，能量与蛋白摄入对胰岛素样生长因子的调节"
+
+  disease_hypothyroid:
+    description: 碘缺乏引起的甲状腺功能低下程度，默认 0。
+    value: 0.0
+    unit: score
+    type: state
+    bounds: [0, 1]
+    reference: "本模型自定义的钩子状态，默认 0，导入传染病与营养缺乏病组件后由其逐日更新"
+
+equations:
+  energy_signal_smoothing:
+    description: 能量平衡的十天滑动平均，作为各激素共同的能量状态信号。
+    priority: 66
+    step_unit: day
+    reference: "本模型的指数平滑构造，时间常数为设定值"
+    dynamics:
+      energy_balance_ma: "energy_balance_ma + (energy_balance - energy_balance_ma) * (1.0 - exp(-step / 10.0))"
+
+  thyroid_axis:
+    description: 三碘甲状腺原氨酸向由能量状态、感染和甲状腺功能低下决定的目标松弛，时间常数 2 天，能量信号取 0.3 倍十日均值加 0.7 倍当日值，脂肪量低于 7 kg 时目标进一步下降，并据此更新代谢因子和适应性产热。
+    priority: 65
+    step_unit: day
+    reference: "Rosenbaum M, Leibel RL (2010) Int J Obes 34:S47-S55"
+    dynamics:
+      t3_level: "t3_level + (max(0.15, (1.0 + 0.00025 * min(0.0, 0.3 * energy_balance_ma + 0.7 * energy_balance) - 0.15 * min(1.0, infection_load)) * (1.0 - 0.75 * min(1.0, hypothyroid_severity + disease_hypothyroid)) * (1.0 - 0.7 * max(0.0, 1.0 - fat_mass / 7.0))) - t3_level) * (1.0 - exp(-step / 2.0))"
+      thyroid_metabolic_factor: "0.55 + 0.45 * t3_level"
+      adaptive_thermogenesis_kcal: "(205.0 + 22.0 * lean_mass + 3.2 * fat_mass) * (thyroid_metabolic_factor - 1.0)"
+
+  neat_regulation:
+    description: 非运动活动乘数随十天平均能量平衡和疲劳变化。
+    priority: 64
+    reference: "Levine JA et al. (1999) Science 283:212-214"
+    dynamics:
+      neat_factor: "max(0.55, min(1.6, 1.0 + 0.00035 * energy_balance_ma - 0.25 * (fatigue_index - 0.15)))"
+
+  adrenal_cortisol_axis:
+    description: 皮质醇向由压力、睡眠债、能量不足、感染、肥胖和酒精决定的目标松弛，时间常数 5 天。
+    priority: 63
+    step_unit: day
+    reference: "McEwen BS (1998) N Engl J Med 338:171-179"
+    dynamics:
+      cortisol: "cortisol + (max(0.4, min(4.0, 1.0 + 1.2 * max(0.0, 1.0 - fat_mass / 7.0) + 0.8 * (stress_load - 0.3) + 0.04 * sleep_debt + 0.25 * min(1.0, max(0.0, -energy_balance_ma) / 1000.0) + 0.6 * min(1.0, infection_load) + 0.004 * (fat_mass - fat_ref) + 0.004 * (alcohol_g - 5.0))) - cortisol) * (1.0 - exp(-step / 5.0))"
+
+  adipokine_appetite_axis:
+    description: 瘦素和胃饥饿素向目标松弛，时间常数均为 3 天，饥饿驱动指数由两者综合。
+    priority: 62
+    step_unit: day
+    reference: "Considine RV et al. (1996) N Engl J Med 334:292-295; Cummings DE et al. (2002) N Engl J Med 346:1623-1630"
+    dynamics:
+      leptin: "leptin + (0.47 * (1.0 + 0.9 * sex_female) * fat_mass * exp(0.0006 * min(0.0, energy_balance_ma)) * (1.0 + 0.00015 * max(0.0, energy_balance_ma)) - leptin) * (1.0 - exp(-step / 3.0))"
+      ghrelin: "ghrelin + (max(0.3, min(3.0, 1.0 + 0.0004 * max(0.0, -energy_balance_ma) - 0.01 * (fat_mass - fat_ref) + 0.03 * sleep_debt)) - ghrelin) * (1.0 - exp(-step / 3.0))"
+      appetite_drive: "max(0.2, min(3.5, 1.0 + 0.7 * (ghrelin - 1.0) - 0.02 * (leptin - 8.0)))"
+
+  anabolic_hormones:
+    description: 睾酮和胰岛素样生长因子向目标松弛，时间常数分别为 20 天和 10 天。
+    priority: 61
+    step_unit: day
+    reference: "Dandona P, Dhindsa S (2011) J Clin Endocrinol Metab 96:2643-2651"
+    dynamics:
+      testosterone: "testosterone + (max(0.15, min(1.3, 1.0 - 0.012 * (fat_mass - fat_ref) - 0.35 * min(1.0, max(0.0, -energy_balance_ma) / 1500.0) - 0.10 * (cortisol - 1.0) - 0.6 * max(0.0, 1.0 - fat_mass / 7.0) - 0.010 * (age_years - 35.0) + 0.03 * (sleep_hours - 7.5) + 0.05 * (min(1.5, resistance_min / 30.0) - 0.167))) - testosterone) * (1.0 - exp(-step / 20.0))"
+      igf1: "igf1 + (max(0.3, min(1.6, 1.0 + 0.25 * (min(1.6, protein_g_per_kg) - 1.4) + 0.0002 * min(0.0, energy_balance_ma) + 0.05 * (sleep_hours - 7.5) - 0.008 * (age_years - 35.0))) - igf1) * (1.0 - exp(-step / 10.0))"

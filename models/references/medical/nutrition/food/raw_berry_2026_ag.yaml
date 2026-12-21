@@ -1,6 +1,15 @@
 category: intervention
 
 metadata:
+  todo:
+    - type: nosim
+      issue: "仿真未验证通过（从旧文件名后缀 _nosim 迁移而来）"
+      evidence: "迁移自旧版 _nosim 后缀标记，尚未用当前版本 sim_cli 重新运行 --sim 复现，无具体数值或报错记录。"
+      next: "运行 --sim 复现具体报错或异常输出，记录诊断结果（数值/现象）后再判断修复方案。"
+    - type: noopt
+      issue: "优化器未验证通过（从旧文件名后缀 _noopt 迁移而来）"
+      evidence: "迁移自旧版 _noopt 后缀标记，尚未用当前版本 sim_cli 重新运行 --opt 复现，无具体数值或报错记录。"
+      next: "运行 --opt 复现具体报错、约束不可满足或前沿退化情况，记录诊断结果后再判断修复方案。"
   name: "raw_berry"
   lm_format_version: "1.0"
   updated: 2026-04-23
@@ -10,38 +19,31 @@ metadata:
   reviewed: false - Batch-drafted with AI assistance, not yet manually reviewed.
   description:
     problem: >
-      A game-specific berry food component: converts raw berry intake in grams into carbohydrate,
-      protein, and fat nutrients. Per 100g: 14g carbohydrate, 1.5g protein, 0.5g fat, 84g water,
-      values from a food-composition table.
+      游戏专用浆果食物组件：将以克为单位的生浆果摄入量转换为碳水化合物、蛋白质和脂肪营养素。
+      每 100g 含碳水化合物 14g、蛋白质 1.5g、脂肪 0.5g、水分 84g，数值来自食品成分表。
     result: >
-      When intake is triggered, the corresponding nutrients are injected proportionally into the
-      upstream scenario's stomach buffer. Run as a standalone file with --sim-only, since no intake
-      event is declared, berry_intake stays at its default value of 0, the conversion equation never
-      fires, and all outputs remain 0 throughout, matching the expected behavior of a component
-      model. In --opt-only, berry_intake as a decision variable is searched across the 0 to 1000g
-      range, with food carbohydrate and fat output varying linearly, verifying that the conversion
-      equation itself executes correctly.
-    limitations: A minimalist food-conversion component that does not include digestion dynamics; parameters should be calibrated in the upstream scenario against its specific context.
+      摄入触发时，对应营养素按比例注入上层场景的胃缓冲区。仿真尚未运行，为组件模型。
+    limitations: 极简食物转换组件，不包含消化动力学；参数应在上层场景中结合具体上下文校准。
   ratings:
-    importance: 0.0 - A game-specific food component supplying only basic nutrient conversion, with no research reuse value
-    variable: 0.5 - The berry nutrient-composition values come from a food-composition table, the data itself is reliable
-    equation: 0.0 - Pure additive bookkeeping, containing no digestion/metabolism mechanism
-    simulation: 0.5 - Verified on 2026-09-04, --sim-only runs without error since the component model has no intake event and defaults to holding zero; the conversion equation's correctness is cross-verified via the --opt-only variable sweep
-    optimization: 0.0 - Verified on 2026-09-04, the 50-point front spreads across the full berry_intake range and is non-degenerate in value, but food_carbohydrate and food_fat are both determined linearly from the same decision variable at a fixed 0.14:0.005 ratio, so they cannot be manipulated independently and do not constitute a genuine tradeoff
-    confidence: 0.25 - Verified on 2026-09-04, runs and the conversion arithmetic is correct, but not yet compared against independent literature data
+    importance: 0.0 - 游戏专用食物组件，仅提供基本营养成分转换，无研究复用价值
+    variable: 0.5 - 浆果营养成分数值来自食品成分表，数据本身可靠
+    equation: 0.0 - 纯累加记账，不含任何消化/代谢机制
+    simulation: 0.0 - 从未跑通--sim/--opt(nosim/noopt标记)
+    optimization: 0.0 - 决策变量之间无结构耦合，不构成真实权衡
+    confidence: 0.0 - 从未跑通--sim/--opt
   tags: [food, diet, fruit, berry]
 
 variables:
-  # ========== Input variables ==========
+  # ========== 输入变量 ==========
   berry_intake:
     type: input
     value: 0
     unit: "g"
     bounds: [0, 1000]
     io_role: input
-    description: "Weight of berries consumed"
+    description: "摄入浆果的重量"
 
-  # ========== Output metrics (for use by nutrition_intake) ==========
+  # ========== 输出指标 (供 nutrition_intake 使用) ==========
   food_carbohydrate:
     type: state
     value: 0
@@ -99,7 +101,7 @@ optimization:
         time_start: "08:00"
         time_end: "08:00"
         days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
-        label: "Berry intake (g)"
+        label: "浆果摄入量（g）"
         optimize:
           value: [0, 1000]
   algorithm:

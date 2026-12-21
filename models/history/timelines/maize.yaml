@@ -1,0 +1,104 @@
+metadata:
+  name: maize
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of maize: dated arrivals by region, years 100 to 1900.'
+    origin: Americas, Mesoamerica, left the Americas from 1493
+    stages:
+      1: introduced
+      2: common_on_farms
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    origin_reference: maize_7
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - crops
+variables:
+  maize_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 2
+    description: 'How far maize has reached the place: 0 not yet, 1 introduced, 2 common on farms'
+equations:
+  maize_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      maize_stage: '0'
+  maize_china_gansu_yunnan_and_fujian_introduced:
+    description: 'China, Gansu, Yunnan and Fujian: introduced, years 1530 to 1570, taken from 1530. Around the middle of the 16th century by three routes: overland from Central Asia into Gansu, from India and Burma into Yunnan, and by the Portuguese into Fujian. By 1650 it was recorded in 36 of 267 prefectures, mostly along major transport routes. Evidence estimate.'
+    condition: (in_box(lonlat, [[92.5, 108.7], [32.6, 42.8]]) or in_box(lonlat, [[97.5, 106.2], [21.1, 29.2]]) or in_box(lonlat, [[115.8, 120.7], [23.5, 28.3]])) and year >= 1530
+    priority: 10
+    reference: maize_1
+    dynamics:
+      maize_stage: max(maize_stage, 1)
+  maize_china_yangtze_highlands_sichuan_hunan_hubei_guizhou_guangxi_zhejiang_jiangxi_common_on_farms:
+    description: 'China, Yangtze highlands, Sichuan, Hunan, Hubei, Guizhou, Guangxi, Zhejiang, Jiangxi: common on farms, years 1750 to 1850, taken from 1750. Spread gathered pace after 1750 and reached its peak by the end of the Daoguang reign. Share of prefectures with maize: 51.8 percent in 1776, 98.5 percent in 1910. Evidence estimate.'
+    condition: (in_box(lonlat, [[102, 122], [22, 34]])) and year >= 1750
+    priority: 10
+    reference: maize_1
+    dynamics:
+      maize_stage: max(maize_stage, 2)
+  maize_china_manchuria_common_on_farms:
+    description: 'China, Manchuria: common on farms, years 1860 to 1900, taken from 1860. Grown widely only after Han settlement in the northeast was allowed in the late 19th century. Evidence estimate.'
+    condition: (in_box(lonlat, [[119, 135], [38.7, 53.5]])) and year >= 1860
+    priority: 10
+    reference: maize_2
+    dynamics:
+      maize_stage: max(maize_stage, 2)
+  maize_spain_introduced:
+    description: 'Spain: introduced, years 1493 to 1530, taken from 1493. Evidence estimate.'
+    condition: (in_box(lonlat, [[-9.3, 3.3], [36, 43.8]])) and year >= 1493
+    priority: 10
+    reference: maize_3
+    dynamics:
+      maize_stage: max(maize_stage, 1)
+  maize_italy_veneto_and_lombardy_common_on_farms:
+    description: 'Italy, Veneto and Lombardy: common on farms, years 1650 to 1800, taken from 1650. Evidence estimate.'
+    condition: (in_box(lonlat, [[8.5, 13.1], [44.8, 46.7]])) and year >= 1650
+    priority: 10
+    reference: maize_4
+    dynamics:
+      maize_stage: max(maize_stage, 2)
+  maize_africa_west_coast_introduced:
+    description: 'Africa, West coast: introduced, years 1500 to 1600, taken from 1500. Evidence estimate.'
+    condition: (in_box(lonlat, [[-17.5, 10], [4, 15]])) and year >= 1500
+    priority: 10
+    reference: maize_5
+    dynamics:
+      maize_stage: max(maize_stage, 1)
+  maize_africa_southern_common_on_farms:
+    description: 'Africa, southern: common on farms, years 1850 to 1900, taken from 1850. Evidence estimate.'
+    condition: (in_box(lonlat, [[11, 41], [-35, -15]])) and year >= 1850
+    priority: 10
+    reference: maize_6
+    dynamics:
+      maize_stage: max(maize_stage, 2)
+references:
+- id: maize_1
+  citation: Chen S. and Kung J.K. 2016, Of maize and men, Journal of Economic Growth 21(1), 71-99, working paper version of December 2015 read
+- id: maize_2
+  citation: Chen S. and Kung J.K. 2016, Of maize and men, Journal of Economic Growth 21(1), 71-99, footnote 10, working paper version of December 2015 read
+- id: maize_3
+  citation: 'Warman A. 2003, Corn and Capitalism: How a Botanical Bastard Grew to Global Dominance, University of North Carolina Press, to_check'
+- id: maize_4
+  citation: Warman A. 2003, Corn and Capitalism, University of North Carolina Press, to_check
+- id: maize_5
+  citation: 'McCann J.C. 2005, Maize and Grace: Africa''s Encounter with a New World Crop, 1500-2000, Harvard University Press, to_check'
+- id: maize_6
+  citation: McCann J.C. 2005, Maize and Grace, Harvard University Press, to_check
+- id: maize_7
+  citation: Nunn N. and Qian N. 2010, The Columbian Exchange, Journal of Economic Perspectives 24(2), 163-188, read

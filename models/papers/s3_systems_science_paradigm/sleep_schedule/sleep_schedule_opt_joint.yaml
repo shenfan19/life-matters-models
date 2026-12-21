@@ -1,0 +1,143 @@
+metadata:
+  name: sleep_schedule_opt_joint
+  lm_format_version: "1.0"
+  description:
+    problem: "联合多目标优化：同时搜索工作日与周末睡眠时长、就寝时机与午睡频率策略，同时最大化认知表现均值、最小化健康风险累积。完整物理机制与对比仿真见 imports 的 sleep_schedule_sim。本文件需要与单目标视角的 sleep_schedule_opt_cognitive.yaml、sleep_schedule_opt_healthrisk.yaml 并列对比。"
+    method: "机制与 sleep_schedule_sim.yaml 相同，完整机制列表见该文件 description.method；本文件把认知表现与健康风险两个目标放进同一个多目标搜索，体现联合优化相对两个单目标各自最优能达到的权衡幅度。"
+  log:
+    "2026-08-05_00-00-00":
+      change: "results 精简为 2026-07-15 的最终采信结果；2026-06-25 与 2026-07-10 的旧记录（均建立在早于当前 delivery:level 新边界的搜索空间上，已被取代）迁移至 history/2026-08-05_sleep_schedule_opt_joint.yaml"
+      reason: "落实 ADR 0141，主文件只保留当前有效结果。"
+
+imports:
+  - ./sleep_schedule_sim
+
+references:
+  - "见 ./sleep_schedule_sim.yaml"
+
+# 2026-06-25 起 T2/T3 标号见 sleep_schedule_sim.yaml metadata.todo
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-01-28"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: cognitive_performance
+      metric: mean
+      direction: maximize
+      description: "最大化4周平均认知表现（工作效率）"
+    - variable: health_risk_index
+      metric: final
+      direction: minimize
+      description: "最小化4周末健康风险累积"
+
+  # 原 sleep_hours>=6.0 硬约束已删除：该约束检查的是 sleep_hours 的瞬时值，
+  # 但 sleep_hours 现在是全天 sustained 的"目标水平×N_steps"编码，约束阈值6.0
+  # 在新编码下已失去意义（且 optimize.value 搜索下界本身已结构性保证≥6.0h，
+  # 与 S1 CKD 案例 dietary_protein>=0.10 约束被删除是同一类冗余约束，参见
+  # tasks/2026-06-19_task_s1-model-folder-split.md "bug 2"）。
+
+  startpoint:
+    regimens:
+      # T1: 工作日睡眠时长（sustained 全天，value=目标小时数×480，N_steps=20天×24h=480）
+      # 上界保持7.5h：2026-06-25 曾临时放宽到9.0h验证机会成本修复是否在更宽区间生效
+      # （结果：health_risk_index 被压到精确0——周末[7,9]h的恢复单独即可让28天净健康
+      # 风险归零，使该目标失去区分力，前沿退化为"仅看cognitive_performance"的单点，
+      # 与此前因min(1.0,...)上限bug导致的退化是两类不同性质的"单点"：本次是真实的
+      # 模型行为，不是方程bug）。退回7.5h理由是真实约束而非规避手段：本案例
+      # description.problem 设定的是"长期轻度睡眠不足者"（受通勤/工时限制，工作日
+      # 睡眠本就有现实上限），7.5h是该persona的真实可达上界，[6,7.5]h内仍保留
+      # cognitive_performance_update 的机会成本修复（已去掉min(1.0,...)误加上限，
+      # 而非简单复原旧值）。
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 7.5]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T2: 工作日就寝时机（昼夜节律对齐，delivery: level，ADR 0129——恒定水平，不摊分）
+      # 科学意义：21:00-23:30 就寝与昼夜节律最佳对齐（Daan 1984），偏离此窗口经
+      # circadian_sleep_efficiency 降低睡眠压力消散效率（Lavie 1986; Dijk & Czeisler 1994）
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Mon, Tue, Wed, Thu, Fri]
+        label: "工作日就寝时机（时间营养学）"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T1': 周末睡眠（允许补觉；上界与工作日解耦放宽至9.0h，
+      # 原7.0-7.5上界过窄导致无法覆盖k4_optimized记录的8.5h补觉模式）
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末睡眠时长（含补觉）"
+        delivery: level
+        optimize:
+          value: [7, 9]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T2': 周末就寝时机
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        days: [Sat, Sun]
+        label: "周末就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]   # delivery: level（ADR 0129），恒定水平，不摊分
+
+      # T3: 午睡时机（哪几天、什么时候午睡；nap_minutes 仍为脉冲，无需 sustained 改造，
+      # 因其在 alertness_update 中本就以瞬时代数关系使用，在 sleep_pressure_dynamics 中
+      # 的贡献本就不乘 step 之外的额外时长——脉冲语义与该变量的物理含义一致）
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        label: "午睡频率策略"
+        optimize:
+          value: [0.0, 30.0]
+          days_pool: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+          days_n: [3, 7]
+
+  algorithm:
+    population_size: 60
+    n_generations: 100
+    seed: 19
+
+  results:
+    generated_at: "2026-07-15"
+    method: nsga2
+    n_solutions: 60
+    note: >
+      ADR 0131/0132 迁移 delivery:level 新边界后重跑（pop=60/gen=100/seed=19，与历史设置
+      完全一致，跑满全部预算，100%可行）。诊断结论与2026-07-10重跑一致、数值随新边界
+      更新：60/60解仍收敛为同一个支配解，而非一条权衡曲线——机制不变（health_risk_index
+      在当前搜索区间内已能被压到地板值，此时该目标几乎失去区分力，问题退化为单目标）。
+      health_risk_index 新边界下的地板值为 0.001875（而非旧记录的0.000395）——数值本身
+      随新边界改变属预期之内（搜索空间边界变了，具体最优值自然不同），不影响"存在地板
+      效应、目标失去区分力"这一定性诊断。
+
+      **核心变化**：本次opt内部报告值 f=[0.975239, 0.001875] 与独立 --sim 复现值
+      sim_reproduced_f=[0.9752389748720651, 0.001875000000000001] 逐位精确一致
+      （差异<1e-10）——2026-07-10记录的opt内部值与--sim复现值之间约7%~5倍的系统性差距
+      已完全消除，印证该差距的根因（N_steps口径bug）已被ADR0131/0132修复，不再需要用
+      "解码后--sim复现"这一权宜口径绕过opt内部读数。已用同配置独立重跑 opt_cognitive.yaml/
+      opt_healthrisk.yaml 两个单目标场景交叉验证：两者分别收敛于 f=0.975239 与
+      f=0.001875，与本场景 recommended 的 [0.975239, 0.001875] 精确一致，"单一支配解"
+      诊断在新边界下依然成立。bedtime_hour（工作日/周末）在60个解中数值仍有差异但均落在
+      circadian_sleep_efficiency 的平坦最优窗口内，对目标值无影响，与2026-07-10观察一致。
+    recommended:
+      x: [7.5, 23.041044644581135, 9.0, 22.05253553588784, 29.999999999999996, 97.97701074841244]
+      f: [0.9752389748720651, 0.001875000000000001]
+      schedule: "工作日睡7.5h（约23:02就寝）；周末睡9.0h（约22:03就寝，均为搜索上界）；每天午睡30分钟"
+      sim_reproduced_f: [0.9752389748720651, 0.001875000000000001]
+      note: "sim_reproduced_f 为解码回填 sleep_schedule_sim.yaml::joint_optimized 后独立 --sim
+        得到的值，与上方opt内部报告值 f 逐位一致（ADR0131/0132修复后二者已统一），是论文
+        表4实际引用的数字来源。更早的重跑记录见 history/2026-08-05_sleep_schedule_opt_joint.yaml。"

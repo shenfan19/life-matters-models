@@ -1,0 +1,16 @@
+metadata:
+  name: stage_toddler
+  version: '1'
+  lm_format_version: '1.1'
+  description: A toddler in Care for You, at the rates of the game.
+imports:
+- games/care/care_body
+variables:
+  k_hunger:
+    type: parameter
+    value: 0.15
+    unit: 1/hour
+  k_rest:
+    type: parameter
+    value: 0.08
+    unit: 1/hour

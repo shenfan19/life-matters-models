@@ -1,0 +1,2375 @@
+metadata:
+  name: neuroendo_stability
+  version: '1.0'
+  lm_format_version: '1.0'
+  updated: '2026-09-18'
+  authors:
+  - name: Fan Shen
+    email: shenfan@mail.sysu.edu.cn
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed.
+  description:
+    problem: 单独检验 neuroendocrine_axes 系统在各种输入与初态下能否自稳定和自闭环，需要一组固定其余系统的对照方案。
+    method: 本文件只导入输入层和 neuroendocrine_axes 一个系统文件，该系统读取但不拥有的变量在根文件里固定为参考值。方案包含参考、每个相关输入的上下界常量、单次脉冲后恢复、随机常量组合和分段随机游走，共 21 个，七天步长运行八年。相关输入为 alcohol_g, hypothyroid_severity, resistance_min, sleep_hours, stress_load。
+    result: 判据与逐变量结果见 human_body_stability_report.md。
+    limitations: 被固定的变量不随仿真变化，因此本文件只检验该系统内部回路，不含与其他系统的耦合。
+  tags: [medical, human_body, stability, verification]
+imports: [references/medical/physiology/human_body/lifestyle_inputs_2026, references/medical/physiology/human_body/neuroendocrine_axes_2026]
+variables:
+  energy_balance:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.0
+    unit: kcal/day
+    type: parameter
+    bounds: [-6000, 6000]
+    reference: 全身系统参考值
+  fat_mass:
+    description: 固定为参考值，替代未导入的系统
+    value: 17.0
+    unit: kg
+    type: parameter
+    bounds: [2.0, 200.0]
+    reference: 全身系统参考值
+  fatigue_index:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.15
+    unit: index
+    type: parameter
+    bounds: [0.0, 1.0]
+    reference: 全身系统参考值
+  infection_load:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.0
+    unit: index
+    type: parameter
+    bounds: [0.0, 10.0]
+    reference: 全身系统参考值
+  lean_mass:
+    description: 固定为参考值，替代未导入的系统
+    value: 57.5
+    unit: kg
+    type: parameter
+    bounds: [25.0, 120.0]
+    reference: 全身系统参考值
+  protein_g_per_kg:
+    description: 固定为参考值，替代未导入的系统
+    value: 1.4
+    unit: g/kg
+    type: parameter
+    bounds: [0.0, 6.0]
+    reference: 全身系统参考值
+  sleep_debt:
+    description: 固定为参考值，替代未导入的系统
+    value: 0.0
+    unit: h
+    type: parameter
+    bounds: [0.0, 14.0]
+    reference: 全身系统参考值
+simulation:
+  step_size:
+    value: 7
+    unit: day
+  start_date: '2026-01-01'
+  end_date: '2033-12-21'
+  output_variables:
+  - energy_balance_ma
+  - t3_level
+  - thyroid_metabolic_factor
+  - adaptive_thermogenesis_kcal
+  - neat_factor
+  - cortisol
+  - leptin
+  - ghrelin
+  - appetite_drive
+  - testosterone
+  - igf1
+  plans:
+  - id: ref
+    label: ref
+    regimens: []
+  - id: alcohol_g_hi
+    label: alcohol_g_hi
+    regimens:
+    - variable: alcohol_g
+      value: 120.0
+      delivery: level
+  - id: alcohol_g_lo
+    label: alcohol_g_lo
+    regimens:
+    - variable: alcohol_g
+      value: 0.0
+      delivery: level
+  - id: hypothyroid_severity_hi
+    label: hypothyroid_severity_hi
+    regimens:
+    - variable: hypothyroid_severity
+      value: 0.8
+      delivery: level
+  - id: resistance_min_hi
+    label: resistance_min_hi
+    regimens:
+    - variable: resistance_min
+      value: 60.0
+      delivery: level
+  - id: resistance_min_lo
+    label: resistance_min_lo
+    regimens:
+    - variable: resistance_min
+      value: 0.0
+      delivery: level
+  - id: sleep_hours_hi
+    label: sleep_hours_hi
+    regimens:
+    - variable: sleep_hours
+      value: 10.0
+      delivery: level
+  - id: sleep_hours_lo
+    label: sleep_hours_lo
+    regimens:
+    - variable: sleep_hours
+      value: 4.0
+      delivery: level
+  - id: stress_load_hi
+    label: stress_load_hi
+    regimens:
+    - variable: stress_load
+      value: 1.0
+      delivery: level
+  - id: stress_load_lo
+    label: stress_load_lo
+    regimens:
+    - variable: stress_load
+      value: 0.0
+      delivery: level
+  - id: alcohol_g_pulse
+    label: alcohol_g_pulse
+    regimens:
+    - variable: alcohol_g
+      value: 5.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: alcohol_g
+      value: 120.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: alcohol_g
+      value: 5.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: hypothyroid_severity_pulse
+    label: hypothyroid_severity_pulse
+    regimens:
+    - variable: hypothyroid_severity
+      value: 0.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: hypothyroid_severity
+      value: 0.8
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: hypothyroid_severity
+      value: 0.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: resistance_min_pulse
+    label: resistance_min_pulse
+    regimens:
+    - variable: resistance_min
+      value: 5.0
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: resistance_min
+      value: 60.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: resistance_min
+      value: 5.0
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: sleep_hours_pulse
+    label: sleep_hours_pulse
+    regimens:
+    - variable: sleep_hours
+      value: 7.5
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: sleep_hours
+      value: 4.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: sleep_hours
+      value: 7.5
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: stress_load_pulse
+    label: stress_load_pulse
+    regimens:
+    - variable: stress_load
+      value: 0.3
+      delivery: level
+      date_range: ['2026-01-01', '2026-01-30']
+    - variable: stress_load
+      value: 1.0
+      delivery: level
+      date_range: ['2026-01-31', '2026-04-30']
+    - variable: stress_load
+      value: 0.3
+      delivery: level
+      date_range: ['2026-05-01', '2033-12-21']
+  - id: rand1
+    label: rand1
+    regimens:
+    - variable: alcohol_g
+      value: 16.123709
+      delivery: level
+    - variable: hypothyroid_severity
+      value: 0.677947
+      delivery: level
+    - variable: resistance_min
+      value: 45.826477
+      delivery: level
+    - variable: sleep_hours
+      value: 5.530414
+      delivery: level
+    - variable: stress_load
+      value: 0.495435
+      delivery: level
+  - id: rand2
+    label: rand2
+    regimens:
+    - variable: alcohol_g
+      value: 53.938928
+      delivery: level
+    - variable: hypothyroid_severity
+      value: 0.521274
+      delivery: level
+    - variable: resistance_min
+      value: 47.323401
+      delivery: level
+    - variable: sleep_hours
+      value: 4.563158
+      delivery: level
+    - variable: stress_load
+      value: 0.028347
+      delivery: level
+  - id: rand3
+    label: rand3
+    regimens:
+    - variable: alcohol_g
+      value: 100.291812
+      delivery: level
+    - variable: hypothyroid_severity
+      value: 0.346214
+      delivery: level
+    - variable: resistance_min
+      value: 45.736805
+      delivery: level
+    - variable: sleep_hours
+      value: 4.012636
+      delivery: level
+    - variable: stress_load
+      value: 0.445387
+      delivery: level
+  - id: rand4
+    label: rand4
+    regimens:
+    - variable: alcohol_g
+      value: 86.584804
+      delivery: level
+    - variable: hypothyroid_severity
+      value: 0.18301
+      delivery: level
+    - variable: resistance_min
+      value: 56.716242
+      delivery: level
+    - variable: sleep_hours
+      value: 9.408565
+      delivery: level
+    - variable: stress_load
+      value: 0.03059
+      delivery: level
+  - id: walk1
+    label: walk1
+    regimens:
+    - variable: alcohol_g
+      value: 3.053503
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: alcohol_g
+      value: 50.653989
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: alcohol_g
+      value: 27.970134
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: alcohol_g
+      value: 2.578765
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: alcohol_g
+      value: 119.105209
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: alcohol_g
+      value: 85.343012
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: alcohol_g
+      value: 36.404221
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: alcohol_g
+      value: 70.680271
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: alcohol_g
+      value: 20.760888
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: alcohol_g
+      value: 52.675396
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: alcohol_g
+      value: 58.763222
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: alcohol_g
+      value: 71.182048
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: alcohol_g
+      value: 92.462777
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: alcohol_g
+      value: 114.296087
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: alcohol_g
+      value: 114.853954
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: alcohol_g
+      value: 88.860409
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: alcohol_g
+      value: 6.734796
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: alcohol_g
+      value: 58.191013
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: alcohol_g
+      value: 73.494296
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: alcohol_g
+      value: 70.135304
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: alcohol_g
+      value: 30.635285
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: alcohol_g
+      value: 1.747197
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: alcohol_g
+      value: 41.330744
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: alcohol_g
+      value: 32.749732
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: alcohol_g
+      value: 2.836149
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: alcohol_g
+      value: 107.97822
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: alcohol_g
+      value: 2.498173
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: alcohol_g
+      value: 84.552675
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: alcohol_g
+      value: 95.737303
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: alcohol_g
+      value: 69.101516
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: alcohol_g
+      value: 116.148397
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: alcohol_g
+      value: 112.714612
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: alcohol_g
+      value: 105.446148
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: alcohol_g
+      value: 20.582051
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: alcohol_g
+      value: 45.35626
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: alcohol_g
+      value: 23.294237
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: alcohol_g
+      value: 39.041479
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: alcohol_g
+      value: 39.328885
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: alcohol_g
+      value: 80.934608
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: alcohol_g
+      value: 82.453222
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: alcohol_g
+      value: 10.161628
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: alcohol_g
+      value: 72.02506
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: alcohol_g
+      value: 104.090379
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: alcohol_g
+      value: 66.140457
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: alcohol_g
+      value: 94.573974
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: alcohol_g
+      value: 45.364755
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: alcohol_g
+      value: 106.892175
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: alcohol_g
+      value: 94.44176
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: alcohol_g
+      value: 13.8123
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: alcohol_g
+      value: 50.52163
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: alcohol_g
+      value: 12.340098
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: alcohol_g
+      value: 35.28283
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: hypothyroid_severity
+      value: 0.43313
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: hypothyroid_severity
+      value: 0.023233
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: hypothyroid_severity
+      value: 0.184693
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: hypothyroid_severity
+      value: 0.670062
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: hypothyroid_severity
+      value: 0.687957
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: hypothyroid_severity
+      value: 0.749152
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: hypothyroid_severity
+      value: 0.470064
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: hypothyroid_severity
+      value: 0.027621
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: hypothyroid_severity
+      value: 0.439039
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: hypothyroid_severity
+      value: 0.406741
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: hypothyroid_severity
+      value: 0.02366
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: hypothyroid_severity
+      value: 0.31488
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: hypothyroid_severity
+      value: 0.431694
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: hypothyroid_severity
+      value: 0.462236
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: hypothyroid_severity
+      value: 0.004567
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: hypothyroid_severity
+      value: 0.647312
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: hypothyroid_severity
+      value: 0.696008
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: hypothyroid_severity
+      value: 0.285432
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: hypothyroid_severity
+      value: 0.366517
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: hypothyroid_severity
+      value: 0.688807
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: hypothyroid_severity
+      value: 0.673396
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: hypothyroid_severity
+      value: 0.604469
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: hypothyroid_severity
+      value: 0.055612
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: hypothyroid_severity
+      value: 0.569272
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: hypothyroid_severity
+      value: 0.309246
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: hypothyroid_severity
+      value: 0.408093
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: hypothyroid_severity
+      value: 0.014292
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: hypothyroid_severity
+      value: 0.542541
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: hypothyroid_severity
+      value: 0.41328
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: hypothyroid_severity
+      value: 0.256997
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: hypothyroid_severity
+      value: 0.700427
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: hypothyroid_severity
+      value: 0.595074
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: hypothyroid_severity
+      value: 0.030333
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: hypothyroid_severity
+      value: 0.694225
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: hypothyroid_severity
+      value: 0.277545
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: hypothyroid_severity
+      value: 0.083539
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: hypothyroid_severity
+      value: 0.697297
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: hypothyroid_severity
+      value: 0.78964
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: hypothyroid_severity
+      value: 0.670161
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: hypothyroid_severity
+      value: 0.387599
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: hypothyroid_severity
+      value: 0.135755
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: hypothyroid_severity
+      value: 0.672906
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: hypothyroid_severity
+      value: 0.483186
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: hypothyroid_severity
+      value: 0.08342
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: hypothyroid_severity
+      value: 0.662805
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: hypothyroid_severity
+      value: 0.456625
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: hypothyroid_severity
+      value: 0.451557
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: hypothyroid_severity
+      value: 0.662215
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: hypothyroid_severity
+      value: 0.708048
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: hypothyroid_severity
+      value: 0.092447
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: hypothyroid_severity
+      value: 0.728612
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: hypothyroid_severity
+      value: 0.202728
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: resistance_min
+      value: 56.34895
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: resistance_min
+      value: 13.3015
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: resistance_min
+      value: 13.126862
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: resistance_min
+      value: 33.387259
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: resistance_min
+      value: 7.253398
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: resistance_min
+      value: 25.32642
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: resistance_min
+      value: 52.94874
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: resistance_min
+      value: 14.564398
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: resistance_min
+      value: 42.182446
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: resistance_min
+      value: 46.706557
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: resistance_min
+      value: 2.609237
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: resistance_min
+      value: 10.220952
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: resistance_min
+      value: 51.617387
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: resistance_min
+      value: 27.547904
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: resistance_min
+      value: 47.019314
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: resistance_min
+      value: 31.120697
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: resistance_min
+      value: 34.19996
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: resistance_min
+      value: 20.764675
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: resistance_min
+      value: 1.678499
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: resistance_min
+      value: 47.906336
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: resistance_min
+      value: 40.386812
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: resistance_min
+      value: 14.973554
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: resistance_min
+      value: 9.577531
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: resistance_min
+      value: 27.282098
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: resistance_min
+      value: 25.255121
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: resistance_min
+      value: 12.54546
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: resistance_min
+      value: 8.787704
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: resistance_min
+      value: 32.68213
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: resistance_min
+      value: 13.391747
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: resistance_min
+      value: 37.856872
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: resistance_min
+      value: 18.383197
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: resistance_min
+      value: 24.970336
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: resistance_min
+      value: 49.164847
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: resistance_min
+      value: 58.426514
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: resistance_min
+      value: 12.345705
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: resistance_min
+      value: 39.957452
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: resistance_min
+      value: 53.980696
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: resistance_min
+      value: 46.962023
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: resistance_min
+      value: 55.931248
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: resistance_min
+      value: 59.130494
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: resistance_min
+      value: 54.659267
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: resistance_min
+      value: 22.08648
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: resistance_min
+      value: 57.258447
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: resistance_min
+      value: 2.348268
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: resistance_min
+      value: 20.453848
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: resistance_min
+      value: 13.422844
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: resistance_min
+      value: 55.504032
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: resistance_min
+      value: 0.742905
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: resistance_min
+      value: 2.401412
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: resistance_min
+      value: 10.043006
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: resistance_min
+      value: 22.696636
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: resistance_min
+      value: 28.620606
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: sleep_hours
+      value: 6.287225
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: sleep_hours
+      value: 6.627326
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: sleep_hours
+      value: 6.757621
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: sleep_hours
+      value: 7.853766
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: sleep_hours
+      value: 5.996171
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: sleep_hours
+      value: 8.980214
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: sleep_hours
+      value: 9.077185
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: sleep_hours
+      value: 8.784425
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: sleep_hours
+      value: 8.046915
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: sleep_hours
+      value: 7.125631
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: sleep_hours
+      value: 8.220293
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: sleep_hours
+      value: 7.013431
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: sleep_hours
+      value: 5.393057
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: sleep_hours
+      value: 5.615677
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: sleep_hours
+      value: 8.922915
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: sleep_hours
+      value: 7.368147
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: sleep_hours
+      value: 5.199037
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: sleep_hours
+      value: 7.230873
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: sleep_hours
+      value: 5.37763
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: sleep_hours
+      value: 8.782585
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: sleep_hours
+      value: 4.499405
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: sleep_hours
+      value: 4.656932
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: sleep_hours
+      value: 7.164282
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: sleep_hours
+      value: 5.932011
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: sleep_hours
+      value: 5.128236
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: sleep_hours
+      value: 7.633892
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: sleep_hours
+      value: 8.313013
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: sleep_hours
+      value: 5.323598
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: sleep_hours
+      value: 7.891039
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: sleep_hours
+      value: 4.352711
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: sleep_hours
+      value: 9.151086
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: sleep_hours
+      value: 5.514149
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: sleep_hours
+      value: 9.773207
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: sleep_hours
+      value: 8.224139
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: sleep_hours
+      value: 8.044918
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: sleep_hours
+      value: 5.776436
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: sleep_hours
+      value: 4.108558
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: sleep_hours
+      value: 6.034574
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: sleep_hours
+      value: 6.063099
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: sleep_hours
+      value: 5.407843
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: sleep_hours
+      value: 5.277809
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: sleep_hours
+      value: 6.041711
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: sleep_hours
+      value: 9.323591
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: sleep_hours
+      value: 4.439161
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: sleep_hours
+      value: 7.691116
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: sleep_hours
+      value: 4.49046
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: sleep_hours
+      value: 6.746616
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: sleep_hours
+      value: 8.02247
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: sleep_hours
+      value: 5.4378
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: sleep_hours
+      value: 5.448522
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: sleep_hours
+      value: 9.821584
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: sleep_hours
+      value: 4.600775
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: stress_load
+      value: 0.216599
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: stress_load
+      value: 0.495812
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: stress_load
+      value: 0.289782
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: stress_load
+      value: 0.185906
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: stress_load
+      value: 0.721484
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: stress_load
+      value: 0.670306
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: stress_load
+      value: 0.505284
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: stress_load
+      value: 0.414314
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: stress_load
+      value: 0.374703
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: stress_load
+      value: 0.393255
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: stress_load
+      value: 0.983188
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: stress_load
+      value: 0.982077
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: stress_load
+      value: 0.513772
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: stress_load
+      value: 0.547996
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: stress_load
+      value: 0.88618
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: stress_load
+      value: 0.426091
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: stress_load
+      value: 0.50472
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: stress_load
+      value: 0.623489
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: stress_load
+      value: 0.177211
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: stress_load
+      value: 0.816437
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: stress_load
+      value: 0.016691
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: stress_load
+      value: 0.624802
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: stress_load
+      value: 0.168145
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: stress_load
+      value: 0.473771
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: stress_load
+      value: 0.108762
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: stress_load
+      value: 0.81704
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: stress_load
+      value: 0.160228
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: stress_load
+      value: 0.975595
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: stress_load
+      value: 0.394898
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: stress_load
+      value: 0.298606
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: stress_load
+      value: 0.310364
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: stress_load
+      value: 0.00848
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: stress_load
+      value: 0.570281
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: stress_load
+      value: 0.508874
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: stress_load
+      value: 0.43295
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: stress_load
+      value: 0.4998
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: stress_load
+      value: 0.200853
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: stress_load
+      value: 0.21303
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: stress_load
+      value: 0.882393
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: stress_load
+      value: 0.725465
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: stress_load
+      value: 0.759116
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: stress_load
+      value: 0.291215
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: stress_load
+      value: 0.135346
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: stress_load
+      value: 0.866168
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: stress_load
+      value: 0.781904
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: stress_load
+      value: 0.266724
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: stress_load
+      value: 0.277183
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: stress_load
+      value: 0.091683
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: stress_load
+      value: 0.988158
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: stress_load
+      value: 0.744006
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: stress_load
+      value: 0.909223
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: stress_load
+      value: 0.65205
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+  - id: walk2
+    label: walk2
+    regimens:
+    - variable: alcohol_g
+      value: 4.754426
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: alcohol_g
+      value: 53.981344
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: alcohol_g
+      value: 116.375581
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: alcohol_g
+      value: 65.149584
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: alcohol_g
+      value: 36.878534
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: alcohol_g
+      value: 53.748269
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: alcohol_g
+      value: 36.814115
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: alcohol_g
+      value: 36.33712
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: alcohol_g
+      value: 29.41176
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: alcohol_g
+      value: 8.509964
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: alcohol_g
+      value: 59.191325
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: alcohol_g
+      value: 9.252838
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: alcohol_g
+      value: 98.586017
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: alcohol_g
+      value: 35.218739
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: alcohol_g
+      value: 37.928241
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: alcohol_g
+      value: 89.542186
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: alcohol_g
+      value: 85.778934
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: alcohol_g
+      value: 96.990315
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: alcohol_g
+      value: 47.485253
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: alcohol_g
+      value: 50.002066
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: alcohol_g
+      value: 15.015482
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: alcohol_g
+      value: 73.493391
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: alcohol_g
+      value: 77.860751
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: alcohol_g
+      value: 59.40867
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: alcohol_g
+      value: 108.832741
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: alcohol_g
+      value: 8.586167
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: alcohol_g
+      value: 105.961148
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: alcohol_g
+      value: 84.15392
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: alcohol_g
+      value: 115.209458
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: alcohol_g
+      value: 68.342082
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: alcohol_g
+      value: 41.757781
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: alcohol_g
+      value: 117.746527
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: alcohol_g
+      value: 115.132661
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: alcohol_g
+      value: 84.048932
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: alcohol_g
+      value: 96.325384
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: alcohol_g
+      value: 109.066171
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: alcohol_g
+      value: 14.170804
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: alcohol_g
+      value: 22.780644
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: alcohol_g
+      value: 100.239882
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: alcohol_g
+      value: 70.28857
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: alcohol_g
+      value: 116.833933
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: alcohol_g
+      value: 68.465356
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: alcohol_g
+      value: 14.168584
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: alcohol_g
+      value: 116.822374
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: alcohol_g
+      value: 60.363899
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: alcohol_g
+      value: 53.946257
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: alcohol_g
+      value: 59.075896
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: alcohol_g
+      value: 33.31455
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: alcohol_g
+      value: 118.442177
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: alcohol_g
+      value: 118.511003
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: alcohol_g
+      value: 43.130644
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: alcohol_g
+      value: 103.349437
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: hypothyroid_severity
+      value: 0.008405
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: hypothyroid_severity
+      value: 0.250625
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: hypothyroid_severity
+      value: 0.08909
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: hypothyroid_severity
+      value: 0.550552
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: hypothyroid_severity
+      value: 0.197105
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: hypothyroid_severity
+      value: 0.521608
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: hypothyroid_severity
+      value: 0.261793
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: hypothyroid_severity
+      value: 0.267467
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: hypothyroid_severity
+      value: 0.016299
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: hypothyroid_severity
+      value: 0.060104
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: hypothyroid_severity
+      value: 0.690119
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: hypothyroid_severity
+      value: 0.759382
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: hypothyroid_severity
+      value: 0.255827
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: hypothyroid_severity
+      value: 0.715007
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: hypothyroid_severity
+      value: 0.722471
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: hypothyroid_severity
+      value: 0.551676
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: hypothyroid_severity
+      value: 0.534223
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: hypothyroid_severity
+      value: 0.439416
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: hypothyroid_severity
+      value: 0.270935
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: hypothyroid_severity
+      value: 0.456483
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: hypothyroid_severity
+      value: 0.20729
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: hypothyroid_severity
+      value: 0.186824
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: hypothyroid_severity
+      value: 0.350654
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: hypothyroid_severity
+      value: 0.383062
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: hypothyroid_severity
+      value: 0.734165
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: hypothyroid_severity
+      value: 0.409353
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: hypothyroid_severity
+      value: 0.249442
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: hypothyroid_severity
+      value: 0.589134
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: hypothyroid_severity
+      value: 0.456986
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: hypothyroid_severity
+      value: 0.6062
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: hypothyroid_severity
+      value: 0.412045
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: hypothyroid_severity
+      value: 0.646355
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: hypothyroid_severity
+      value: 0.111301
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: hypothyroid_severity
+      value: 0.356047
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: hypothyroid_severity
+      value: 0.346337
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: hypothyroid_severity
+      value: 0.767539
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: hypothyroid_severity
+      value: 0.23638
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: hypothyroid_severity
+      value: 0.351018
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: hypothyroid_severity
+      value: 0.165285
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: hypothyroid_severity
+      value: 0.200706
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: hypothyroid_severity
+      value: 0.436302
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: hypothyroid_severity
+      value: 0.306605
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: hypothyroid_severity
+      value: 0.597812
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: hypothyroid_severity
+      value: 0.109275
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: hypothyroid_severity
+      value: 0.285455
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: hypothyroid_severity
+      value: 0.243839
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: hypothyroid_severity
+      value: 0.518135
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: hypothyroid_severity
+      value: 0.478531
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: hypothyroid_severity
+      value: 0.369265
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: hypothyroid_severity
+      value: 0.244269
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: hypothyroid_severity
+      value: 0.002815
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: hypothyroid_severity
+      value: 0.467542
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: resistance_min
+      value: 58.955018
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: resistance_min
+      value: 3.777887
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: resistance_min
+      value: 12.911596
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: resistance_min
+      value: 39.710066
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: resistance_min
+      value: 4.882126
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: resistance_min
+      value: 38.607965
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: resistance_min
+      value: 19.004109
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: resistance_min
+      value: 32.653525
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: resistance_min
+      value: 14.625558
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: resistance_min
+      value: 38.122926
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: resistance_min
+      value: 9.250776
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: resistance_min
+      value: 10.394527
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: resistance_min
+      value: 6.412664
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: resistance_min
+      value: 8.500839
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: resistance_min
+      value: 48.231377
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: resistance_min
+      value: 10.689292
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: resistance_min
+      value: 15.155184
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: resistance_min
+      value: 32.482659
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: resistance_min
+      value: 15.478146
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: resistance_min
+      value: 3.739298
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: resistance_min
+      value: 49.736063
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: resistance_min
+      value: 0.44863
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: resistance_min
+      value: 41.190788
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: resistance_min
+      value: 13.503725
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: resistance_min
+      value: 16.513522
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: resistance_min
+      value: 52.645445
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: resistance_min
+      value: 41.553418
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: resistance_min
+      value: 35.674668
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: resistance_min
+      value: 10.576554
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: resistance_min
+      value: 3.127993
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: resistance_min
+      value: 9.887889
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: resistance_min
+      value: 37.70691
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: resistance_min
+      value: 46.545435
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: resistance_min
+      value: 55.458468
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: resistance_min
+      value: 9.885253
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: resistance_min
+      value: 7.151204
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: resistance_min
+      value: 14.892982
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: resistance_min
+      value: 1.26208
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: resistance_min
+      value: 17.086897
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: resistance_min
+      value: 41.011629
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: resistance_min
+      value: 29.448557
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: resistance_min
+      value: 17.042847
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: resistance_min
+      value: 32.717225
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: resistance_min
+      value: 30.022288
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: resistance_min
+      value: 31.703638
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: resistance_min
+      value: 23.964165
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: resistance_min
+      value: 22.653493
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: resistance_min
+      value: 52.899776
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: resistance_min
+      value: 50.075609
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: resistance_min
+      value: 10.21877
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: resistance_min
+      value: 23.349758
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: resistance_min
+      value: 44.029848
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: sleep_hours
+      value: 5.773299
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: sleep_hours
+      value: 9.480352
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: sleep_hours
+      value: 7.706841
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: sleep_hours
+      value: 5.554516
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: sleep_hours
+      value: 5.68472
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: sleep_hours
+      value: 9.644407
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: sleep_hours
+      value: 9.082809
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: sleep_hours
+      value: 7.473913
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: sleep_hours
+      value: 4.433965
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: sleep_hours
+      value: 5.744929
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: sleep_hours
+      value: 7.008578
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: sleep_hours
+      value: 8.657254
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: sleep_hours
+      value: 7.08615
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: sleep_hours
+      value: 9.46289
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: sleep_hours
+      value: 9.442923
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: sleep_hours
+      value: 6.595828
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: sleep_hours
+      value: 4.386485
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: sleep_hours
+      value: 9.107756
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: sleep_hours
+      value: 4.146451
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: sleep_hours
+      value: 6.129661
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: sleep_hours
+      value: 6.386784
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: sleep_hours
+      value: 7.17221
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: sleep_hours
+      value: 8.388532
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: sleep_hours
+      value: 6.473477
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: sleep_hours
+      value: 7.878491
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: sleep_hours
+      value: 4.956806
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: sleep_hours
+      value: 9.093947
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: sleep_hours
+      value: 9.137663
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: sleep_hours
+      value: 5.503572
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: sleep_hours
+      value: 8.089819
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: sleep_hours
+      value: 8.379377
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: sleep_hours
+      value: 5.605157
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: sleep_hours
+      value: 9.051585
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: sleep_hours
+      value: 9.827245
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: sleep_hours
+      value: 5.952804
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: sleep_hours
+      value: 7.604074
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: sleep_hours
+      value: 8.497461
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: sleep_hours
+      value: 7.76516
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: sleep_hours
+      value: 7.254037
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: sleep_hours
+      value: 8.746544
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: sleep_hours
+      value: 9.134186
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: sleep_hours
+      value: 4.648835
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: sleep_hours
+      value: 9.789672
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: sleep_hours
+      value: 7.43547
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: sleep_hours
+      value: 4.005068
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: sleep_hours
+      value: 8.698524
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: sleep_hours
+      value: 5.223484
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: sleep_hours
+      value: 8.976527
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: sleep_hours
+      value: 6.453792
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: sleep_hours
+      value: 7.720202
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: sleep_hours
+      value: 6.555217
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: sleep_hours
+      value: 9.387455
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']
+    - variable: stress_load
+      value: 0.596571
+      delivery: level
+      date_range: ['2026-01-01', '2026-02-25']
+    - variable: stress_load
+      value: 0.969813
+      delivery: level
+      date_range: ['2026-02-26', '2026-04-22']
+    - variable: stress_load
+      value: 0.979953
+      delivery: level
+      date_range: ['2026-04-23', '2026-06-17']
+    - variable: stress_load
+      value: 0.541602
+      delivery: level
+      date_range: ['2026-06-18', '2026-08-12']
+    - variable: stress_load
+      value: 0.983377
+      delivery: level
+      date_range: ['2026-08-13', '2026-10-07']
+    - variable: stress_load
+      value: 0.390479
+      delivery: level
+      date_range: ['2026-10-08', '2026-12-02']
+    - variable: stress_load
+      value: 0.8935
+      delivery: level
+      date_range: ['2026-12-03', '2027-01-27']
+    - variable: stress_load
+      value: 0.595963
+      delivery: level
+      date_range: ['2027-01-28', '2027-03-24']
+    - variable: stress_load
+      value: 0.551205
+      delivery: level
+      date_range: ['2027-03-25', '2027-05-19']
+    - variable: stress_load
+      value: 0.792185
+      delivery: level
+      date_range: ['2027-05-20', '2027-07-14']
+    - variable: stress_load
+      value: 0.794983
+      delivery: level
+      date_range: ['2027-07-15', '2027-09-08']
+    - variable: stress_load
+      value: 0.984896
+      delivery: level
+      date_range: ['2027-09-09', '2027-11-03']
+    - variable: stress_load
+      value: 0.919357
+      delivery: level
+      date_range: ['2027-11-04', '2027-12-29']
+    - variable: stress_load
+      value: 0.03176
+      delivery: level
+      date_range: ['2027-12-30', '2028-02-23']
+    - variable: stress_load
+      value: 0.840719
+      delivery: level
+      date_range: ['2028-02-24', '2028-04-19']
+    - variable: stress_load
+      value: 0.157897
+      delivery: level
+      date_range: ['2028-04-20', '2028-06-14']
+    - variable: stress_load
+      value: 0.963386
+      delivery: level
+      date_range: ['2028-06-15', '2028-08-09']
+    - variable: stress_load
+      value: 0.45331
+      delivery: level
+      date_range: ['2028-08-10', '2028-10-04']
+    - variable: stress_load
+      value: 0.646439
+      delivery: level
+      date_range: ['2028-10-05', '2028-11-29']
+    - variable: stress_load
+      value: 0.138284
+      delivery: level
+      date_range: ['2028-11-30', '2029-01-24']
+    - variable: stress_load
+      value: 0.401082
+      delivery: level
+      date_range: ['2029-01-25', '2029-03-21']
+    - variable: stress_load
+      value: 0.5009
+      delivery: level
+      date_range: ['2029-03-22', '2029-05-16']
+    - variable: stress_load
+      value: 0.238375
+      delivery: level
+      date_range: ['2029-05-17', '2029-07-11']
+    - variable: stress_load
+      value: 0.560407
+      delivery: level
+      date_range: ['2029-07-12', '2029-09-05']
+    - variable: stress_load
+      value: 0.048197
+      delivery: level
+      date_range: ['2029-09-06', '2029-10-31']
+    - variable: stress_load
+      value: 0.766028
+      delivery: level
+      date_range: ['2029-11-01', '2029-12-26']
+    - variable: stress_load
+      value: 0.371614
+      delivery: level
+      date_range: ['2029-12-27', '2030-02-20']
+    - variable: stress_load
+      value: 0.896604
+      delivery: level
+      date_range: ['2030-02-21', '2030-04-17']
+    - variable: stress_load
+      value: 0.217619
+      delivery: level
+      date_range: ['2030-04-18', '2030-06-12']
+    - variable: stress_load
+      value: 0.717153
+      delivery: level
+      date_range: ['2030-06-13', '2030-08-07']
+    - variable: stress_load
+      value: 0.040709
+      delivery: level
+      date_range: ['2030-08-08', '2030-10-02']
+    - variable: stress_load
+      value: 0.912863
+      delivery: level
+      date_range: ['2030-10-03', '2030-11-27']
+    - variable: stress_load
+      value: 0.659717
+      delivery: level
+      date_range: ['2030-11-28', '2031-01-22']
+    - variable: stress_load
+      value: 0.382353
+      delivery: level
+      date_range: ['2031-01-23', '2031-03-19']
+    - variable: stress_load
+      value: 0.12633
+      delivery: level
+      date_range: ['2031-03-20', '2031-05-14']
+    - variable: stress_load
+      value: 0.408224
+      delivery: level
+      date_range: ['2031-05-15', '2031-07-09']
+    - variable: stress_load
+      value: 0.004009
+      delivery: level
+      date_range: ['2031-07-10', '2031-09-03']
+    - variable: stress_load
+      value: 0.605628
+      delivery: level
+      date_range: ['2031-09-04', '2031-10-29']
+    - variable: stress_load
+      value: 0.273226
+      delivery: level
+      date_range: ['2031-10-30', '2031-12-24']
+    - variable: stress_load
+      value: 0.808655
+      delivery: level
+      date_range: ['2031-12-25', '2032-02-18']
+    - variable: stress_load
+      value: 0.769067
+      delivery: level
+      date_range: ['2032-02-19', '2032-04-14']
+    - variable: stress_load
+      value: 0.807549
+      delivery: level
+      date_range: ['2032-04-15', '2032-06-09']
+    - variable: stress_load
+      value: 0.761066
+      delivery: level
+      date_range: ['2032-06-10', '2032-08-04']
+    - variable: stress_load
+      value: 0.311251
+      delivery: level
+      date_range: ['2032-08-05', '2032-09-29']
+    - variable: stress_load
+      value: 0.442314
+      delivery: level
+      date_range: ['2032-09-30', '2032-11-24']
+    - variable: stress_load
+      value: 0.683413
+      delivery: level
+      date_range: ['2032-11-25', '2033-01-19']
+    - variable: stress_load
+      value: 0.003876
+      delivery: level
+      date_range: ['2033-01-20', '2033-03-16']
+    - variable: stress_load
+      value: 0.51096
+      delivery: level
+      date_range: ['2033-03-17', '2033-05-11']
+    - variable: stress_load
+      value: 0.744631
+      delivery: level
+      date_range: ['2033-05-12', '2033-07-06']
+    - variable: stress_load
+      value: 0.530956
+      delivery: level
+      date_range: ['2033-07-07', '2033-08-31']
+    - variable: stress_load
+      value: 0.405252
+      delivery: level
+      date_range: ['2033-09-01', '2033-10-26']
+    - variable: stress_load
+      value: 0.748773
+      delivery: level
+      date_range: ['2033-10-27', '2033-12-21']

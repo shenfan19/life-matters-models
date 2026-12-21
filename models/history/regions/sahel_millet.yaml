@@ -1,0 +1,40 @@
+metadata:
+  name: sahel_millet
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: 'Region of known staple: sahel millet, from 100 to 1900; the box is coarse.'
+    staple: millet
+    limitations: The box is a coarse rectangle, to be replaced by a polygon; to be checked against its reference.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - region
+  - staple
+variables:
+  storage:
+    type: state
+    unit: share of a yearly shortfall
+    bounds:
+    - 0
+    - 1
+    description: Share of a yearly shortfall a household carries from its stores
+equations:
+  sahel_millet:
+    description: The staple of the region is millet.
+    condition: in_box(lonlat, [[-17, 35], [10, 17]]) and 100 <= year <= 1900
+    priority: 20
+    reference: staple_sahel_millet
+    dynamics:
+      storage: storage
+references:
+- id: staple_sahel_millet
+  citation: Pearl millet and sorghum as the staples of the Sahel and Sudan belt. to_check

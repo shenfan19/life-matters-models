@@ -1,0 +1,167 @@
+metadata:
+  name: background_from_hyde
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'Refines the defaults of the zone of a cell where HYDE gives population and land use for the cell and century: pathogens rise with density and towns, and the staple follows the shares of rice and grazing.'
+    method: The grid tools give density, urban_share, rice_share and grazing_share of the cell and century, and people for the settled test.
+    staple_classes:
+      rice: rice
+      herding: animal
+      grain: grain
+    limitations: HYDE allocates crop types by model before 1960; regions override the staple where agricultural history knows it. Every coefficient an assumption of the first phase.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - background
+  - hyde
+variables:
+  storage:
+    type: state
+    unit: share of a yearly shortfall
+    bounds:
+    - 0
+    - 1
+    description: Share of a yearly shortfall a household carries from its stores, set by the zone of the cell
+  pathogen_exposure:
+    type: state
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Load of pathogens in an ordinary year, set by the zone of the cell
+  density:
+    type: state
+    value: 0
+    unit: people per square kilometre of land
+    description: Density of the cell in the century, from HYDE
+  urban_share:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Urban share of the people of the cell, from HYDE
+  rice_share:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Rice over cropland of the cell, from HYDE
+  grazing_share:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Grazing over cropland plus grazing of the cell, from HYDE
+  people:
+    type: state
+    value: 0
+    unit: people
+    description: People of the cell in the century, from HYDE
+  settled:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when the cell has households to be born into
+  density_gain:
+    type: parameter
+    value: 0.08
+    unit: per log10 of density
+    description: Rise of pathogens with the log of density
+    reference: background_rules
+  urban_gain:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    description: Rise of pathogens with the urban share
+    reference: background_rules
+  pathogen_max:
+    type: parameter
+    value: 0.9
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Cap of the pathogen load
+    reference: background_rules
+  rice_share_for_rice:
+    type: parameter
+    value: 0.3
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Rice over cropland at which the staple is rice
+    reference: background_rules
+  grazing_share_for_herding:
+    type: parameter
+    value: 0.8
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: Grazing over cropland plus grazing at which the staple is animal
+    reference: background_rules
+  storage_rice:
+    type: parameter
+    value: 0.3
+    unit: share of a yearly shortfall
+    bounds:
+    - 0
+    - 1
+    description: Stores of rice households
+    reference: background_rules
+  storage_herding:
+    type: parameter
+    value: 0.3
+    unit: share of a yearly shortfall
+    bounds:
+    - 0
+    - 1
+    description: Stores of herding households
+    reference: background_rules
+  min_people:
+    type: parameter
+    value: 1
+    unit: people
+    description: Fewest people in a century for a cell to have households to be born into
+    reference: background_rules
+equations:
+  pathogens_from_hyde:
+    description: Zone value plus density and towns, capped.
+    priority: 29
+    reference: background_rules
+    dynamics:
+      pathogen_exposure: min(pathogen_max, pathogen_exposure + density_gain * log10(1 + density) + urban_gain * urban_share)
+  staple_from_hyde:
+    description: Rice where rice is a large share of cropland, animal where grazing dominates, else the stores of the zone.
+    priority: 29
+    reference: background_rules
+    dynamics:
+      storage: storage_rice if rice_share >= rice_share_for_rice else storage_herding if grazing_share >= grazing_share_for_herding else storage
+  settled:
+    description: A cell with fewer people in the century has no households to be born into.
+    priority: 29
+    reference: background_rules
+    dynamics:
+      settled: 1 if people >= min_people else 0
+references:
+- id: background_rules
+  citation: Rules of the first phase for refining the zone defaults by HYDE 3.2.1.

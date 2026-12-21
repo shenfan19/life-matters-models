@@ -1,0 +1,32 @@
+metadata:
+  name: champa_rice_ho1956
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: The account of Ho Ping-ti 1956, in which the seed of Champa rice was given out in Jiang, Huai and Liangzhe in 1012 rather than 1011.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - crops
+imports:
+- ./champa_rice
+equations:
+  champa_rice_china_jiangnan_huainan_and_liangzhe_introduced:
+    description: As the default account, but the seed was given out in 1012.
+    condition: (in_box(lonlat, [[114, 122], [27, 33]])) and year >= 1012
+    priority: 10
+    reference: ho1956
+    dynamics:
+      champa_rice_stage: max(champa_rice_stage, 1)
+references:
+- id: ho1956
+  citation: Ho Ping-ti 1956, Early-ripening rice in Chinese history, Economic History Review 9(2), 200-218, to_check

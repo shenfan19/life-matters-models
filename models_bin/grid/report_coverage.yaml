@@ -1,0 +1,102 @@
+format: history.report_coverage/v1
+cells: 4252
+years:
+- 100
+- 1900
+dimensions:
+  warmth:
+    kind: yearly
+    evidence: estimate
+    from: lmr_v2_1
+    cell_years_with_value: 7657852
+  dryness:
+    kind: yearly
+    evidence: estimate
+    from: lmr_v2_1
+    cell_years_with_value: 7657852
+  plague:
+    kind: yearly
+    evidence: historical where the catalogue covers the cell, otherwise zero for want of a catalogue
+    from: biraben_plague_buntgen_2012
+    cells_with_any_record: 120
+    cell_years_recorded: 4329
+    elsewhere: zero for want of a catalogue
+  population:
+    kind: background
+    evidence: estimate
+    from: hyde_3_2_1
+    cell_centuries: 80788
+    cell_centuries_nonzero: 71519
+  urban_population:
+    kind: background
+    evidence: estimate
+    from: hyde_3_2_1
+    cell_centuries: 80788
+    cell_centuries_nonzero: 30823
+  cropland:
+    kind: background
+    evidence: estimate
+    from: hyde_3_2_1
+    cell_centuries: 80788
+    cell_centuries_nonzero: 42367
+  growing_season:
+    kind: background
+    evidence: assumption
+    from: rule rules/background.yaml
+  staple:
+    kind: background
+    evidence: assumption
+    from: rule rules/background.yaml
+    overridden_by_regions:
+    - ancestral_puebloan_maize
+    - andes_tubers
+    - bengal_rice
+    - china_north_grain
+    - china_south_rice
+    - japan_rice
+    - java_rice
+    - korea_south_rice
+    - mainland_southeast_asia_rice
+    - mesoamerica_maize
+    - sahel_millet
+  storage:
+    kind: background
+    evidence: assumption
+    from: rule rules/background.yaml
+  pathogen_load:
+    kind: background
+    evidence: assumption
+    from: rule rules/background.yaml
+  work_load:
+    kind: background
+    evidence: assumption
+    from: rule rules/background.yaml
+  strata:
+    kind: background
+    evidence: assumption
+    from: rule rules/background.yaml
+planned:
+- crop_arrival
+- salt_iodine
+- micronutrients
+- drinking_water
+- processing
+- epidemics
+- endemic_disease
+- medicine
+- public_health
+- marriage_birth
+- inheritance
+- migration
+- prices_wages
+- market_access
+- relief
+- taxes_labour_service
+- polity
+- war_conscription
+- strain
+- literacy
+- heating_housing
+- clothing
+- disasters
+- water_quality

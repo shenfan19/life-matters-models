@@ -1,6 +1,15 @@
 category: dynamics
 
 metadata:
+  todo:
+    - type: nosim
+      issue: "仿真未验证通过（从旧文件名后缀 _nosim 迁移而来）"
+      evidence: "迁移自旧版 _nosim 后缀标记，尚未用当前版本 sim_cli 重新运行 --sim 复现，无具体数值或报错记录。"
+      next: "运行 --sim 复现具体报错或异常输出，记录诊断结果（数值/现象）后再判断修复方案。"
+    - type: noopt
+      issue: "优化器未验证通过（从旧文件名后缀 _noopt 迁移而来）"
+      evidence: "迁移自旧版 _noopt 后缀标记，尚未用当前版本 sim_cli 重新运行 --opt 复现，无具体数值或报错记录。"
+      next: "运行 --opt 复现具体报错、约束不可满足或前沿退化情况，记录诊断结果后再判断修复方案。"
   name: "simple_nutrition"
   lm_format_version: "1.0"
   updated: 2026-05-17
@@ -10,30 +19,17 @@ metadata:
   reviewed: false - Batch-drafted with AI assistance, not yet manually reviewed.
   description:
     problem: >
-      A game-specific simplified nutrient-intake component: at each of three daily meals,
-      carbohydrate, protein, fat, and water are injected into the stomach buffer at fixed amounts,
-      supplying a control-baseline component for upstream scenarios such as the banana model, for
-      basic validation use.
+      游戏专用简化营养摄入组件：三餐触发时将碳水化合物、蛋白质、脂肪和水分按固定比例注入胃部缓冲区，为香蕉模型等上层场景提供对照基线组件，用于基础校验。
     result: >
-      After the three-meal schedule triggers, the corresponding nutrients accumulate in the
-      stomach. In --sim-only, the three-meal plan fires on schedule, gastric_carbohydrate,
-      gastric_protein, and gastric_fat accumulate across the three meals to 210/60/48g, body_water
-      accumulates from 42000ml to 43050ml, and the accumulation logic is correct. In --opt-only,
-      food_carbohydrate, food_protein, food_fat, and water_intake are four mutually independent
-      decision variables, with no shared budget or coupling constraint between food_protein and
-      food_fat, so the optimizer can push food_protein to its upper bound of 100g and food_fat to
-      its lower bound of 0g at the same time, and all 50 solutions converge to the single point
-      gastric_protein is about 100, gastric_fat is about 0, while food_carbohydrate and
-      water_intake, not appearing in the objective function, take free values within the feasible
-      region.
-    limitations: A minimalist conversion component that does not include digestion rate, food-composition variation, or individual metabolic dynamics; parameters should be calibrated in the upstream scenario.
+      三餐 schedule 触发后，对应营养素蓄积进胃部。仿真尚未运行，为组件模型。
+    limitations: 极简转换组件，不包含消化速率、食物组成差异或个体代谢动力学；参数应在上层场景中校准。
   ratings:
-    importance: 0.0 - A game-specific simplified nutrition model intended only for demonstration/validation, with no research need, very low reuse value within the framework
-    variable: 0.25 - The basic nutrient-composition values are reasonable, but the model is highly simplified, lacking physiological dynamics or disease-specific literature support
-    equation: 0.0 - Pure additive bookkeeping, containing no digestion/metabolism mechanism, no literature basis
-    simulation: 0.75 - Verified on 2026-09-04, --sim-only fires the three-meal plan on schedule, with accumulation trajectories matching the expected direction and magnitude, not compared point-by-point against independent data
-    optimization: 0.0 - Verified on 2026-09-04, the 50 solutions collapse in objective space to the single point gastric_protein is about 100 / gastric_fat is about 0, since food_protein and food_fat are independent decision variables with no shared-budget constraint, both objectives can reach their own extremes simultaneously, and this does not constitute a genuine tradeoff
-    confidence: 0.25 - Verified on 2026-09-04, runs and the accumulation logic is correct, but not yet compared against independent literature data
+    importance: 0.0 - 游戏专用简化营养模型，仅为演示/校验用途，无研究需求，框架内复用价值极低
+    variable: 0.25 - 基本营养成分数值合理，但模型极简，缺少生理动力学，无疾病特异文献支撑
+    equation: 0.0 - 纯累加记账，不含任何消化/代谢机制，无文献依据
+    simulation: 0.0 - 从未跑通--sim/--opt(nosim/noopt标记)
+    optimization: 0.0 - 蛋白质与脂肪目标之间无结构耦合，最大化/最小化互不影响，不构成真实权衡
+    confidence: 0.0 - 从未跑通--sim/--opt
   tags: [nutrition, simple, demo]
 
 variables:
@@ -42,56 +38,56 @@ variables:
     value: 60.0
     unit: "g"
     bounds: [0.0, 200.0]
-    description: "Carbohydrate intake for a single meal"
+    description: "单次餐食碳水化合物摄入量"
 
   food_protein:
     type: input
     value: 20.0
     unit: "g"
     bounds: [0.0, 100.0]
-    description: "Protein intake for a single meal"
+    description: "单次餐食蛋白质摄入量"
 
   food_fat:
     type: input
     value: 15.0
     unit: "g"
     bounds: [0.0, 80.0]
-    description: "Fat intake for a single meal"
+    description: "单次餐食脂肪摄入量"
 
   water_intake:
     type: input
     value: 300.0
     unit: "ml"
     bounds: [0.0, 1000.0]
-    description: "Water intake for a single event"
+    description: "单次饮水量"
 
   gastric_carbohydrate:
     type: state
     value: 0
     unit: "g"
     io_role: output
-    description: "Gastric carbohydrate content"
+    description: "胃部碳水化合物含量"
 
   gastric_protein:
     type: state
     value: 0
     unit: "g"
     io_role: output
-    description: "Gastric protein content"
+    description: "胃部蛋白质含量"
 
   gastric_fat:
     type: state
     value: 0
     unit: "g"
     io_role: output
-    description: "Gastric fat content"
+    description: "胃部脂肪含量"
 
   body_water:
     type: state
     value: 42000
     unit: "ml"
     io_role: output
-    description: "Total body water"
+    description: "身体总水分"
 
 equations:
   ingestion_transfer:
@@ -116,51 +112,51 @@ simulation:
       - variable: food_carbohydrate
         time_start: "07:30"
         value: 60.0
-        label: Breakfast carbohydrate
+        label: 早餐碳水
       - variable: food_protein
         time_start: "07:30"
         value: 15.0
-        label: Breakfast protein
+        label: 早餐蛋白质
       - variable: food_fat
         time_start: "07:30"
         value: 10.0
-        label: Breakfast fat
+        label: 早餐脂肪
       - variable: water_intake
         time_start: "07:30"
         value: 300.0
-        label: Breakfast water
+        label: 早餐饮水
       - variable: food_carbohydrate
         time_start: "12:00"
         value: 80.0
-        label: Lunch carbohydrate
+        label: 午餐碳水
       - variable: food_protein
         time_start: "12:00"
         value: 25.0
-        label: Lunch protein
+        label: 午餐蛋白质
       - variable: food_fat
         time_start: "12:00"
         value: 20.0
-        label: Lunch fat
+        label: 午餐脂肪
       - variable: water_intake
         time_start: "12:00"
         value: 400.0
-        label: Lunch water
+        label: 午餐饮水
       - variable: food_carbohydrate
         time_start: "18:30"
         value: 70.0
-        label: Dinner carbohydrate
+        label: 晚餐碳水
       - variable: food_protein
         time_start: "18:30"
         value: 20.0
-        label: Dinner protein
+        label: 晚餐蛋白质
       - variable: food_fat
         time_start: "18:30"
         value: 18.0
-        label: Dinner fat
+        label: 晚餐脂肪
       - variable: water_intake
         time_start: "18:30"
         value: 350.0
-        label: Dinner water
+        label: 晚餐饮水
   output_variables: [gastric_carbohydrate, gastric_protein, gastric_fat, body_water]
 
 optimization:
@@ -178,28 +174,28 @@ optimization:
         time_start: "08:00"
         time_end: "08:00"
         days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
-        label: "Carbohydrate intake (g)"
+        label: "碳水化合物摄入（g）"
         optimize:
           value: [0.0, 200.0]
       - variable: food_protein
         time_start: "08:00"
         time_end: "08:00"
         days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
-        label: "Protein intake (g)"
+        label: "蛋白质摄入（g）"
         optimize:
           value: [0.0, 100.0]
       - variable: food_fat
         time_start: "08:00"
         time_end: "08:00"
         days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
-        label: "Fat intake (g)"
+        label: "脂肪摄入（g）"
         optimize:
           value: [0.0, 80.0]
       - variable: water_intake
         time_start: "08:00"
         time_end: "08:00"
         days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
-        label: "Water intake (ml)"
+        label: "水分摄入（ml）"
         optimize:
           value: [0.0, 1000.0]
   algorithm:

@@ -1,0 +1,41 @@
+metadata:
+  name: paternal_grandpa_sim
+  version: '1'
+  lm_format_version: '1.1'
+  description: A seven-day check of the grandfather profile under a regular daily routine, with and without the modeled medicine and glucose-check inputs.
+imports:
+  - games/care/people/paternal_grandpa
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [dm_glucose, dm_avg, dm_med, dm_strain, dm_check_debt, thirst_level]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '08:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '11:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '14:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '21:30', value: 0.3, label: A drink}
+        - {variable: medication_dose, time_start: '08:00', value: 1, label: Scheduled medicine input for the model scenario}
+        - {variable: relief_sugar, time_start: '10:00', value: 1, label: Daily glucose check}
+    - id: missed_care
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '08:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '11:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '14:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '21:30', value: 0.3, label: A drink}

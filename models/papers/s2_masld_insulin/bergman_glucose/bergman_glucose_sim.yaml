@@ -1,0 +1,391 @@
+metadata:
+  todo:
+    - type: reference
+      issue: >
+        [Advisor-draft] 原 insulin_sensitivity_dynamics 声称"空腹运动效率高约1.3倍
+        （Erickson 2019）"，citation review 确认该文献查无此文（Crossref/PubMed/期刊
+        目录均无匹配），且三条动力学方程均未读取运动发生的时刻——数值探测显示改变
+        exercise_met_min 的 time_start 对任何终值只造成第6-7位有效数字的浮点噪声级
+        差异，此前的T2"运动时机（空腹 vs 餐后）"决策维度从未被实现。
+      next: >
+        已移除该声称与引用，并从三个 opt 文件的决策变量结构中移除 T2 的 time_start
+        搜索维度（固定为单一时刻，只保留运动量为决策变量）。重新检索"fasted vs
+        fed/postprandial exercise对胰岛素敏感性影响"主题，找到真实存在且有具体数值的
+        文献：Edinburgh RM et al. (2020) Lipid Metabolism Links Nutrient-Exercise Timing
+        to Insulin Sensitivity in Men Classified as Overweight or Obese. J Clin
+        Endocrinol Metab 105(3):660-676. doi:10.1210/clinem/dgz104——6周训练RCT，
+        运动前摄入碳水 vs 运动后摄入碳水两组OGIS指数变化量分别为 +25±38 与
+        -21±32 mL·min⁻¹·m⁻²（组间差异 P=0.01，n=9 vs n=12）。该结果方向与"运动时机
+        影响胰岛素敏感性"的定性主张一致，但OGIS（口服糖耐量推导的胰岛素敏感性指数，
+        单位mL·min⁻¹·m⁻²）与本文件insulin_sensitivity所用的Bergman minimal-model
+        SI（无量纲AU，正常约1.0）是两种不同标定体系的指数，该论文可公开获取的部分
+        未报告基线OGIS绝对值，无法在不额外引入未经证实的换算假设的前提下把+25/-21
+        这组数字换算成本方程里的AU尺度系数；这正是要避免重蹈Erickson 2019覆辙的情形，
+        因此未新增运动时机相关的动力学项。如果未来能拿到该论文的基线OGIS表格（全文/
+        补充材料），或找到直接以Bergman-SI或同类无量纲指数报告空腹/餐后运动差异的
+        独立文献，可重新评估是否新增该机制。
+    - type: reference
+      issue: >
+        [2026-09-06 修复验证] hba1c_dynamics 代数错误、carb/fasting_window regimen 编码、
+        T2 移除三项修复均已应用并用 --sim/--opt 验证：`ifg_no_intervention` 基线现恢复出
+        真实疾病进展轨迹（空腹血糖10.56 mmol/L，HbA1c 8.25%），此前误收敛到与积极干预方案
+        相同的健康终值；HbA1c 理论下限由约6.06%修正为约5.08%；`bergman_glucose_opt_joint`
+        缩减预算（pop=30/gen=20，因本环境单次仿真评估约3-4秒、官方pop=80/gen=150全预算需
+        十余小时）验证前沿从4个非退化解跨度看，hba1c/lm_score几乎无差异，insulin_sensitivity
+        跨度1.1847-1.3259，约12%，是真实的单轴区分力而非双向权衡，三个决策变量对两个目标
+        的偏导符号仍然一致，与修复前的定性结论方向一致，但具体数值全部更新，详见三个
+        opt 文件各自 optimization.results。insulin_sensitivity报告值1.3344已超出本方程
+        description里"渐近趋向约1.2"的近似说法，说明该上限只是定性描述非精确解析解，
+        具体原因是饱和因子max(0,1.2-insulin_sensitivity)只对若干正向增量项生效，两项衰减
+        项（工作压力、超标碳水）不受该因子约束，尚未推导精确解析上界。
+      next: >
+        待办：(1) 官方pop=80/gen=150全预算正式重跑三个opt文件，替换本次缩减预算数据；
+        (2) 解码运动频率T3的星期组合编码值与禁食T4切换日期编码值，回填
+        `hba1c_optimized`/`insulin_optimized`/`joint_optimized` 三个具名plan（当前三个
+        plan仍是修复前的旧数据，未更新）；(3) 视是否需要，推导insulin_sensitivity_dynamics
+        精确解析上界或改写description为不设具体渐近值的定性描述。
+    - type: quality
+      issue: >
+        [Error-2] fasting_glucose_dynamics 的稳态解可解析求出：当 carb_intake_per_meal ≤ 50 时，dG/dt=0 给出 fasting_glucose*=fasting_glucose_target+0.01*work_pressure/(0.8*insulin_sensitivity)，insulin_sensitivity 只出现在分母里调节收敛速度和微小残差，不改变稳态点趋向 fasting_glucose_target=5.5 这一事实；三个优化场景 hba1c_optimized/insulin_optimized/joint_optimized 碳水均被优化到 30 左右，远低于 50 的阈值，碳水项恒为 0，三者的 HbA1c 稳态在代数上趋同，与干预强度基本无关，K×4 搜索空间对 HbA1c 目标缺乏区分力；insulin_sensitivity 是当前参数空间下唯一有实际区分力的目标。完整发现过程见 history/2026-08-05_bergman_glucose_sim.yaml。
+      next: >
+        2026-08-11 复核确认此前设想的修复路径不成立：把 s_g 接入 dG/dt=-[Sg+X(t)]*(G-Gb) 结构并让其随运动强度提升，在数学上无法把稳态点压低于 fasting_glucose_target，因为 Sg 与 X(t) 都只是乘在 (G-Gb) 恢复项上的速率系数，只要方程里没有独立于 (G-Gb) 的驱动项，dG/dt=0 的解就唯一是 G=Gb，Sg 只改变收敛速度、不改变稳态点本身，这是 Bergman minimal model 恢复力结构的固有性质，不是本文件简化引入的 bug；已删除未使用的 s_g 变量声明。真正需要改的是稳态点本身：让 fasting_glucose_target 变成 insulin_sensitivity 长期累积改善量的函数，代表慢性胰岛素敏感性改善对基础肝糖输出/空腹血糖设定点的下拉效应，这是 Bergman 1981 完全不覆盖的慢变量适应层，需要新文献支撑该响应函数的形式与幅度，正在查找中。
+  log:
+    "2026-09-06_00-00-01":
+      change: "撤回 work_pressure 的 Qi D & Rodrigues B (2007) 引用，reference 字段改为标定选择；同步删除该文献在 reference/bergman.bib 的条目、顶层 references 列表条目、metadata.description.problem 里的对应说明。"
+      reason: "citation review 判定该论文为大鼠地塞米松给药药理学研究，外推到人类慢性职业心理压力属跨物种、跨暴露方式过度推广，用户确认按 CKD 案例 beta0 系数先例处理，改用标定选择、不再挂错配的文献。"
+    "2026-09-06_00-00-00":
+      change: "验证 2026-09-05 三处修复：--sim 确认 ifg_no_intervention 基线恢复真实疾病进展（空腹血糖10.56、HbA1c 8.25%）；--opt 缩减预算（pop=30/gen=20）重跑三个场景，hba1c理论下限确认为约5.08%，joint前沿4解hba1c/lm_score趋同、insulin_sensitivity跨度1.1847-1.3259。三个opt文件的optimization.results已更新为本次验证数据，sim文件三个具名_optimized plan暂未更新，仍是修复前旧数据，待官方全预算重跑+regimen编码解码后一并回填。"
+      reason: "S2论文发表前model rev校准，验证三处修复是否改变此前无权衡结论；本环境单次仿真评估约3-4秒，官方pop=80/gen=150全预算需十余小时，故先用缩减预算验证定性结论方向，官方数据留待后续。"
+    "2026-09-05_00-00-00":
+      change: "citation review 三处修复：(1) hba1c_dynamics 目标公式代数错误修正，Nathan 2008 eAG/HbA1c 反解截距项此前忘记除以斜率，1.59+2.59 改为 1.59293+1.62700；(2) carb_intake_per_meal、fasting_window_hours 的全部 regimen 补上 time_end: 24:00 与 delivery: level，此前只声明 time_start 会被引擎解析为离散事件、每天仅 1 小时生效，与其代表全天状态量的语义不符；(3) 移除 insulin_sensitivity_dynamics 与三个 opt 文件里从未被方程实现、且唯一引用 Erickson 2019 查无此文的 T2 运动时机决策维度，改为运动量单一决策维度。以上均见 metadata.todo，修复后需重新 --sim/--opt 验证是否仍是无权衡结论。"
+      reason: "S2 论文发表前 model rev 校准：lm-citation-review 核查 bergman.bib 时发现公式代数错误与虚构引用，lm-modeling-diagnosis 数值探测确认 T2 维度未被实现、regimen 编码违反 LM_format_1.0.md §5.1。"
+    "2026-08-11_00-00-00":
+      change: "删除未使用的 s_g 变量声明；重写 metadata.todo，把此前设想的接入 s_g 可修复 HbA1c 区分力不足的路径改为经复核确认不成立的结论，并记录真正需要的修复方向"
+      reason: "复核发现 Bergman minimal model 恢复力结构里 Sg 与 X(t) 只改变 (G-Gb) 收敛速度，不改变稳态点本身，按原 todo 路径接入 s_g 无法把稳态压低于 fasting_glucose_target，继续保留该死参数会误导未来的修复尝试；真正修复需要让 fasting_glucose_target 随慢性 insulin_sensitivity 改善下移，需另找文献支撑，已启动查找。"
+    "2026-08-06_08-00-00":
+      change: "按 ADR 0142/0143 迁移：problem 改为主题句加机制边界列表，result/limitations 改为列表结构，references 全部改为 {citation, description} 对象写法；顺带核对引用一致性：移除本文件未实际使用的 Matthews 1985/Gonzalez-Franquesa 2023（分别是 HOMA-IR 与肝脂机制，本文件不涉及这两个变量），补入实际被引用却此前缺失的 Qi & Rodrigues 2021/Nathan DM 2008"
+      reason: "落实 ADR 0143；Matthews 1985 与 Gonzalez-Franquesa 2023 疑似从 masld_insulin/fatty_liver 等同批模型复制遗留，本文件未建模 HOMA-IR 或肝脂，与之无关，予以移除。"
+    "2026-06-25_00-00-00":
+      change: "description.result 中 HbA1c 预期由降至5.7%以下改为趋近约6.06%的理论下限"
+      reason: "Nathan 2008 eAG/HbA1c 换算方程与 fasting_glucose_target 共同决定该下限，与干预强度无关，不改动文献引用方程本身。"
+    "2026-06-25_00-00-01":
+      change: "insulin_sensitivity_recovery 单位声明由 1/day 改为 1/hour，值由 0.008 换算为 0.00033333"
+      reason: "原值按天速率标定却直接代入 step_unit:hour 的方程，被放大 24 倍。"
+    "2026-07-10_00-00-00":
+      change: "三个 opt 文件（bergman_glucose_opt_hba1c/opt_insulin/opt_joint.yaml）的 T1 基线条目补上 date_range，终止于各自 T4 搜索窗起点前一天"
+      reason: "T1 与 T4 同一变量 fasting_window_hours 若不设边界会在切换日相加，出现单日禁食超过24小时的物理不可能状态。"
+    "2026-07-10_00-00-01":
+      change: "由单体文件拆分为本 sim 文件与三个 opt 场景文件，sim 文件三个 optimized plan 回填为解码结果"
+      reason: "与 S1 系列模型统一目录结构，便于单/多学科优化场景并列对比。"
+    "2026-07-11_00-00-00":
+      change: "修复 optimization.mc.runs>1 未生效的引擎bug（ADR 0130）后重跑三个 opt 场景，insulin_sensitivity 相关目标的表面改善未被采纳，三个 optimized plan 维持修复前版本"
+      reason: "独立 --sim 复核（5-run 均值）显示新解与 opt 内部报告偏差 11-13% 且低于修复前基线，符合 NSGA-II 深处 noisy-fitness selection bias 模式。"
+    "2026-07-14_00-00-00":
+      change: "确认 ADR 0131/0132 对本文件无影响，重跑 --sim 交叉验证 Table 8 数字未变"
+      reason: "本文件全部 regimen/optimize 条目均为单步窗口，不落入两个 ADR 改变行为的分支。"
+  name: bergman_glucose_insulin
+  lm_format_version: "1.0"
+  updated: 2026-06-25
+  authors:
+    - name: Fan Shen
+      email: shenfan@mail.sysu.edu.cn
+    - name: Minghui Wu
+      email: wuminghui@gzucm.edu.cn
+  description:
+    problem: |
+      糖尿病前期患者的空腹血糖处于 6.1 到 7.0 mmol/L 的 IFG/IGT 区间，低 GI 饮食、有氧运动、间歇性禁食三类干预均有指南支持，但运动量与频率、碳水摄入量、禁食窗口时长与起始时机的组合应如何权衡，缺乏量化依据，单篇来源文献回答不了这一问题：
+      - Bergman 最小模型的证据只描述胰岛素敏感性与血糖调节本身的定量关系，不涉及运动、饮食结构或禁食窗口这些行为选择。
+      - Lowe et al.（2020）只报告限时进食对体重的影响，不涉及运动或工作压力。
+      不能简单地用干预量越大越好替代对这些维度的权衡。每篇来源文献具体贡献了什么，见下方 references 各条目的 description。运动的具体时机，即空腹晨练与餐后运动，此前曾作为一个独立决策维度出现在本文件与三个 opt 场景文件中，2026-09 复核确认三条动力学方程均未读取运动发生的时刻，数值探测显示改变运动时段对任何终值只造成浮点噪声级差异，且支撑该维度的唯一引用 Erickson et al.（2019）经核查确认查无此文，该决策维度与其引用依据已一并移除，详见下方 metadata.todo。
+    method: |
+      本文件融合以下机制：
+      - 胰岛素敏感性动力学：运动量、禁食窗口延长、低碳水摄入分别改善胰岛素敏感性，工作压力经皮质醇通路轻度削弱（Bergman et al. 1981、Lowe et al. 2020）；不区分运动发生的时刻，见 metadata.todo
+      - 空腹血糖回归动力学：血糖以胰岛素敏感性决定的收敛速度回落至稳态目标，高碳水摄入使其升高（Bergman et al. 1981）
+      - HbA1c 移动平均动力学：空腹血糖的三个月加权移动平均代理（Nathan et al. 2008 eAG/HbA1c 换算）
+      同一组决策变量，即三餐碳水摄入、运动的量与频率、禁食窗口时长与起始时机，同时驱动胰岛素敏感性与空腹血糖两条轨迹。
+    result: |
+      - 本文件携带完整的 variables/equations 物理机制，与对比仿真方案 simulation.plans，可直接 `--sim` 跑出全部对比方案。
+      - 两个单目标加一个联合优化场景见同目录：`bergman_glucose_opt_hba1c.yaml`，仅最小化 HbA1c；`bergman_glucose_opt_insulin.yaml`，仅最大化 insulin_sensitivity；`bergman_glucose_opt_joint.yaml`，联合 hba1c+insulin_sensitivity+lm_score。三者各自算出的最优 regimen 抄成下方 plans 里的具名方案，并列对比才能体现单目标各自最优与联合权衡的差异。
+      - 仿真预期，2026-09-06 修复验证后：规律运动配合适度禁食窗口延长；第 4 周起实施 16:8 间歇性禁食；26 周后 HbA1c 趋近本模型当前参数下的理论下限约 5.08%，由修正后的 Nathan 2008 eAG/HbA1c 换算方程与 fasting_glucose_target=5.5 共同决定，与干预强度无关。联合优化前沿的4个非退化解在 hba1c/lm_score 维度几乎无差异，insulin_sensitivity 维度有约 1.18 至 1.33 的真实跨度，是当前参数空间下唯一保留区分力的目标，详见 metadata.todo 与 `bergman_glucose_opt_joint.yaml` optimization.results。
+    limitations: |
+      - 日步长简化丢失了分钟级血糖振荡和餐后血糖峰值曲线；第一相胰岛素分泌动力学未建模；参数来自 IVGTT 实验人群均值，个体差异通过 Monte Carlo 分布表达。
+      - hba1c 在当前参数下存在约 5.08% 的理论下限，对干预强度区分力有限，见 metadata.todo；单目标 hba1c 场景预期收敛为退化前沿，insulin_sensitivity 是当前参数空间下唯一有实际区分力的目标，跨度约12%，是单轴区分力而非两个目标间的双向权衡。
+  ratings:
+    importance: 0.5 - 糖尿病前期干预是真实临床问题，但本文件定位为支撑模块非旗舰案例，独立贡献有限
+    variable: 0.7 - Bergman/Lowe/Nathan等核心文献支撑，post_meal_peak缺引用，部分参数locator待补，原Erickson引用经核查查无此文已撤回
+    equation: 0.5 - 借用Bergman最小模型概念但简化为自建累积方程，非其原始三状态ODE结构
+    simulation: 0.5 - 可跑通产出轨迹，但HbA1c在三个仿真方案间趋同、区分力不足是已知未解决问题
+    optimization: 0.25 - HbA1c稳态由方程结构决定，与干预强度基本无关致前沿退化；insulin_sensitivity维度仍保留真实权衡
+    innovation: 0.4 - T4禁食窗口切换时机形式化为增量贡献，核心生理机制沿用已知路径；此前声称的T2运动时机维度经核查缺乏方程实现与可靠引用，已移除，见metadata.todo
+    confidence: 0.25 - sim/opt已跑通但未与独立文献目标数值比对，且HbA1c区分力不足问题尚未处理
+  tags: [Bergman, glucose, insulin_sensitivity, HbA1c, endocrine, T2DM_prevention]
+
+# ── 变量 ────────────────────────────────────────────────────────────────────────
+variables:
+  fasting_glucose:
+    description: 空腹血糖（mmol/L；IFG 诊断阈值 6.1-7.0，T2DM >= 7.0）
+    value: 6.5
+    unit: mmol/L
+    type: state
+    bounds: [3.5, 15.0]
+    reference: "ADA Standards of Care (2024)"
+    locator: "TODO:LOCATE"
+
+  insulin_sensitivity:
+    description: >
+      胰岛素敏感性指数（SI，相对单位；正常约1.0，IR患者约0.3-0.6）；
+      运动和饮食干预的长期改善慢变量（时间常数约14-30天）。
+    value: 0.45
+    unit: AU
+    type: state
+    bounds: [0.1, 2.0]
+    reference: "Bergman RN et al. (1981)"
+    locator: "TODO:LOCATE"
+
+  hba1c:
+    description: >
+      糖化血红蛋白（%）；空腹血糖的3个月移动平均代理，
+      每日以血糖浓度的加权函数更新（简化近似）。
+    value: 6.1
+    unit: "%"
+    type: state
+    bounds: [4.0, 12.0]
+    reference: "ADA Standards of Care (2024)"
+    locator: "TODO:LOCATE"
+
+  post_meal_peak:
+    description: 餐后2h血糖峰值代理（mmol/L；基于碳水摄入和胰岛素敏感性计算）
+    value: 9.2
+    unit: mmol/L
+    type: state
+    bounds: [4.0, 18.0]
+
+  # ── 干预输入（可控）──────────────────────────────────────────────────────────────
+  carb_intake_per_meal:
+    description: 每餐平均碳水化合物摄入量（g，等效 GI 加权）
+    value: 65.0
+    unit: g/meal
+    type: input
+
+  exercise_met_min:
+    description: 每次运动的 MET·min；配合 T2 时机和 T3 频率优化
+    value: 0.0
+    unit: MET·min
+    type: input
+
+  fasting_window_hours:
+    description: >
+      日间禁食窗口时长（小时；16=16:8 IF，14=14:10 IF，8=无禁食对照）；
+      禁食延长胰岛素空谷期，改善胰岛素敏感性（Lowe 2020）。
+    value: 10.0
+    unit: hours
+    type: input
+
+  # ── 外生参数 ─────────────────────────────────────────────────────────────────
+  work_pressure:
+    description: >
+      工作压力（外生参数，0–1）；经皮质醇-GR 通路轻度降低胰岛素敏感性。
+      不参与优化，表达职业应激对血糖控制的背景影响。
+    value: "normal(0.5, 0.2)"
+    unit: AU
+    type: parameter
+    reference: "标定选择，原引用 Qi D & Rodrigues B (2007) 经核实为大鼠地塞米松给药药理学研究，外推到人类慢性职业心理压力过度，2026-09-06已撤回，详见 metadata.todo"
+    locator: "TODO:LOCATE"
+
+  insulin_sensitivity_recovery:
+    description: >
+      良好干预下胰岛素敏感性每日改善速率（上限：运动+饮食联合干预）。原值0.008
+      按1/day标定，但所在方程insulin_sensitivity_dynamics的step_unit是hour，
+      2026-06-25发现未做单位换算即被每小时全额触发，相当于放大24倍。该项是
+      "系数*饱和因子*运动事件量*step"形式，不反过来依赖insulin_sensitivity与
+      目标值的差（饱和因子max(0,1.2-insulin_sensitivity)是渐近上限，不是
+      自指数衰减的"状态-目标"结构），属于状态无关通量项（ADR 0121 类型A），
+      换算是精确线性的：0.008/24 ≈ 0.00033333。
+    value: 0.00033333
+    unit: 1/hour
+    type: parameter
+    reference: "标定选择，原引用 Erickson ML (2019) 经核实查无此文已撤回，详见 metadata.todo；单位换算方法本身见 ADR 0121"
+    locator: "TODO:LOCATE"
+
+  fasting_glucose_target:
+    description: 基础空腹血糖目标（无干预时的稳态）
+    value: 5.5
+    unit: mmol/L
+    type: parameter
+    reference: "ADA Standards of Care (2024)"
+    locator: "TODO:LOCATE"
+
+  lm_score:
+    description: 健康时长：fasting_glucose ≤ 7.0 mmol/L 且 hba1c ≤ 7.0% 同时满足的累计仿真天数
+    value: 0.0
+    unit: day
+    type: state
+    reference: "Life Matters Framework core metric"
+
+# ── 动力学方程 ──────────────────────────────────────────────────────────────────
+equations:
+  insulin_sensitivity_dynamics:
+    description: >
+      胰岛素敏感性：运动改善（不区分运动发生的时刻，见 metadata.todo）
+      + 禁食窗口改善 + 低碳水摄入改善 - 工作压力皮质醇轻度恶化。
+      时间常数约 20-30 天（慢变量）。所有改善项均乘以饱和因子
+      max(0, 1.2 - insulin_sensitivity)，使 SI 渐近趋向约1.2
+      （生理上限附近）而非无限增长直接撞到 bounds 上限2.0。
+    step_unit: hour
+    condition: true
+    priority: 6
+    dynamics:
+      insulin_sensitivity: >
+        insulin_sensitivity
+        + max(0, 1.2 - insulin_sensitivity) * insulin_sensitivity_recovery * (exercise_met_min / 180) * step
+        + max(0, 1.2 - insulin_sensitivity) * 0.002 * max(0, fasting_window_hours - 10) * step
+        + max(0, 1.2 - insulin_sensitivity) * 0.005 * max(0, 1 - carb_intake_per_meal / 65) * insulin_sensitivity * step
+        - 0.001 * work_pressure * step
+        - 0.005 * max(0, carb_intake_per_meal / 65 - 1) * insulin_sensitivity * step
+    reference: "Bergman RN (1981); Lowe DA (2020)"
+    locator: "TODO:LOCATE"
+
+  fasting_glucose_dynamics:
+    description: >
+      空腹血糖：胰岛素敏感性改善 → 血糖下降；高碳水摄入 → 血糖上升；
+      向稳态（5.5 mmol/L）自然回落。
+    step_unit: hour
+    condition: true
+    priority: 5
+    dynamics:
+      fasting_glucose: >
+        fasting_glucose
+        - 0.8 * insulin_sensitivity * (fasting_glucose - fasting_glucose_target) * step
+        + 0.02 * max(0, carb_intake_per_meal - 50) * step
+        + 0.01 * work_pressure * step
+    reference: "Bergman RN et al. (1981); ADA (2024)"
+    locator: "TODO:LOCATE"
+
+  post_meal_peak_update:
+    description: "餐后血糖峰值：碳水负荷 / 胰岛素敏感性（瞬时代数关系）"
+    condition: true
+    priority: 4
+    dynamics:
+      post_meal_peak: >
+        max(4.5, fasting_glucose + (carb_intake_per_meal / 30) / max(0.1, insulin_sensitivity))
+    reference: "Bergman RN et al. (1981)"
+    locator: "TODO:LOCATE"
+
+  hba1c_dynamics:
+    description: >
+      HbA1c：空腹血糖的3个月指数加权移动平均（时间常数90天）；
+      反映血糖控制长期趋势。
+    step_unit: hour
+    condition: true
+    priority: 3
+    dynamics:
+      hba1c: >
+        hba1c + (fasting_glucose / 1.59293 + 1.62700 - hba1c) * 0.011 * step
+    reference: "Nathan DM et al. (2008) eAG/HbA1c conversion. Diabetes Care 31(8):1473"
+    locator: "TODO:LOCATE"
+
+  lm_score_update:
+    description: "累加健康时长（可恢复）：fasting_glucose ≤ 7.0 mmol/L 且 hba1c ≤ 7.0%（step_unit 2026-06-22从hour改为day——原写法simulation.step_size也是1hour，step恒为1，每小时累加1而非1/24天，把lm_score放大24倍，详见metadata.todo）"
+    step_unit: day
+    condition: true
+    priority: 90
+    dynamics:
+      lm_score: "lm_score + step if (fasting_glucose <= 7.0 and hba1c <= 7.0) else lm_score"
+    reference: "Life Matters Framework core metric"
+
+# ── 仿真设置（K=2 分段：强化期→维持期）──────────────────────────────────────────
+simulation:
+  step_size:
+    value: 1
+    unit: hour
+  start_date: "2026-01-01"
+  end_date: "2026-07-01"          # 26 周
+  output_variables:
+    - fasting_glucose
+    - insulin_sensitivity
+    - hba1c
+    - post_meal_peak
+    - exercise_met_min
+    - fasting_window_hours
+    - lm_score
+  plans:
+    - id: "ifg_no_intervention"
+      label: "无干预基线（IFG 自然进展）"
+      regimens:
+        - {variable: carb_intake_per_meal, time_start: "00:00", time_end: "24:00", delivery: level, value: 70.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "高碳水"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 10.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "无禁食"}
+
+    - id: "ada_standard"
+      label: "ADA 标准干预（低碳水+餐后散步+无IF）"
+      regimens:
+        - {variable: carb_intake_per_meal, time_start: "00:00", time_end: "24:00", delivery: level, value: 45.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "低碳水（45g/餐）"}
+        - {variable: exercise_met_min, time_start: "19:00", value: 150.0, days: [Mon, Wed, Fri, Sat], date_range: ["2026-01-01", "2026-07-01"], label: "餐后运动（3次+周六）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 12.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "轻度12h禁食"}
+
+    - id: "fasting_exercise_optimized"
+      label: "空腹运动+16:8 IF 方案（时间营养学）"
+      regimens:
+        - {variable: carb_intake_per_meal, time_start: "00:00", time_end: "24:00", delivery: level, value: 45.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "低碳水"}
+        - {variable: exercise_met_min, time_start: "07:00", value: 180.0, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "空腹晨练（07:00）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 16.0, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "16:8 间歇性禁食"}
+
+    - id: "hba1c_optimized"
+      # 2026-07-11 investigate：optimization.mc reset bug修复后重新--opt（见 bergman_glucose_opt_hba1c.yaml，
+      # gen25提前终止，因环境异常缓慢），报告hba1c=6.0504（vs修复前6.0526，几乎无变化）。解码新解
+      # 独立--sim验证（5-run均值）得hba1c=6.0523，与opt内部报告残差<0.04%，可信但无实质改善（两者均
+      # 已在Nathan换算方程+fasting_glucose_target共同决定的理论下限~6.06%附近），不构成需要更新plan
+      # 的实质变化，plan维持2026-07-10版本不变。
+      label: "HbA1c单目标优化方案（仅最小化HbA1c，按 bergman_glucose_opt_hba1c.yaml 2026-07-10 重新--opt结果回填，见该文件 optimization.results）"
+      regimens:
+        - {variable: carb_intake_per_meal, time_start: "00:00", time_end: "24:00", delivery: level, value: 30.36, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "极低碳水（x0=30.36）"}
+        - {variable: exercise_met_min, time_start: "14:00", value: 211.81, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "餐后运动（T2=211.81 MET-min @14:00）"}
+        - {variable: exercise_met_min, time_start: "07:00", value: 192.75, days: [Mon, Tue, Wed, Fri, Sat], date_range: ["2026-01-01", "2026-07-01"], label: "运动频率模式（T3=192.75 MET-min，每周Mon/Tue/Wed/Fri/Sat）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 14.69, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-14"], label: "基线禁食窗口（T1=14.69h，2026-01-01~01-14）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 16.96, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-10", "2026-07-01"], label: "目标禁食窗口（T4=16.96h，切换时机2026-02-10）"}
+
+    - id: "insulin_optimized"
+      # 2026-07-11 investigate：optimization.mc reset bug修复后重新--opt（见 bergman_glucose_opt_insulin.yaml，
+      # gen25提前终止，因环境异常缓慢），报告insulin_sensitivity=1.292（表面'改善'，且超出模型饱和上限
+      # 渐近值~1.2），解码新解独立--sim验证（5-run均值）得insulin_sensitivity=1.1228（单run 1.083-1.155），
+      # 与opt内部报告相差13%、反而低于修复前2026-07-10版本的1.1173——判定为NSGA2搜索深处noisy-fitness
+      # selection bias（同ibs_diet symptom_score案例同一模式），不可信，不采信，plan维持2026-07-10版本
+      # 不变。
+      label: "胰岛素敏感性单目标优化方案（仅最大化insulin_sensitivity，按 bergman_glucose_opt_insulin.yaml 2026-07-10 重新--opt结果回填，见该文件 optimization.results）"
+      regimens:
+        - {variable: carb_intake_per_meal, time_start: "00:00", time_end: "24:00", delivery: level, value: 30.28, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "极低碳水（x0=30.28）"}
+        - {variable: exercise_met_min, time_start: "14:00", value: 244.77, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "餐后运动（T2=244.77 MET-min @14:00）"}
+        - {variable: exercise_met_min, time_start: "07:00", value: 189.21, days: [Mon, Tue, Thu], date_range: ["2026-01-01", "2026-07-01"], label: "运动频率模式（T3=189.21 MET-min，每周Mon/Tue/Thu）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 17.67, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-14"], label: "基线禁食窗口（T1=17.67h，2026-01-01~01-14）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 16.98, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-02-14", "2026-07-01"], label: "目标禁食窗口（T4=16.98h，切换时机2026-02-14）"}
+
+    - id: "joint_optimized"
+      # 2026-07-11 investigate：optimization.mc reset bug修复后重新--opt（见 bergman_glucose_opt_joint.yaml，
+      # gen25提前终止，因环境异常缓慢）；前沿从1解退化前沿扩展为9解（insulin_sensitivity范围
+      # [1.169,1.291]，hba1c几乎不变~6.05），取前沿中位解（insulin_sensitivity=1.256，opt内部报告）
+      # 独立--sim验证（5-run均值）得insulin_sensitivity=1.1213（单run 1.081-1.154），与opt内部报告
+      # 相差11%、同样低于修复前2026-07-10版本的1.1172——与insulin_optimized观察到的同一noisy-fitness
+      # selection bias模式，不可信，不采信，plan维持2026-07-10版本不变。hba1c维度独立--sim得6.0523，
+      # 与opt内部报告(~6.051-6.053)一致、可信但无实质改善。
+      label: "K×4联合优化方案（按 bergman_glucose_opt_joint.yaml 2026-07-10 重新--opt结果回填，见该文件 optimization.results）——修复2026-07-10发现的T1禁食窗口缺date_range与T4叠加bug后的结果，与旧2026-05-26结果不可比"
+      regimens:
+        - {variable: carb_intake_per_meal, time_start: "00:00", time_end: "24:00", delivery: level, value: 30.42, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-07-01"], label: "极低碳水（x0=30.42）"}
+        - {variable: exercise_met_min, time_start: "13:00", value: 246.83, days: [Mon, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "餐后运动（T2=246.83 MET-min @13:00）"}
+        - {variable: exercise_met_min, time_start: "07:00", value: 204.94, days: [Mon, Tue, Wed, Fri], date_range: ["2026-01-01", "2026-07-01"], label: "运动频率模式（T3=204.94 MET-min，每周Mon/Tue/Wed/Fri）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 15.33, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-01", "2026-01-14"], label: "基线禁食窗口（T1=15.33h，2026-01-01~01-14）"}
+        - {variable: fasting_window_hours, time_start: "00:00", time_end: "24:00", delivery: level, value: 16.91, days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun], date_range: ["2026-01-27", "2026-07-01"], label: "目标禁食窗口（T4=16.91h，切换时机2026-01-27）"}
+
+  mc:
+    runs: 5
+    seed: 19
+
+references:
+  - citation: "Bergman RN, Phillips LS & Cobelli C (1981) Physiologic evaluation of factors controlling glucose tolerance in man. J Clin Invest 68(6):1456-1467"
+    description: "胰岛素敏感性最小模型的原始来源，insulin_sensitivity 与 fasting_glucose 两条核心动力学的标定依据。原条目误把标题/期刊/卷期页码写成了作者另一篇 1979 年狗实验论文（Am J Physiol 236(6):E667-E677）的信息，2026-09-05 citation review 更正为与年份一致的这篇人体研究；post_meal_peak_update 的代数关系是否算这篇论文的合理延伸，见同目录 reference/bergman.bib 的 [?] 标记，待用户判断。"
+  - citation: "Erickson ML et al. (2019) Effect of exercise time of day on insulin sensitivity. Diabetologia 62:1387-1395"
+    description: "曾作为运动时机对胰岛素敏感性影响、insulin_sensitivity_recovery标定依据之一，2026-09-05 citation review 确认 Crossref/PubMed/期刊目录均查无此文，条目本身与之关联的运动时机决策维度已一并从本文件与三个 opt 场景文件移除，见 metadata.todo；本条目保留作为核查记录，不再作为标定依据使用。"
+  - citation: "Lowe DA et al. (2020) Effects of time-restricted eating on weight loss and other metabolic parameters. JAMA Intern Med 180(11):1491-1499"
+    description: "限时进食干预的真实来源，即 TREAT 随机对照试验，但该试验实际结论是限时进食对胰岛素敏感性、β细胞功能、空腹血糖、空腹胰岛素均无显著改善；fasting_window_hours 改善胰岛素敏感性这一设计与该文献结论方向相反，2026-09-05 citation review 标记为 reliance 问题，详见 reference/bergman.bib，是否调整该设计待用户判断。"
+  - citation: "ADA Standards of Medical Care in Diabetes (2024). Diabetes Care 47(Suppl 1)"
+    description: "空腹血糖 IFG 诊断阈值与 lm_score 安全阈值的指南来源。"
+  - citation: "Nathan DM et al. (2008) Translating the A1C Assay Into Estimated Average Glucose Values. Diabetes Care 31(8):1473-1478"
+    description: "空腹血糖换算 HbA1c 的方程来源，也是本文件 HbA1c 理论下限的推导依据之一，见 result 与 metadata.todo。2026-09-05 citation review 发现原方程反解代数错误，已修正，理论下限数值随之更新，见 metadata.todo。"

@@ -1,0 +1,111 @@
+metadata:
+  name: quarantine
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: 'The spread of institution against plague, later cholera and yellow fever: dated arrivals by region, years 100 to 1900.'
+    origin: Dubrovnik, 1377. Quarantine first introduced in Dubrovnik, the Republic of Ragusa.
+    stages:
+      1: known
+      2: used_by_some
+      3: within_common_reach
+    limitations: The place of each region is a coarse box or a radius of one degree around a city, drawn from the name of the region and not from the sources; a span of years is taken from its start. The channel into the body is still to be named.
+    kind: institution
+    target: plague, later cholera and yellow fever
+    origin_reference: quarantine_2
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.0 - Not yet rated
+    equation: 0.0 - Not yet rated
+    simulation: 0.0 - Not yet rated
+    optimization: 0.0 - Not an optimization model
+    importance: 0.0 - Not yet rated
+    innovation: 0.0 - Not yet rated
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+  tags:
+  - history
+  - timeline
+  - medicine
+variables:
+  quarantine_stage:
+    type: state
+    value: 0
+    unit: stage
+    bounds:
+    - 0
+    - 3
+    description: 'How far institution against plague, later cholera and yellow fever has reached the place: 0 not yet, 1 known, 2 used by some, 3 within common reach'
+  quarantine_reach:
+    type: state
+    value: 0
+    unit: dimensionless
+    bounds:
+    - 0
+    - 1
+    description: 1 when some households of the place can get it; which households is told in the description of the equation
+equations:
+  quarantine_not_yet:
+    description: Each step starts from not yet; the arrivals below raise it.
+    priority: 11
+    dynamics:
+      quarantine_stage: '0'
+      quarantine_reach: '0'
+  quarantine_venice_within_common_reach:
+    description: 'Venice: within common reach, years 1423, taken from 1423. First permanent plague hospital, the lazaretto on Santa Maria di Nazareth. Evidence historical.'
+    condition: (near(lonlat, [12.33, 45.44], 1.0)) and year >= 1423
+    priority: 10
+    reference: quarantine_1
+    dynamics:
+      quarantine_stage: max(quarantine_stage, 3)
+  quarantine_genoa_within_common_reach:
+    description: 'Genoa: within common reach, years 1467, taken from 1467. Evidence historical.'
+    condition: (near(lonlat, [8.93, 44.41], 1.0)) and year >= 1467
+    priority: 10
+    reference: quarantine_1
+    dynamics:
+      quarantine_stage: max(quarantine_stage, 3)
+  quarantine_france_marseille_within_common_reach:
+    description: 'France, Marseille: within common reach, years 1476, taken from 1476. A leprosy hospital turned into a lazaretto; laws of 1683 required quarantine and disinfection of persons suspected of plague; quarantine again during the plague of 1720. Evidence historical.'
+    condition: (near(lonlat, [5.37, 43.3], 1.0)) and year >= 1476
+    priority: 10
+    reference: quarantine_1
+    dynamics:
+      quarantine_stage: max(quarantine_stage, 3)
+  quarantine_england_within_common_reach:
+    description: 'England: within common reach, years 1663, taken from 1663. First English quarantine rules held suspect ships in the Thames estuary; Quarantine Act of 1710, renewed 1721, 1733 and 1743. Evidence historical.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1663
+    priority: 10
+    reference: quarantine_1
+    dynamics:
+      quarantine_stage: max(quarantine_stage, 3)
+  quarantine_north_america_british_colonies_within_common_reach:
+    description: 'North America, British colonies: within common reach, years 1690 to 1699, taken from 1690. Port quarantine introduced after yellow fever in New York in 1688 and Boston in 1691; federal legislation in the United States in 1796. Evidence historical.'
+    condition: (in_box(lonlat, [[-82, -66], [31, 47]])) and year >= 1690
+    priority: 10
+    reference: quarantine_1
+    dynamics:
+      quarantine_stage: max(quarantine_stage, 3)
+  quarantine_italy_sardinia_within_common_reach:
+    description: 'Italy, Sardinia: within common reach, years 1835 to 1836, taken from 1835. Armed maritime cordons; the only Italian region to escape cholera. Evidence historical.'
+    condition: (in_box(lonlat, [[8.1, 9.9], [38.8, 41.3]])) and year >= 1835
+    priority: 10
+    reference: quarantine_1
+    dynamics:
+      quarantine_stage: max(quarantine_stage, 3)
+  quarantine_reach_dubrovnik_venice_genoa_marseille:
+    description: 'Dubrovnik, Venice, Genoa, Marseille, from 1377: all residents of port cities that kept quarantine.'
+    condition: (near(lonlat, [18.09, 42.65], 1.0) or near(lonlat, [12.33, 45.44], 1.0) or near(lonlat, [8.93, 44.41], 1.0) or near(lonlat, [5.37, 43.3], 1.0)) and year >= 1377
+    priority: 10
+    dynamics:
+      quarantine_reach: '1'
+  quarantine_reach_england:
+    description: 'England, from 1663: all residents of port cities that kept quarantine.'
+    condition: (in_box(lonlat, [[-6, 2], [50, 55.8]])) and year >= 1663
+    priority: 10
+    dynamics:
+      quarantine_reach: '1'
+references:
+- id: quarantine_1
+  citation: Tognotti E. 2013, Emerging Infectious Diseases 19(2), 254-259, read
+- id: quarantine_2
+  citation: Tognotti E. 2013, Lessons from the history of quarantine, from plague to influenza A, Emerging Infectious Diseases 19(2), 254-259, read

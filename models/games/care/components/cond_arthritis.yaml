@@ -1,0 +1,104 @@
+metadata:
+  name: cond_arthritis
+  version: '2'
+  lm_format_version: '1.1'
+  description:
+    problem: A family member with arthritis. The joints hurt more on some days than others and are stiffer in the morning; a warm pack or a massage eases them for a while.
+    method: |
+      - The flare ar_flare rises and falls on a cycle of four days, set by the phase ar_phase, with no random numbers, so the same start gives the same rhythm.
+      - Pain ar_pain rises faster in a flare and in the stiff morning hours from 5:00 to 9:00, slower when the joints are warm and in sleep; care for the joints, given as the rise of the level of the need, lowers it.
+      - Warmth ar_warm rises by a warm pack or a massage and fades with a time constant of three hours.
+      - Every equation runs only while has_arthritis is 1.
+    limitations: |
+      - No weather and no amount of activity.
+      - No inflammation markers.
+  ratings:
+    importance: 0.5 - joint pain shapes the morning and the movements of many older people
+    variable: 0.25 - coefficients chosen by hand
+    equation: 0.25 - a periodic flare and linear accumulation
+    simulation: 0.5 - matched to the rhythm of the game
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+variables:
+  has_arthritis: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has arthritis.}
+  speed_joint: {type: parameter, value: 1.0, unit: dimensionless}
+  ar_k: {type: parameter, value: 0.05, unit: 1/hour}
+  ar_period_h: {type: parameter, value: 96.0, unit: hour}
+  ar_flare_gain: {type: parameter, value: 1.2, unit: dimensionless}
+  ar_morning_gain: {type: parameter, value: 0.8, unit: dimensionless}
+  ar_warm_cut: {type: parameter, value: 0.6, unit: dimensionless}
+  ar_tau_warm_h: {type: parameter, value: 3.0, unit: hour}
+  warmth: {type: input, value: 0, unit: index, description: Warmth given to the joints in the step, a warm pack 1, a massage 0.7.}
+  relief_joint: {type: input, value: 0, unit: fraction, description: Rise of the joint level the game gave in the step.}
+  ar_pain:
+    type: state
+    value: 0.2
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: Joint pain.
+  ar_warm:
+    type: state
+    value: 0.0
+    unit: index
+    bounds: [0.0, 1.5]
+    description: Warmth of the joints after a warm pack or a massage.
+  ar_phase:
+    type: state
+    value: 0.0
+    unit: hour
+    bounds: [0.0, 200.0]
+    description: Phase of the flare cycle.
+  ar_flare:
+    type: state
+    value: 0.5
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: How bad the joints are today, 0 a good day, 1 a rough one.
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [ar_pain, ar_flare, ar_warm]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: warmth, time_start: '08:00', value: 1, label: Warmth after morning care}
+        - {variable: relief_joint, time_start: '08:00', value: 0.9, label: Heat care relief supplied by the game}
+        - {variable: warmth, time_start: '20:00', value: 1, label: Warmth after evening care}
+        - {variable: relief_joint, time_start: '20:00', value: 0.9, label: Second care opportunity in the stress scenario}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '23:00', time_end: '07:00', value: 1, delivery: level, label: Eight-hour night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+equations:
+  ar_phase_dynamics:
+    description: The phase of the flare cycle moves on.
+    priority: 42
+    condition: has_arthritis == 1
+    step_unit: hour
+    dynamics:
+      ar_phase: (ar_phase + step) % ar_period_h
+  ar_flare_now:
+    description: The flare follows the phase.
+    priority: 41.5
+    condition: has_arthritis == 1
+    dynamics:
+      ar_flare: 0.5 + 0.5 * sin(6.2832 * ar_phase / ar_period_h)
+  ar_warm_dynamics:
+    description: Warmth fades and rises by what is given.
+    priority: 41
+    condition: has_arthritis == 1
+    step_unit: hour
+    dynamics:
+      ar_warm: ar_warm * exp(-step / ar_tau_warm_h) + warmth
+  ar_pain_dynamics:
+    description: Pain builds, faster in a flare and in the morning, slower when warm and in sleep; care lowers it.
+    priority: 39
+    condition: has_arthritis == 1
+    step_unit: hour
+    dynamics:
+      ar_pain: ar_pain - relief_joint + step * ar_k * speed_joint * (1.0 + ar_flare_gain * ar_flare + ar_morning_gain * (1.0 if (hour >= 5.0 and hour < 9.0) else 0.0)) * (1.0 - ar_warm_cut * min(1.0, ar_warm)) * (1.0 - 0.7 * asleep)

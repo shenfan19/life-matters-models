@@ -1,0 +1,790 @@
+metadata:
+  name: sleep_schedule_opt_joint_raw
+  lm_format_version: "1.0"
+  description:
+    problem: >
+      本文件不回答新的科研问题，而是为论文 S3（个体健康干预优化的系统科学范式定位）
+      提供一个量化对照：K×4 Regimen 把 28 天决策空间压缩为 6 维分段参数（工作日/周末
+      各一段），这一压缩本身放弃了多少可达目标值，即"可执行性的代价"。本文件把同一批
+      决策变量（sleep_hours、bedtime_hour、nap_minutes）逐日独立开放搜索，对应
+      $\Delta t=1$ 天、$M=3$ 时的 $N_{raw}=T/\Delta t \times M=84$ 维，是这三个变量
+      在本模型时间粒度下物理上有意义的最细搜索空间（这些变量本身是"当日恒定水平"，
+      逐小时搜索没有意义），且搜索区间取工作日/周末两档区间的并集，是 K×4 版
+      sleep_schedule_opt_joint.yaml 搜索空间的严格超集。
+    method: >
+      物理机制与 sleep_schedule_sim.yaml、sleep_schedule_opt_joint.yaml 完全相同，
+      不改变任何 variables/equations，只改变 optimization.startpoint.regimens 的
+      构造方式：K×4 版本用 6 个 regimen 条目（2 个 sleep_hours 分段 + 2 个 bedtime_hour
+      分段 + 1 个 nap_minutes 天数组合模式）覆盖全部 28 天；本文件用 84 个 regimen
+      条目，每天 3 个（sleep_hours/bedtime_hour/nap_minutes 各一个），每个条目的
+      date_range 收窄到当天单日，彼此独立优化，不共享任何跨日结构假设。
+    result: >
+      待补：pop/gen、前沿形状与 K×4 版本 optimization.results 的对照数字，
+      在完成首轮试跑与最终定稿预算重跑后回填。
+    limitations: >
+      待补。
+  log:
+    "2026-09-08_00-00-00":
+      change: "新建：K×4 sleep_schedule_opt_joint.yaml 的逐日放开对照版本。"
+      reason: "支撑论文 S3 §5.1 '可执行性的代价'定量对照，用同一模型机制、同一目标函数，
+        只放开决策变量粒度，衡量放弃 K×4 分段结构能换来多少目标值提升。"
+
+imports:
+  - ./sleep_schedule_sim
+
+references:
+  - citation: "见 ./sleep_schedule_sim.yaml"
+    description: "物理机制与全部原始文献引用与 sleep_schedule_sim.yaml 完全相同，本文件不新增任何文献依据，只改变决策变量的编码粒度。"
+
+optimization:
+  method: nsga2
+  start_date: "2026-01-01"
+  end_date: "2026-01-28"
+  step_size:
+    value: 1
+    unit: hour
+
+  objectives:
+    - variable: cognitive_performance
+      metric: mean
+      direction: maximize
+      description: "最大化4周平均认知表现（工作效率），与 sleep_schedule_opt_joint.yaml 完全一致"
+    - variable: health_risk_index
+      metric: final
+      direction: minimize
+      description: "最小化4周末健康风险累积，与 sleep_schedule_opt_joint.yaml 完全一致"
+
+  startpoint:
+    regimens:
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-01", "2026-01-01"]
+        label: "第1天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-02", "2026-01-02"]
+        label: "第2天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-03", "2026-01-03"]
+        label: "第3天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-04", "2026-01-04"]
+        label: "第4天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-05", "2026-01-05"]
+        label: "第5天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-06", "2026-01-06"]
+        label: "第6天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-07", "2026-01-07"]
+        label: "第7天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-08", "2026-01-08"]
+        label: "第8天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-09", "2026-01-09"]
+        label: "第9天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-10", "2026-01-10"]
+        label: "第10天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-11", "2026-01-11"]
+        label: "第11天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-12", "2026-01-12"]
+        label: "第12天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-13", "2026-01-13"]
+        label: "第13天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-14", "2026-01-14"]
+        label: "第14天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-15", "2026-01-15"]
+        label: "第15天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-16", "2026-01-16"]
+        label: "第16天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-17", "2026-01-17"]
+        label: "第17天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-18", "2026-01-18"]
+        label: "第18天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-19", "2026-01-19"]
+        label: "第19天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-20", "2026-01-20"]
+        label: "第20天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-21", "2026-01-21"]
+        label: "第21天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-22", "2026-01-22"]
+        label: "第22天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-23", "2026-01-23"]
+        label: "第23天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-24", "2026-01-24"]
+        label: "第24天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-25", "2026-01-25"]
+        label: "第25天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-26", "2026-01-26"]
+        label: "第26天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-27", "2026-01-27"]
+        label: "第27天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: sleep_hours
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-28", "2026-01-28"]
+        label: "第28天睡眠时长"
+        delivery: level
+        optimize:
+          value: [6, 9]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-01", "2026-01-01"]
+        label: "第1天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-02", "2026-01-02"]
+        label: "第2天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-03", "2026-01-03"]
+        label: "第3天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-04", "2026-01-04"]
+        label: "第4天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-05", "2026-01-05"]
+        label: "第5天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-06", "2026-01-06"]
+        label: "第6天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-07", "2026-01-07"]
+        label: "第7天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-08", "2026-01-08"]
+        label: "第8天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-09", "2026-01-09"]
+        label: "第9天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-10", "2026-01-10"]
+        label: "第10天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-11", "2026-01-11"]
+        label: "第11天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-12", "2026-01-12"]
+        label: "第12天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-13", "2026-01-13"]
+        label: "第13天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-14", "2026-01-14"]
+        label: "第14天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-15", "2026-01-15"]
+        label: "第15天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-16", "2026-01-16"]
+        label: "第16天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-17", "2026-01-17"]
+        label: "第17天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-18", "2026-01-18"]
+        label: "第18天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-19", "2026-01-19"]
+        label: "第19天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-20", "2026-01-20"]
+        label: "第20天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-21", "2026-01-21"]
+        label: "第21天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-22", "2026-01-22"]
+        label: "第22天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-23", "2026-01-23"]
+        label: "第23天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-24", "2026-01-24"]
+        label: "第24天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-25", "2026-01-25"]
+        label: "第25天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-26", "2026-01-26"]
+        label: "第26天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-27", "2026-01-27"]
+        label: "第27天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: bedtime_hour
+        time_start: "00:00"
+        time_end: "24:00"
+        date_range: ["2026-01-28", "2026-01-28"]
+        label: "第28天就寝时机"
+        delivery: level
+        optimize:
+          value: [21, 23.99]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-01", "2026-01-01"]
+        label: "第1天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-02", "2026-01-02"]
+        label: "第2天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-03", "2026-01-03"]
+        label: "第3天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-04", "2026-01-04"]
+        label: "第4天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-05", "2026-01-05"]
+        label: "第5天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-06", "2026-01-06"]
+        label: "第6天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-07", "2026-01-07"]
+        label: "第7天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-08", "2026-01-08"]
+        label: "第8天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-09", "2026-01-09"]
+        label: "第9天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-10", "2026-01-10"]
+        label: "第10天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-11", "2026-01-11"]
+        label: "第11天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-12", "2026-01-12"]
+        label: "第12天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-13", "2026-01-13"]
+        label: "第13天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-14", "2026-01-14"]
+        label: "第14天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-15", "2026-01-15"]
+        label: "第15天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-16", "2026-01-16"]
+        label: "第16天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-17", "2026-01-17"]
+        label: "第17天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-18", "2026-01-18"]
+        label: "第18天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-19", "2026-01-19"]
+        label: "第19天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-20", "2026-01-20"]
+        label: "第20天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-21", "2026-01-21"]
+        label: "第21天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-22", "2026-01-22"]
+        label: "第22天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-23", "2026-01-23"]
+        label: "第23天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-24", "2026-01-24"]
+        label: "第24天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-25", "2026-01-25"]
+        label: "第25天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-26", "2026-01-26"]
+        label: "第26天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-27", "2026-01-27"]
+        label: "第27天午睡时长"
+        optimize:
+          value: [0, 30]
+
+      - variable: nap_minutes
+        time_start: "13:00"
+        time_end: "13:00"
+        date_range: ["2026-01-28", "2026-01-28"]
+        label: "第28天午睡时长"
+        optimize:
+          value: [0, 30]
+
+  algorithm:
+    population_size: 100
+    n_generations: 100
+    seed: 19

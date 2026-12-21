@@ -1,0 +1,207 @@
+{
+  "format": "history.grid/v1",
+  "years": [
+    100,
+    1900
+  ],
+  "cells": 4252,
+  "cell_size_degrees": 2.0,
+  "cells_file": "cells.csv",
+  "land": {
+    "source": "natural_earth_land_110m",
+    "min_share": 0.25,
+    "south_limit": -60.0
+  },
+  "yearly": {
+    "dryness": {
+      "file": "dryness.i8",
+      "dtype": "int8",
+      "layout": "cell-major, then year",
+      "scale": 0.05,
+      "unit": "standard deviations from the mean of the cell over the years of the grid",
+      "source": "lmr_v2_1",
+      "source_file": "pdsi_MCruns_ensemble_mean_LMRv2.1.nc",
+      "variable": "pdsi",
+      "derived": "mean over the Monte Carlo runs, then standardized per cell over the years of the grid"
+    },
+    "warmth": {
+      "file": "warmth.i8",
+      "dtype": "int8",
+      "layout": "cell-major, then year",
+      "scale": 0.05,
+      "unit": "standard deviations from the mean of the cell over the years of the grid",
+      "source": "lmr_v2_1",
+      "source_file": "air_MCruns_ensemble_mean_LMRv2.1.nc",
+      "variable": "air",
+      "derived": "mean over the Monte Carlo runs, then standardized per cell over the years of the grid"
+    },
+    "plague": {
+      "file": "plague.i8",
+      "dtype": "int8",
+      "layout": "cell-major, then year",
+      "scale": 1,
+      "unit": "plague outbreaks recorded in the cell in the year",
+      "source": "biraben_plague_buntgen_2012",
+      "coverage": {
+        "cells_with_any_record": 120,
+        "lon": [
+          -8.0,
+          38.0
+        ],
+        "lat": [
+          30.0,
+          60.0
+        ],
+        "note": "Europe and the Mediterranean, 1347 to 1900; elsewhere and before 1347 the value is 0 because there is no catalogue, not because there was no plague"
+      },
+      "derived": "each recorded outbreak counted in the cell of its town; latitude and longitude read from the swapped columns of the file"
+    }
+  },
+  "background": {
+    "population": {
+      "file": "population.f4",
+      "dtype": "float32",
+      "layout": "cell-major, then century",
+      "centuries": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800,
+        1900
+      ],
+      "unit": "people in the cell",
+      "source": "hyde_3_2_1",
+      "derived": "sum of the 5 arc-minute grid over the cell"
+    },
+    "urban_population": {
+      "file": "urban_population.f4",
+      "dtype": "float32",
+      "layout": "cell-major, then century",
+      "centuries": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800,
+        1900
+      ],
+      "unit": "people in towns in the cell",
+      "source": "hyde_3_2_1",
+      "derived": "sum of the 5 arc-minute grid over the cell"
+    },
+    "cropland": {
+      "file": "cropland.f4",
+      "dtype": "float32",
+      "layout": "cell-major, then century",
+      "centuries": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800,
+        1900
+      ],
+      "unit": "square kilometres",
+      "source": "hyde_3_2_1",
+      "derived": "sum of the 5 arc-minute grid over the cell"
+    },
+    "rice": {
+      "file": "rice.f4",
+      "dtype": "float32",
+      "layout": "cell-major, then century",
+      "centuries": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800,
+        1900
+      ],
+      "unit": "square kilometres",
+      "source": "hyde_3_2_1",
+      "derived": "sum of the 5 arc-minute grid over the cell"
+    },
+    "grazing": {
+      "file": "grazing.f4",
+      "dtype": "float32",
+      "layout": "cell-major, then century",
+      "centuries": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800,
+        1900
+      ],
+      "unit": "square kilometres",
+      "source": "hyde_3_2_1",
+      "derived": "sum of the 5 arc-minute grid over the cell"
+    }
+  }
+}
