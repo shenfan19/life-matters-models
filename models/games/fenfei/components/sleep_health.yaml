@@ -8,11 +8,13 @@ metadata:
       - Sleep debt rises by the daily need for restoring sleep over elapsed time and falls by the hours actually slept, weighted by sleep quality.
       - Sleep quality falls with loneliness and stress.
       - Health recovers toward full and is worn by allostatic load, sleep debt and severe hunger or thirst.
+      - Lasting material hardship, the scant food, cold rooms and missing medicine the game reports as deprivation, is remembered over weeks; it wears health a little and lowers the ceiling that rest and recovery can reach, so that a subject who rests well still declines.
       - The game supplies a draw for each update; the subject falls ill when the draw lies below a hazard that grows with elapsed time, allostatic load, sleep debt and poor health. Illness lowers health at once and ends when health has recovered.
       - Pregnancy adds hunger, tires in its first part and limits climbing and leaping from its middle part.
     limitations: |
       - Directions follow the literature cited; coefficients, the illness hazard and the pregnancy thresholds are game assumptions.
       - Illness is a single generic state, not a diagnosis.
+      - Hardship is a ceiling on health and a small daily wear, not a store of nutrition: the meals of the game still clear hunger each day. The 60-day memory, the wear, the ceiling and the gain of the hazard are game assumptions. Without deprivation from the game, health and the hazard follow the same equations as before.
       - The component needs the main model of the game and is not runnable alone.
   ratings:
     importance: 0.5 - decides which days the subject can act
@@ -23,9 +25,11 @@ metadata:
     confidence: 0.25 - directions from literature, coefficients assumed
 variables:
   sleep_hours: {type: input, value: 0, unit: hour, bounds: [0, 24], description: Hours slept during this update.}
+  deprivation: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: "Material shortfall in this update as the game resolves it, such as scant or poor food, an unheated room or no medicine; 1 is the worst the setting knows."}
   illness_draw: {type: input, value: 1, unit: fraction, bounds: [0, 1], description: Draw supplied by the game for this update.}
   sleep_debt: {type: state, value: 1, unit: hour, bounds: [0, 30], description: Accumulated shortfall of sleep.}
   sleep_quality: {type: state, value: 0.89, unit: fraction, bounds: [0, 1], description: Share of the time asleep that restores.}
+  hardship: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Deprivation over the last weeks.}
   health: {type: state, value: 0.9, unit: fraction, bounds: [0, 1], description: General health, 1 full.}
   illness_hazard: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Chance of falling ill in this update.}
   unwell: {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: One while the subject is ill.}
@@ -49,6 +53,11 @@ variables:
   illness_health_gain: {type: parameter, value: 5, unit: dimensionless, bounds: [0, 20], description: Multiplier of the hazard at zero health.}
   illness_hit: {type: parameter, value: 0.15, unit: fraction, bounds: [0, 1], description: Loss of health when the subject falls ill.}
   well_again: {type: parameter, value: 0.75, unit: fraction, bounds: [0, 1], description: Health at which an illness ends.}
+  hardship_days: {type: parameter, value: 60, unit: day, bounds: [1, 365], description: Time constant of the memory of deprivation.}
+  hardship_wear: {type: parameter, value: 0.01, unit: 1/day, bounds: [0, 1], description: Daily wear of health at full hardship.}
+  hardship_ceiling_loss: {type: parameter, value: 0.5, unit: fraction, bounds: [0, 1], description: "Fall of the health that rest and recovery can reach, at full hardship."}
+  ceiling_pull: {type: parameter, value: 0.3, unit: 1/day, bounds: [0, 5], description: Daily rate at which health above that ceiling is worn down to it.}
+  illness_hardship_gain: {type: parameter, value: 2, unit: dimensionless, bounds: [0, 20], description: Multiplier of the illness hazard at full hardship.}
   rest_health: {type: parameter, value: 0.05, unit: fraction, bounds: [0, 1], description: Health restored by a full rest.}
   pregnancy_hunger: {type: parameter, value: 0.1, unit: 1/day, bounds: [0, 1], description: Extra daily hunger during pregnancy.}
   early_pregnancy_fatigue: {type: parameter, value: 0.08, unit: 1/day, bounds: [0, 1], description: Extra daily loss of stamina in the first part of pregnancy.}
@@ -73,13 +82,19 @@ equations:
       hunger: hunger + pregnancy_hunger * elapsed_minutes / 1440
       stamina: stamina - (early_pregnancy_fatigue * elapsed_minutes / 1440 if pregnancy_days < mid_pregnancy_day else 0)
       night_mobility: max(0, 1 - max(0, pregnancy_days - mid_pregnancy_day) / mobility_ramp_days)
+  hardship:
+    description: Hardship relaxes toward the deprivation of this update over elapsed time, with a memory of weeks.
+    reference: [gundersen_ziliak_2015, marmot_cold_homes_2011]
+    priority: 19
+    dynamics:
+      hardship: hardship + (deprivation - hardship) * (1 - exp(-elapsed_minutes / 1440 / hardship_days))
   health:
-    description: Health recovers toward full and is worn by allostatic load, sleep debt and severe hunger or thirst; rest helps.
-    reference: mcewen_1998
+    description: Health recovers toward full and is worn by allostatic load, sleep debt, severe hunger or thirst and lasting hardship; hardship also lowers the ceiling that rest and recovery can reach. Rest helps.
+    reference: [mcewen_1998, gundersen_ziliak_2015, schaible_kaufmann_2007]
     priority: 17
     dynamics:
-      health: health + (health_recovery * (1 - health) - health_wear_load * allostatic_load - health_wear_debt * sleep_debt - health_wear_need * (max(0, hunger - severe_need) + max(0, thirst - severe_need))) * elapsed_minutes / 1440 + rest_health * rest
-      illness_hazard: min(1, illness_base * elapsed_minutes / 1440 * (1 + illness_load_gain * allostatic_load + illness_debt_gain * sleep_debt + illness_health_gain * (1 - health)))
+      health: health + (health_recovery * (1 - health) - health_wear_load * allostatic_load - health_wear_debt * sleep_debt - health_wear_need * (max(0, hunger - severe_need) + max(0, thirst - severe_need)) - hardship_wear * hardship - ceiling_pull * max(0, health - (1 - hardship_ceiling_loss * hardship))) * elapsed_minutes / 1440 + rest_health * rest
+      illness_hazard: min(1, illness_base * elapsed_minutes / 1440 * (1 + illness_load_gain * allostatic_load + illness_debt_gain * sleep_debt + illness_health_gain * (1 - health) + illness_hardship_gain * hardship))
       unwell: 0 if health >= well_again else unwell
   falling_ill:
     description: The subject falls ill when the draw of the game lies below the hazard.
@@ -89,6 +104,15 @@ equations:
       unwell: '1'
       health: health - illness_hit
 references:
+  - id: gundersen_ziliak_2015
+    citation: "Gundersen C, Ziliak JP. Food insecurity and health outcomes. Health Affairs. 2015;34(11):1830-1839."
+    description: Lasting food insecurity goes with poorer general health. Direction only.
+  - id: marmot_cold_homes_2011
+    citation: "Marmot Review Team. The Health Impacts of Cold Homes and Fuel Poverty. Friends of the Earth and the Marmot Review Team; 2011."
+    description: Cold homes go with poorer physical and mental health. Direction only.
+  - id: schaible_kaufmann_2007
+    citation: "Schaible UE, Kaufmann SHE. Malnutrition and infection: complex mechanisms and global impacts. PLoS Medicine. 2007;4(5):e115."
+    description: Undernutrition weakens defence against infection. Direction only; the hazard gain is a game assumption.
   - id: van_dongen_2003
     citation: "Van Dongen HPA, Maislin G, Mullington JM, Dinges DF. The cumulative cost of additional wakefulness. Sleep. 2003;26(2):117-126."
     description: Chronic sleep restriction accumulates as a deficit. Direction only.

@@ -28,7 +28,7 @@ simulation:
      social_openness, trust, age_years, wealth, appearance, ambition, rank_level,
      sleep_debt, sleep_quality, health, unwell, illness_hazard, allostatic_load, night_mobility, needs_care,
      disease, vigour, death_risk_month,
-     social_recent, confined_recent, autonomy_recent, lonely_target, self_target]
+     social_recent, confined_recent, autonomy_recent, lonely_target, self_target, hardship, shame_recent]
   plans:
     - id: routine_day
       regimens:
@@ -102,12 +102,12 @@ equations:
       wealth: wealth + wealth_delta
       rank_level: rank_set if rank_changed > 0 else rank_level
   personal_response:
-    description: Stress follows bodily needs and events, amplified by loneliness; trust, desire and the readiness to engage follow.
-    reference: hawkley_cacioppo_2010
+    description: Stress follows bodily needs and events, amplified by loneliness; contact eases loneliness, less so under shame; trust, desire and the readiness to engage follow.
+    reference: [hawkley_cacioppo_2010, chase_walker_2013]
     priority: 20
     dynamics:
       stress: stress * exp(-stress_recovery * elapsed_minutes / 1440) + (0.11 * hunger + 0.15 * thirst + 0.13 * (1 - stamina)) * elapsed_minutes / 1440 + (pressure + daily_pressure) * (1 + lonely_stress_gain * lonely) + threat_stress * threat - 0.22 * rest - 0.12 * (social_contact + daily_contact)
-      lonely: lonely - 0.05 * (social_contact + daily_contact)
+      lonely: lonely - 0.05 * (1 - shame_contact_loss * shame_recent) * (social_contact + daily_contact)
       joy: joy + 0.06 * (social_contact + daily_contact) - 0.05 * (pressure + daily_pressure)
       trust: trust + 0.07 * respect_shown + 0.10 * social_contact - 0.08 * pressure
       libido: libido_base * (0.45 + 0.55 * stamina) * (1 - 0.6 * stress) * (1 - 0.2 * hunger)

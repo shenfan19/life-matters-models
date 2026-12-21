@@ -7,12 +7,13 @@ metadata:
     method: |
       - The game reports what happened in each update: supportive contact, the share of time spent on a self-chosen activity, the degree of confinement, a wide outdoor view and acute threat. Elapsed time comes from the shared clock.
       - Recent contact decays with a memory of a few days and is raised by each contact. Recent confinement and recent autonomy relax toward the level of the current update over its waking time; the hours slept come from the sleep component.
-      - Loneliness relaxes toward a target set by recent contact and recent confinement. The sense of self relaxes toward a target set by recent autonomy and recent confinement.
+      - Loneliness relaxes toward a target set by recent contact and recent confinement. Shame, the sense that one's plight shows, which the game reports for poverty or disgrace, is remembered over days and makes recent contact count for less, so that a subject who meets many people still feels alone. The sense of self relaxes toward a target set by recent autonomy and recent confinement.
       - Allostatic load accumulates the part of stress above a threshold and recovers slowly when stress is low.
       - A readout marks a subject who needs company or rest; the game offers rest and company, and never turns it into a playable illness.
     limitations: |
       - The directions of the couplings follow the literature cited; every coefficient is a game assumption, uncalibrated.
       - The component needs the stress, joy and stamina states of the main model of the game and is not runnable alone.
+      - Shame weighs how much contact eases loneliness; it does not lower the amount of contact, nor dignity. The 10-day memory and the 0.8 share are game assumptions. Without shame from the game, loneliness follows the same equations as before.
   ratings:
     importance: 0.5 - drives the survival layer of the game
     variable: 0.5 - contact, autonomy and confinement are explicit inputs
@@ -25,6 +26,8 @@ variables:
   confinement: {type: input, value: 0.35, unit: fraction, bounds: [0, 1], description: Degree of restriction on movement and visitors during this update. The default is an ordinary day of a low-ranking consort; confinement to quarters is 1.}
   open_sky: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: A wide outdoor view or a new place in this event, such as a roof, a garden or a gate.}
   threat: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Acute fear in this event, such as a close patrol or questioning.}
+  shame: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: "The subject's sense in this update that her plight shows and keeps her from company, such as poverty or disgrace, as the game resolves it."}
+  shame_recent: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Shame over the last days.}
   social_recent: {type: state, value: 0.35, unit: fraction, bounds: [0, 1], description: Supportive contact over the last few days.}
   confined_recent: {type: state, value: 0.35, unit: fraction, bounds: [0, 1], description: Confinement over the last few days.}
   autonomy_recent: {type: state, value: 0.2, unit: fraction, bounds: [0, 1], description: Self-chosen time over the last few days.}
@@ -38,6 +41,8 @@ variables:
   lonely_floor: {type: parameter, value: 0.1, unit: fraction, bounds: [0, 1], description: Loneliness with ample contact.}
   lonely_span: {type: parameter, value: 0.7, unit: fraction, bounds: [0, 1], description: Rise of the target from ample contact to none.}
   lonely_confine_share: {type: parameter, value: 0.45, unit: fraction, bounds: [0, 1], description: Share of the loneliness target that depends on confinement.}
+  shame_days: {type: parameter, value: 10, unit: day, bounds: [0.5, 60], description: Time constant of the memory of shame.}
+  shame_contact_loss: {type: parameter, value: 0.8, unit: fraction, bounds: [0, 1], description: Share of recent contact that no longer eases loneliness at full shame.}
   lonely_days: {type: parameter, value: 4, unit: day, bounds: [0.5, 60], description: Time constant of loneliness.}
   self_floor: {type: parameter, value: 0.25, unit: fraction, bounds: [0, 1], description: Sense of self with no time of one's own and no confinement.}
   self_autonomy_gain: {type: parameter, value: 0.55, unit: fraction, bounds: [0, 1], description: Rise of the self target from no self-chosen time to all of it.}
@@ -61,19 +66,20 @@ equations:
       social_recent: social_recent * exp(-elapsed_minutes / 1440 / social_memory_days) + social_gain * (social_contact + daily_contact)
       confined_recent: confined_recent + (confinement - confined_recent) * (1 - exp(-max(0, elapsed_minutes - 60 * sleep_hours) / 1440 / context_days))
       autonomy_recent: autonomy_recent + (own_choice - autonomy_recent) * (1 - exp(-max(0, elapsed_minutes - 60 * sleep_hours) / 1440 / context_days))
+      shame_recent: shame_recent + (shame - shame_recent) * (1 - exp(-elapsed_minutes / 1440 / shame_days))
   loneliness:
-    description: Loneliness moves toward a target set by the lack of recent contact, raised further by confinement.
-    reference: hawkley_cacioppo_2010
+    description: Loneliness moves toward a target set by the lack of recent contact, raised further by confinement; shame makes contact count for less.
+    reference: [hawkley_cacioppo_2010, chase_walker_2013]
     priority: 23
     dynamics:
-      lonely_target: lonely_floor + lonely_span * (1 - social_recent) * (1 - lonely_confine_share + lonely_confine_share * confined_recent)
+      lonely_target: lonely_floor + lonely_span * (1 - social_recent * (1 - shame_contact_loss * shame_recent)) * (1 - lonely_confine_share + lonely_confine_share * confined_recent)
       lonely: lonely + (lonely_target - lonely) * (1 - exp(-elapsed_minutes / 1440 / lonely_days))
   sense_of_self:
-    description: The sense of self moves toward a target raised by self-chosen time and lowered by confinement; a wide view lifts it at once.
+    description: The sense of self moves toward a target raised by self-chosen time and lowered by confinement, with a small contribution from recent social contact. A wide view lifts it at once.
     reference: ryan_deci_2000
     priority: 23
     dynamics:
-      self_target: self_floor + self_autonomy_gain * autonomy_recent - self_confine_loss * confined_recent
+      self_target: self_floor + self_autonomy_gain * autonomy_recent - self_confine_loss * confined_recent + 0.018 * (social_recent - 0.5)
       self: self + (self_target - self) * (1 - exp(-elapsed_minutes / 1440 / self_days)) + sky_self * open_sky
       joy: joy + sky_joy * open_sky - threat_joy * threat
   allostatic_load:
@@ -88,6 +94,9 @@ equations:
     dynamics:
       needs_care: 1 if (lonely > care_lonely and self < care_self) or stress > care_stress else 0
 references:
+  - id: chase_walker_2013
+    citation: "Chase E, Walker R. The co-construction of shame in the context of poverty: beyond a threat to the social bond. Sociology. 2013;47(4):739-754."
+    description: The shame of poverty leads people to withdraw and hide their circumstances from others. Direction only; the weight is a game assumption.
   - id: hawkley_cacioppo_2010
     citation: "Hawkley LC, Cacioppo JT. Loneliness matters: a theoretical and empirical review of consequences and mechanisms. Annals of Behavioral Medicine. 2010;40(2):218-227."
     description: Loneliness follows perceived social isolation, raises stress reactivity and fragments sleep. Directions only.
