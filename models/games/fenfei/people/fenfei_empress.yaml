@@ -9,7 +9,7 @@ variables:
   age_years:
     value: 32
   wealth:
-    value: 175
+    value: 60
   appearance:
     value: 0.68
   ambition:

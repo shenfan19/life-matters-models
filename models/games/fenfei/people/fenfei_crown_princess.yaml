@@ -1,0 +1,20 @@
+metadata:
+  name: fenfei_crown_princess
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'Adult fictional character in Buneng Fenfei: Crown Princess. Values are game assumptions.'
+imports:
+  - ../palace_life
+variables:
+  age_years:
+    value: 19
+  wealth:
+    value: 40
+  appearance:
+    value: 0.59
+  ambition:
+    value: 0.55
+  rank_level:
+    value: 0.7
+  cycle_day:
+    value: 10
