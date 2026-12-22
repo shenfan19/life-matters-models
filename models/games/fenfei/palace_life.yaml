@@ -4,8 +4,8 @@ metadata:
   lm_format_version: '1.1'
   description:
     problem: Palace duties, resources, relationships and reproductive events change the state of an adult character in Buneng Fenfei.
-    method: The game supplies elapsed in-world time, resolved physical actions, sleep, encounters, the share of self-chosen time, confinement and signals from palace administration. Each update returns body, mind and social state for one adult subject. Loneliness, the sense of self and allostatic load come from the psyche component; sleep debt, health, illness and the limits of pregnancy from the sleep and health component; a long illness and the risk of death from the chronic component. Stress eases in proportion to its level, so a steady load settles at a steady stress.
-    limitations: All coefficients and probabilities are fictional game assumptions. Cycle timing varies between subjects; the implementation is not a clinical model, does not infer willingness from desire or rank, and does not reconstruct historical fertility or pregnancy rates.
+    method: The game supplies elapsed in-world time, resolved physical actions, sleep, encounters, the share of self-chosen time, confinement and signals from palace administration. Each update returns body, mind and social state for one adult subject. Loneliness, the sense of self and allostatic load come from the psyche component; sleep debt, health, illness and the limits of pregnancy from the sleep and health component; a long illness and the risk of death from the chronic component. The exposures component turns events written in real units, minutes of talk, walking, the open air and rest, into the shares the equations read, each added to the share the game gives directly and capped at one. The body component, off unless its master switch body_on is set, gives low mood, a depression risk ratio, fitness, a risk ratio of death and the change of life expectancy it implies, each from published effect sizes; with mood_play on, low mood weakens how much time of one's own restores the sense of self. Stress eases in proportion to its level, so a steady load settles at a steady stress.
+    limitations: Apart from the effect sizes of the body component and the exposures it remembers, coefficients and probabilities are fictional game assumptions. Without the inputs of the exposures component and with body_on at zero, every output equals that of the model without the two components. Cycle timing varies between subjects; the implementation is not a clinical model, does not infer willingness from desire or rank, and does not reconstruct historical fertility or pregnancy rates.
   ratings:
     importance: 0.5 - drives court actions and consequences
     variable: 0.5 - named body and social interfaces
@@ -18,6 +18,8 @@ imports:
   - ./components/psyche
   - ./components/sleep_health
   - ./components/chronic
+  - ./components/exposures
+  - ./components/body
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-03'
@@ -28,7 +30,9 @@ simulation:
      social_openness, trust, age_years, wealth, appearance, ambition, rank_level,
      sleep_debt, sleep_quality, health, unwell, illness_hazard, allostatic_load, night_mobility, needs_care,
      disease, vigour, death_risk_month,
-     social_recent, confined_recent, autonomy_recent, lonely_target, self_target, hardship, shame_recent]
+     social_recent, confined_recent, autonomy_recent, lonely_target, self_target, hardship, shame_recent,
+     talk_hours, low_mood, low_mood_target, low_mood_visit, depression_rr, fitness_vo2, chronic_rr, life_years_delta, life_expectancy_left,
+     act_week, steps_recent, sitting_recent, daylight_recent, green_week, sleep_recent]
   plans:
     - id: routine_day
       regimens:
@@ -95,21 +99,21 @@ equations:
   resources:
     priority: 25
     dynamics:
-      hunger: hunger + 0.45 * elapsed_minutes / 1440 + 0.10 * exertion - food
-      thirst: thirst + 0.62 * elapsed_minutes / 1440 + 0.16 * exertion - drink
-      stamina: stamina - 0.30 * elapsed_minutes / 1440 - exertion + 0.85 * rest
+      hunger: hunger + 0.45 * elapsed_minutes / 1440 + 0.10 * min(1, exertion + ex_exertion) - food
+      thirst: thirst + 0.62 * elapsed_minutes / 1440 + 0.16 * min(1, exertion + ex_exertion) - drink
+      stamina: stamina - 0.30 * elapsed_minutes / 1440 - min(1, exertion + ex_exertion) + 0.85 * min(1, rest + ex_rest)
       age_years: age_years + elapsed_minutes / 525600
       wealth: wealth + wealth_delta
       rank_level: rank_set if rank_changed > 0 else rank_level
   personal_response:
     description: Stress follows bodily needs and events, amplified by loneliness; contact eases loneliness, less so under shame; trust, desire and the readiness to engage follow.
-    reference: [hawkley_cacioppo_2010, chase_walker_2013]
+    reference: [hawkley_cacioppo_2010, chase_walker_2013, mehl_2010]
     priority: 20
     dynamics:
-      stress: stress * exp(-stress_recovery * elapsed_minutes / 1440) + (0.11 * hunger + 0.15 * thirst + 0.13 * (1 - stamina)) * elapsed_minutes / 1440 + (pressure + daily_pressure) * (1 + lonely_stress_gain * lonely) + threat_stress * threat - 0.22 * rest - 0.12 * (social_contact + daily_contact)
-      lonely: lonely - 0.05 * (1 - shame_contact_loss * shame_recent) * (social_contact + daily_contact)
-      joy: joy + 0.06 * (social_contact + daily_contact) - 0.05 * (pressure + daily_pressure)
-      trust: trust + 0.07 * respect_shown + 0.10 * social_contact - 0.08 * pressure
+      stress: stress * exp(-stress_recovery * elapsed_minutes / 1440) + (0.11 * hunger + 0.15 * thirst + 0.13 * (1 - stamina)) * elapsed_minutes / 1440 + (pressure + daily_pressure) * (1 + lonely_stress_gain * lonely) + threat_stress * threat - 0.22 * min(1, rest + ex_rest) - 0.12 * (min(1, social_contact + ex_social) + daily_contact)
+      lonely: lonely - 0.05 * (1 - shame_contact_loss * shame_recent) * (min(1, social_contact + ex_social) + daily_contact)
+      joy: joy + 0.06 * (min(1, social_contact + ex_social) + daily_contact) - 0.05 * (pressure + daily_pressure)
+      trust: trust + 0.07 * respect_shown + 0.10 * min(1, social_contact + ex_social) - 0.08 * pressure
       libido: libido_base * (0.45 + 0.55 * stamina) * (1 - 0.6 * stress) * (1 - 0.2 * hunger)
       intimacy_interest: libido
       social_openness: 0.15 + 0.55 * trust + 0.20 * stamina + 0.08 * ambition - 0.30 * stress
@@ -155,4 +159,7 @@ references:
     description: Distinguishes conventional clinical dating from elapsed game days since conception.
   - id: hawkley_cacioppo_2010
     citation: "Hawkley LC, Cacioppo JT. Loneliness matters: a theoretical and empirical review of consequences and mechanisms. Annals of Behavioral Medicine. 2010;40(2):218-227."
-    description: Loneliness raises the stress response to events. Direction only.
+    description: "Loneliness raises the stress response to events. Direction only; the size of the link from loneliness to low mood is carried by the body component (Cacioppo et al. 2010, B = 0.18 CES-D points per UCLA point), and that to mortality there too (Holt-Lunstad et al. 2015, OR 1.26)."
+  - id: mehl_2010
+    citation: "Mehl MR, Vazire S, Holleran SE, Clark CS. Eavesdropping on happiness: well-being is related to having less small talk and more substantive conversations. Psychological Science. 2010;21(4):539-541. doi:10.1177/0956797610362675. PMID 20424097."
+    description: "Time talking correlated with well-being (r = .31) and time alone against it (r = -.35). Supports the direction of the easing of stress and loneliness by contact; the coefficients remain game assumptions."

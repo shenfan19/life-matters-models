@@ -93,7 +93,7 @@ equations:
     reference: [mcewen_1998, gundersen_ziliak_2015, schaible_kaufmann_2007]
     priority: 17
     dynamics:
-      health: health + (health_recovery * (1 - health) - health_wear_load * allostatic_load - health_wear_debt * sleep_debt - health_wear_need * (max(0, hunger - severe_need) + max(0, thirst - severe_need)) - hardship_wear * hardship - ceiling_pull * max(0, health - (1 - hardship_ceiling_loss * hardship))) * elapsed_minutes / 1440 + rest_health * rest
+      health: health + (health_recovery * (1 - health) - health_wear_load * allostatic_load - health_wear_debt * sleep_debt - health_wear_need * (max(0, hunger - severe_need) + max(0, thirst - severe_need)) - hardship_wear * hardship - ceiling_pull * max(0, health - (1 - hardship_ceiling_loss * hardship))) * elapsed_minutes / 1440 + rest_health * min(1, rest + ex_rest)
       illness_hazard: min(1, illness_base * elapsed_minutes / 1440 * (1 + illness_load_gain * allostatic_load + illness_debt_gain * sleep_debt + illness_health_gain * (1 - health) + illness_hardship_gain * hardship))
       unwell: 0 if health >= well_again else unwell
   falling_ill:
@@ -106,7 +106,7 @@ equations:
 references:
   - id: gundersen_ziliak_2015
     citation: "Gundersen C, Ziliak JP. Food insecurity and health outcomes. Health Affairs. 2015;34(11):1830-1839."
-    description: Lasting food insecurity goes with poorer general health. Direction only.
+    description: "Lasting food insecurity goes with poorer general health; food-insecure seniors have limitations in activities of daily living comparable to food-secure seniors 14 years older. The ceiling and wear of hardship remain game assumptions."
   - id: marmot_cold_homes_2011
     citation: "Marmot Review Team. The Health Impacts of Cold Homes and Fuel Poverty. Friends of the Earth and the Marmot Review Team; 2011."
     description: Cold homes go with poorer physical and mental health. Direction only.
@@ -115,13 +115,13 @@ references:
     description: Undernutrition weakens defence against infection. Direction only; the hazard gain is a game assumption.
   - id: van_dongen_2003
     citation: "Van Dongen HPA, Maislin G, Mullington JM, Dinges DF. The cumulative cost of additional wakefulness. Sleep. 2003;26(2):117-126."
-    description: Chronic sleep restriction accumulates as a deficit. Direction only.
+    description: "Chronic sleep restriction accumulates as a deficit: lapses rose near-linearly with wakefulness beyond 15.84 hours a day, and 14 days at 6 hours or less matched one to two nights without sleep, while sleepiness barely rose. debt_cap and debt_stamina remain game assumptions."
   - id: hawkley_cacioppo_2010
     citation: "Hawkley LC, Cacioppo JT. Loneliness matters: a theoretical and empirical review of consequences and mechanisms. Annals of Behavioral Medicine. 2010;40(2):218-227."
     description: Loneliness fragments sleep. Direction only.
   - id: mcewen_1998
     citation: "McEwen BS. Protective and damaging effects of stress mediators. New England Journal of Medicine. 1998;338(3):171-179."
-    description: Allostatic load wears health. Direction only.
+    description: "Allostatic load wears health. Direction only; measured long-run costs of strain are in the body component."
   - id: nichd_pregnancy
     citation: "NICHD. Pregnancy. https://www.nichd.nih.gov/health/topics/factsheets/pregnancy"
     description: Qualitative stages of pregnancy. The game thresholds are design parameters.

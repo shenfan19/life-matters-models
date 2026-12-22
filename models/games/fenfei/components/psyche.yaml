@@ -9,6 +9,7 @@ metadata:
       - Recent contact decays with a memory of a few days and is raised by each contact. Recent confinement and recent autonomy relax toward the level of the current update over its waking time; the hours slept come from the sleep component.
       - Loneliness relaxes toward a target set by recent contact and recent confinement. Shame, the sense that one's plight shows, which the game reports for poverty or disgrace, is remembered over days and makes recent contact count for less, so that a subject who meets many people still feels alone. The sense of self relaxes toward a target set by recent autonomy and recent confinement.
       - Allostatic load accumulates the part of stress above a threshold and recovers slowly when stress is low.
+      - When the body component is on with mood_play, low mood above its reference weakens how much self-chosen time raises the self target.
       - A readout marks a subject who needs company or rest; the game offers rest and company, and never turns it into a playable illness.
     limitations: |
       - The directions of the couplings follow the literature cited; every coefficient is a game assumption, uncalibrated.
@@ -63,7 +64,7 @@ equations:
     reference: hawkley_cacioppo_2010
     priority: 24
     dynamics:
-      social_recent: social_recent * exp(-elapsed_minutes / 1440 / social_memory_days) + social_gain * (social_contact + daily_contact)
+      social_recent: social_recent * exp(-elapsed_minutes / 1440 / social_memory_days) + social_gain * (min(1, social_contact + ex_social) + daily_contact)
       confined_recent: confined_recent + (confinement - confined_recent) * (1 - exp(-max(0, elapsed_minutes - 60 * sleep_hours) / 1440 / context_days))
       autonomy_recent: autonomy_recent + (own_choice - autonomy_recent) * (1 - exp(-max(0, elapsed_minutes - 60 * sleep_hours) / 1440 / context_days))
       shame_recent: shame_recent + (shame - shame_recent) * (1 - exp(-elapsed_minutes / 1440 / shame_days))
@@ -76,12 +77,12 @@ equations:
       lonely: lonely + (lonely_target - lonely) * (1 - exp(-elapsed_minutes / 1440 / lonely_days))
   sense_of_self:
     description: The sense of self moves toward a target raised by self-chosen time and lowered by confinement, with a small contribution from recent social contact. A wide view lifts it at once.
-    reference: ryan_deci_2000
+    reference: [ryan_deci_2000, bratman_2015]
     priority: 23
     dynamics:
-      self_target: self_floor + self_autonomy_gain * autonomy_recent - self_confine_loss * confined_recent + 0.018 * (social_recent - 0.5)
-      self: self + (self_target - self) * (1 - exp(-elapsed_minutes / 1440 / self_days)) + sky_self * open_sky
-      joy: joy + sky_joy * open_sky - threat_joy * threat
+      self_target: self_floor + self_autonomy_gain * autonomy_recent * (1 - body_on * mood_on * mood_play * mood_self_loss * max(0, low_mood - cesd_mean / cesd_range)) - self_confine_loss * confined_recent + 0.018 * (social_recent - 0.5)
+      self: self + (self_target - self) * (1 - exp(-elapsed_minutes / 1440 / self_days)) + sky_self * min(1, open_sky + ex_open_sky)
+      joy: joy + sky_joy * min(1, open_sky + ex_open_sky) - threat_joy * threat
   allostatic_load:
     description: Stress held above its threshold accumulates as load; low stress lets it recover slowly.
     reference: mcewen_1998
@@ -99,10 +100,13 @@ references:
     description: The shame of poverty leads people to withdraw and hide their circumstances from others. Direction only; the weight is a game assumption.
   - id: hawkley_cacioppo_2010
     citation: "Hawkley LC, Cacioppo JT. Loneliness matters: a theoretical and empirical review of consequences and mechanisms. Annals of Behavioral Medicine. 2010;40(2):218-227."
-    description: Loneliness follows perceived social isolation, raises stress reactivity and fragments sleep. Directions only.
+    description: "Loneliness follows perceived social isolation, raises stress reactivity and fragments sleep. Directions only here; magnitudes for low mood and mortality are in the body component (Cacioppo et al. 2010; Holt-Lunstad et al. 2015)."
   - id: ryan_deci_2000
     citation: "Ryan RM, Deci EL. Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. American Psychologist. 2000;55(1):68-78."
-    description: Autonomy supports well-being and controlling conditions undermine it. Direction only.
+    description: "Autonomy supports well-being and controlling conditions undermine it. Direction only; the long-run cost of low control under stress is carried by the body component as job strain (Kivimaki et al. 2012, HR 1.23)."
   - id: mcewen_1998
     citation: "McEwen BS. Protective and damaging effects of stress mediators. New England Journal of Medicine. 1998;338(3):171-179."
-    description: Allostatic load as the wear of repeated or prolonged stress responses. The game index is illustrative.
+    description: "Allostatic load as the wear of repeated or prolonged stress responses. The game index is illustrative; measured long-run costs of strain, job strain HR 1.23 (Kivimaki et al. 2012) and strained caring RR 1.63 (Schulz and Beach 1999), are in the body component."
+  - id: bratman_2015
+    citation: "Bratman GN, Hamilton JP, Hahn KS, Daily GC, Gross JJ. Nature experience reduces rumination and subgenual prefrontal cortex activation. Proceedings of the National Academy of Sciences. 2015;112(28):8567-8572. doi:10.1073/pnas.1510459112. PMID 26124129."
+    description: "A 90-minute walk in nature, not in a city street, lowered rumination, 35.39 to 33.06 (n = 19 a group; the group by time interaction p = 0.07). Supports only a small immediate lift from a wide view; sky_joy and sky_self remain game assumptions."

@@ -1,0 +1,74 @@
+metadata:
+  name: fenfei_exposures
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: A game event is easiest to write in the units in which it happens, such as minutes of talk, minutes of walking, steps or minutes outdoors, while the equations of the main model read shares from zero to one for contact, exertion, a wide view and rest.
+    method: |
+      - The game reports, for each update, the amounts of the update in real units: minutes of talk and the part of them spent in heartfelt talk, minutes of walking and the brisk part of them, steps outside those walks, minutes of labour and the heavy part, minutes outdoors with the parts in green places and in daylight, minutes sitting, minutes resting, minutes writing about oneself, things one is grateful for, minutes of music, minutes of caring for another, the quality of the meals and the strength of a humiliation.
+      - Four of them become the shares the main model already reads. Talk saturates with its minutes, small talk counting for a share of heartfelt talk; outdoor minutes and rest minutes saturate likewise; walking and labour add exertion in proportion to their minutes.
+      - The equations of the main model add each share to the share the game gives directly and cap the sum at one, so that an event may be written either way.
+      - The others are remembered over days and weeks by the body component.
+      - The total hours of talk reported for a subject are kept, so that the game can tell how much time two people have spent together.
+    limitations: |
+      - The scales are game assumptions chosen so that the real units of the usual events give about the shares the game wrote by hand; they are not measurements.
+      - Small talk counting for six tenths of heartfelt talk follows the direction of Mehl et al. 2010, where substantive conversation went with well-being and small talk against it; the share is a game assumption.
+      - Without any of these inputs every share is exactly zero and the main model runs as before.
+      - The component needs the main model of the game and is not runnable alone.
+  ratings:
+    importance: 0.5 - lets the events of the game be written in real units
+    variable: 0.75 - inputs in minutes, steps and counts
+    equation: 0.25 - saturating and linear conversions
+    simulation: 0.25 - runs inside the game pack
+    optimization: 0.0 - no optimization target
+    confidence: 0.25 - scales calibrated to the game, not to data
+  authors:
+    - name: Fan Shen
+  reviewed: false - Drafted with AI assistance from verified evidence cards; scales are game assumptions.
+variables:
+  talk_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of conversation in this update, heartfelt or not.}
+  deep_talk_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: The part of talk_minutes spent in heartfelt talk about one's own life.}
+  walk_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of purposeful walking in this update.}
+  brisk_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: The part of walk_minutes walked briskly.}
+  steps: {type: input, value: 0, unit: step, bounds: [0, 100000000], description: Steps of this update outside the purposeful walks, such as errands about the rooms.}
+  labor_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of physical work such as washing, carrying water or sweeping.}
+  heavy_labor_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: The part of labor_minutes that is heavy work.}
+  outdoor_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes in the open air in this update.}
+  green_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: The part of outdoor_minutes spent among trees and plants, such as a garden.}
+  daylight_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: The part of outdoor_minutes in daylight.}
+  sitting_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of sitting at a task such as needlework, reading or copying.}
+  rest_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of rest that are not sleep.}
+  writing_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of writing about one's own feelings and experiences, such as a letter home; copying a text does not count.}
+  gratitude_count: {type: input, value: 0, unit: count, bounds: [0, 100000], description: Good things of the day written down or counted deliberately.}
+  music_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of playing or listening to music.}
+  caregiving_minutes: {type: input, value: 0, unit: minute, bounds: [0, 527040], description: Minutes of caring for a sick or weaker person, or doing her work for her.}
+  meal_quality: {type: input, value: 0.5, unit: fraction, bounds: [0, 1], description: "Quality of the meals of this update, 0 coarse and scant, 1 varied and fresh; 0.5, the default, is the ordinary table. Send it with the update that advances time."}
+  humiliation: {type: input, value: 0, unit: fraction, bounds: [0, 1], description: Strength of a humiliating event that befell the subject in this update, such as a public punishment or a demotion; witnessing one does not count.}
+  ex_social: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Supportive contact of this update from the minutes of talk.}
+  ex_exertion: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Physical load of this update from walking and labour.}
+  ex_open_sky: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Wide view of this update from the minutes outdoors.}
+  ex_rest: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Rest of this update from the minutes of rest.}
+  talk_hours: {type: state, value: 0, unit: hour, bounds: [0, 1000000], description: Hours of talk reported for this subject since the start.}
+  talk_scale: {type: parameter, value: 110, unit: minute, bounds: [10, 1000], description: Minutes of heartfelt talk at which contact reaches 1 - 1/e. Game assumption; an hour gives 0.42, near the 0.45 the game wrote for an hour with a friend.}
+  small_talk_share: {type: parameter, value: 0.6, unit: fraction, bounds: [0, 1], reference: mehl_2010, description: Weight of a minute of small talk against a minute of heartfelt talk. Direction from Mehl et al. 2010; the share is a game assumption.}
+  sky_scale: {type: parameter, value: 100, unit: minute, bounds: [10, 1000], description: Minutes outdoors at which the wide view reaches 1 - 1/e. Game assumption; ninety minutes give 0.59, near the 0.6 the game wrote for a garden walk.}
+  rest_scale: {type: parameter, value: 173.1, unit: minute, bounds: [10, 2000], description: Minutes of rest at which rest reaches 1 - 1/e. Game assumption; two hours give 0.5, as the game wrote for resting.}
+  walk_exertion_slow: {type: parameter, value: 0.033, unit: 1/hour, bounds: [0, 1], description: Exertion of an hour of slow walking. Game assumption, matched to the existing garden walk.}
+  walk_exertion_brisk: {type: parameter, value: 0.06, unit: 1/hour, bounds: [0, 1], description: Exertion of an hour of brisk walking. Game assumption.}
+  labor_exertion_light: {type: parameter, value: 0.04, unit: 1/hour, bounds: [0, 1], description: Exertion of an hour of ordinary labour. Game assumption; five hours of washing give 0.2, as the game wrote.}
+  labor_exertion_heavy: {type: parameter, value: 0.08, unit: 1/hour, bounds: [0, 1], description: Exertion of an hour of heavy labour. Game assumption.}
+equations:
+  exposure_to_shares:
+    description: Minutes of talk, walking, labour, the open air and rest become the shares of contact, exertion, a wide view and rest of this update. With no minutes every share is exactly zero.
+    reference: mehl_2010
+    priority: 45
+    dynamics:
+      ex_social: 1 - exp(-(small_talk_share * talk_minutes + (1 - small_talk_share) * deep_talk_minutes) / talk_scale)
+      ex_exertion: walk_minutes / 60 * walk_exertion_slow + brisk_minutes / 60 * (walk_exertion_brisk - walk_exertion_slow) + labor_minutes / 60 * labor_exertion_light + heavy_labor_minutes / 60 * (labor_exertion_heavy - labor_exertion_light)
+      ex_open_sky: 1 - exp(-outdoor_minutes / sky_scale)
+      ex_rest: 1 - exp(-rest_minutes / rest_scale)
+      talk_hours: talk_hours + talk_minutes / 60
+references:
+  - id: mehl_2010
+    citation: "Mehl MR, Vazire S, Holleran SE, Clark CS. Eavesdropping on happiness: well-being is related to having less small talk and more substantive conversations. Psychological Science. 2010;21(4):539-541. doi:10.1177/0956797610362675. PMID 20424097."
+    description: "In 79 students recorded over four days, well-being correlated with time talking (r = .31) and substantive conversations (r = .28) and against small talk (r = -.33). Correlational; the weight of small talk here is a game assumption."

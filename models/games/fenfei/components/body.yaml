@@ -1,0 +1,366 @@
+metadata:
+  name: fenfei_body
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: The way a day is spent, its talk, walking, daylight, green places, sitting, sleep, meals, writing, music, caring and humiliations, moves mood, fitness and the long-run risk of death over weeks and years, as cohort studies, trials and their meta-analyses have measured in people today.
+    method: |
+      - A master switch body_on turns the component on; each function has its own switch. With body_on at zero no equation of the component runs, every state keeps its initial value and nothing of the main model changes.
+      - Exposures are remembered over days and weeks: marginal activity over a week, steps and sitting per day over a month and two weeks, daylight per day and green minutes over a week, sleep per night over two weeks, meal quality over four weeks, writing, gratitude and music over two weeks, humiliation over two weeks, strained caring over a month, and low autonomy under stress over three months. A base rate for steps, sitting and daylight stands for the parts of an ordinary day the game does not report.
+      - Low mood is an index of depressive symptoms scaled to the 19-item CES-D of Cacioppo et al. 2010, divided by its range of 56. It relaxes over 28 days toward a target. Loneliness shifts the target by the cross-lagged coefficient of Cacioppo et al. 2010; every other exposure shifts it by the standardised effect of its study times the share of its dose reached, times the standard deviation of the index. Odds ratios are turned into standardised effects by ln(OR) divided by 1.81 (Chinn 2000).
+      - A depression risk ratio combines the dose-response curve of activity of Pearce et al. 2022, short sleep from Zhai et al. 2015 and outdoor daylight from Burns et al. 2021.
+      - Fitness, the maximal oxygen uptake, relaxes over 42 days toward a base raised by the activity of the last week, by the mean gain of walking groups in Hanson and Jones 2015.
+      - A risk ratio for death from all causes multiplies the curves of daily steps (Paluch et al. 2022), sitting given activity (Ekelund et al. 2016), loneliness or isolation, whichever is larger (Holt-Lunstad et al. 2015), short sleep (Yin et al. 2017), job strain (Kivimaki et al. 2012) and strained caring (Schulz and Beach 1999), capped at three.
+      - The risk ratio becomes a change of life expectancy on a Gompertz curve of modern mortality (the reference model gompertz_mortality of the library): the hazard multiplied by the ratio for the rest of life, compared with the hazard unmultiplied.
+      - When mood_play is on, low mood above its reference weakens how much time of one's own restores the sense of self; a readout marks a subject whom low mood should bring a visit.
+    limitations: |
+      - This is a simulation in a game. The readouts follow the direction and size of the effects in the studies cited; they are not a diagnosis, a clinical score or a personal prediction.
+      - Time is compressed: the studies measure over months and years, and the game lets low mood move over 28 days and fitness over 42, about thirteen times faster than the yearly lag of Cacioppo et al. 2010.
+      - Most studies are observational and cannot show cause. The risk ratios of different studies are multiplied as if independent, which overstates combined risk; the product is capped at three, a game assumption.
+      - Odds ratios of death are read as risk ratios, which holds when death in the follow-up is rare. Hazard ratios are read as risk ratios.
+      - The trials of exercise and music treated people with clinical depression; the effect of walking is scaled down for a subject whose index is low, and everyday music counts for a quarter of music therapy. Both are game assumptions.
+      - Marginal activity of a week stands in for the total MET-hours of Ekelund et al. 2016. The doses at which each effect is reached in full, the base rates, the 7-to-90-day memories and the fitness of 32 mL/kg/min at the start are game assumptions.
+      - The Gompertz curve is anchored on a modern population with an annual risk of death of one percent at 58; it says nothing of mortality in a historical court.
+      - The component needs the main model of the game and is not runnable alone.
+  ratings:
+    importance: 0.5 - the evidence layer of the game, shown to the player with its sources
+    variable: 0.75 - real units and verified effect sizes
+    equation: 0.5 - each effect a dose share times a published effect; combinations assumed
+    simulation: 0.25 - runs inside the game pack
+    optimization: 0.0 - no optimization target
+    confidence: 0.5 - effect sizes verified against the abstracts; doses, memories and combinations assumed
+  authors:
+    - name: Fan Shen
+  reviewed: false - Drafted with AI assistance; every effect size was checked against the PubMed abstract or the full text named in its reference entry.
+variables:
+  # switches
+  body_on: {type: parameter, value: 0, unit: dimensionless, bounds: [0, 1], description: Master switch of the body simulation. At zero no equation of this component runs and nothing of the main model changes.}
+  mood_on: {type: parameter, value: 1, unit: dimensionless, bounds: [0, 1], description: Low mood and the depression risk ratio are computed.}
+  mood_play: {type: parameter, value: 1, unit: dimensionless, bounds: [0, 1], description: Low mood weakens the restoring of the sense of self and may bring a visit.}
+  fitness_on: {type: parameter, value: 1, unit: dimensionless, bounds: [0, 1], description: Fitness is computed; a readout only.}
+  chronic_on: {type: parameter, value: 1, unit: dimensionless, bounds: [0, 1], description: The risk ratio of death and the change of life expectancy are computed; readouts only.}
+  # remembered exposures
+  act_week: {type: state, value: 0, unit: mMET-h/week, bounds: [0, 1000], description: Marginal MET-hours of walking and labour over about the last week.}
+  steps_recent: {type: state, value: 3000, unit: step/day, bounds: [0, 100000], description: Steps per day over about the last month.}
+  sitting_recent: {type: state, value: 6, unit: hour/day, bounds: [0, 24], description: Hours of sitting per day over about the last two weeks.}
+  daylight_recent: {type: state, value: 1, unit: hour/day, bounds: [0, 24], description: Hours outdoors in daylight per day over about the last week.}
+  green_week: {type: state, value: 0, unit: minute/week, bounds: [0, 20000], description: Minutes among trees and plants over about the last week.}
+  sleep_recent: {type: state, value: 8, unit: hour/day, bounds: [0, 24], description: Hours of sleep per day over about the last two weeks.}
+  meal_recent: {type: state, value: 0.5, unit: fraction, bounds: [0, 1], description: Quality of meals over about the last four weeks.}
+  writing_recent: {type: state, value: 0, unit: minute, bounds: [0, 100000], description: Minutes of writing about oneself over about the last two weeks.}
+  gratitude_recent: {type: state, value: 0, unit: count, bounds: [0, 100000], description: Good things counted over about the last two weeks.}
+  music_recent: {type: state, value: 0, unit: minute, bounds: [0, 100000], description: Minutes of music over about the last two weeks.}
+  humiliation_recent: {type: state, value: 0, unit: fraction, bounds: [0, 1], description: Humiliation over about the last two weeks.}
+  care_strain_recent: {type: state, value: 0, unit: minute/day, bounds: [0, 1440], description: Minutes per day of caring done under high stress over about the last month.}
+  strain_recent: {type: state, value: 0.3, unit: fraction, bounds: [0, 1], description: Low autonomy under stress over about the last three months.}
+  # readouts
+  low_mood: {type: state, value: 0.175, unit: fraction, bounds: [0, 1], description: "Simulated index of depressive symptoms, the share of the 19-item CES-D range; not a diagnosis."}
+  low_mood_target: {type: state, value: 0.175, unit: fraction, bounds: [0, 1], description: Level toward which low mood moves under the present exposures.}
+  low_mood_visit: {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: One when low mood, with mood_play on, is high enough for someone close to come by.}
+  depression_rr: {type: state, value: 1, unit: RR, bounds: [0, 10], description: "Simulated risk ratio of depression against a reference person; not a diagnosis."}
+  fitness_vo2: {type: state, value: 32, unit: mL/kg/min, bounds: [10, 80], description: Maximal oxygen uptake.}
+  steps_hr: {type: state, value: 1, unit: HR, bounds: [0, 10], description: Risk ratio of death from steps per day.}
+  sitting_hr: {type: state, value: 1, unit: HR, bounds: [0, 10], description: Risk ratio of death from sitting at the present activity.}
+  chronic_rr: {type: state, value: 1, unit: RR, bounds: [0, 10], description: Combined risk ratio of death from all causes against a reference person.}
+  gompertz_c: {type: state, value: 0, unit: dimensionless, bounds: [0, 100], description: Gompertz scale of the remaining life at the present age, hazard over the slope.}
+  life_expectancy_left: {type: state, value: 0, unit: year, bounds: [0, 150], description: Remaining life expectancy at the present age on the modern Gompertz curve with the present risk ratio held for life.}
+  life_years_delta: {type: state, value: 0, unit: year, bounds: [-100, 100], description: "Change of life expectancy from the present risk ratio held for life, against the same curve without it; a game simulation on modern mortality, not a personal prediction."}
+  # memories and base rates, game assumptions
+  steps_base: {type: parameter, value: 3000, unit: step/day, bounds: [0, 30000], description: Steps of an ordinary day that the game does not report. Game assumption.}
+  sitting_base: {type: parameter, value: 6, unit: hour/day, bounds: [0, 24], description: Hours of sitting of an ordinary day that the game does not report. Game assumption.}
+  daylight_base: {type: parameter, value: 1, unit: hour/day, bounds: [0, 24], description: Hours of daylight outdoors of an ordinary day that the game does not report. Game assumption.}
+  walk_cadence_slow: {type: parameter, value: 60, unit: step/minute, bounds: [0, 200], description: Steps per minute of slow walking. Game assumption.}
+  walk_cadence_brisk: {type: parameter, value: 100, unit: step/minute, bounds: [0, 200], description: Steps per minute of brisk walking. Game assumption; to be checked against cadence studies.}
+  walk_mmet_slow: {type: parameter, value: 1.5, unit: mMET, bounds: [0, 10], description: Marginal METs of slow walking. Game assumption; to be checked against the Compendium of Physical Activities.}
+  walk_mmet_brisk: {type: parameter, value: 3.5, unit: mMET, bounds: [0, 10], description: Marginal METs of brisk walking. Game assumption; to be checked against the Compendium of Physical Activities.}
+  labor_mmet_light: {type: parameter, value: 1.5, unit: mMET, bounds: [0, 10], description: Marginal METs of ordinary labour. Game assumption.}
+  labor_mmet_heavy: {type: parameter, value: 3.5, unit: mMET, bounds: [0, 10], description: Marginal METs of heavy labour. Game assumption.}
+  mood_days: {type: parameter, value: 28, unit: day, bounds: [1, 365], description: Time constant of low mood; the studies measure over 8 weeks to a year, compressed about thirteen times. Game assumption.}
+  fitness_days: {type: parameter, value: 42, unit: day, bounds: [1, 365], description: Time constant of fitness. Game assumption.}
+  # low mood: scale and loneliness, Cacioppo et al. 2010
+  cesd_range: {type: parameter, value: 56, unit: CES-D point, reference: cacioppo_2010, description: Range of the 19-item CES-D used by Cacioppo et al. 2010.}
+  ucla_range: {type: parameter, value: 60, unit: UCLA point, reference: cacioppo_2010, description: Range of the UCLA loneliness scale, 20 to 80, onto which loneliness from zero to one is laid.}
+  cesd_mean: {type: parameter, value: 9.8, unit: CES-D point, reference: cacioppo_2010, description: Mean CES-D at baseline in Cacioppo et al. 2010; low mood of the reference person.}
+  cesd_sd: {type: parameter, value: 8.5, unit: CES-D point, reference: cacioppo_2010, description: Standard deviation of the CES-D at baseline; scales every standardised effect.}
+  ucla_mean: {type: parameter, value: 36.0, unit: UCLA point, reference: cacioppo_2010, description: Mean loneliness at baseline; loneliness of the reference person.}
+  lonely_mood_beta:
+    type: parameter
+    evidence_type: beta
+    value: 0.18
+    unit: CES-D point per UCLA point
+    reference: cacioppo_2010
+    description: Cross-lagged path from loneliness to depressive symptoms a year later, B = 0.18 (95% CI 0.09 to 0.30).
+  # low mood: standardised effects, signed so that a negative value lowers low mood; population_sd 1 keeps them in SD units and the equation multiplies by the SD of the index
+  walk_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: -0.62
+    population_sd: 1
+    unit: SD
+    reference: noetel_2024
+    description: Walking or jogging against active control in depression, Hedges g = -0.62 (-0.80 to -0.45); low certainty.
+  activity_full_dose: {type: parameter, value: 8.8, unit: mMET-h/week, reference: pearce_2022, description: The recommended volume of activity in Pearce et al. 2022; the dose at which the effects of activity are reached in full here.}
+  nature_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: -0.114
+    population_sd: 1
+    unit: SD
+    reference: [white_2019, chinn_2000]
+    description: "120 to 179 minutes a week in nature, high well-being OR 1.23 (1.08 to 1.40), converted by ln(OR)/1.81."
+  green_full_minutes: {type: parameter, value: 120, unit: minute/week, reference: white_2019, description: Weekly minutes in nature at which the association appeared in White et al. 2019; the effect ramps up from half of it, a game assumption.}
+  daylight_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: -0.0675
+    population_sd: 1
+    unit: SD per hour
+    reference: [burns_2021, chinn_2000]
+    description: "Per hour of outdoor light a day, low mood OR 0.87 to 0.90; the midpoint 0.885 of the interval, not a point estimate of the paper, converted by ln(OR)/1.81."
+  daylight_ref: {type: parameter, value: 2.5, unit: hour/day, reference: burns_2021, description: Median daily hours outdoors in UK Biobank; the reference person.}
+  short_sleep_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: 0.149
+    population_sd: 1
+    unit: SD
+    reference: [zhai_2015, chinn_2000]
+    description: "Short sleep and later depression, RR 1.31 (1.04 to 1.64) read as an odds ratio and converted by ln/1.81; full below six hours, none from seven."
+  diet_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: -0.162
+    population_sd: 1
+    unit: SD
+    reference: firth_2019
+    description: Dietary improvement and depressive symptoms, g = 0.162 (0.055 to 0.269); full when meals are 0.3 better than ordinary, and the opposite when 0.3 worse, a game assumption.
+  writing_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: -0.150
+    population_sd: 1
+    unit: SD
+    reference: frattaroli_2006
+    description: "Experimental disclosure, r = .075, d = 2r / sqrt(1 - r^2) = 0.150; full at 60 minutes in two weeks, a game assumption."
+  gratitude_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: -0.17
+    population_sd: 1
+    unit: SD
+    reference: davis_2016
+    description: Gratitude interventions against an alternative activity, d = .17 (.09 to .24); full at seven in two weeks, a game assumption.
+  music_mood_d:
+    type: parameter
+    evidence_type: cohens_d
+    value: -0.85
+    population_sd: 1
+    unit: SD
+    reference: aalbers_2017
+    description: Music therapy added to usual care, self-rated depression SMD -0.85 (-1.37 to -0.34).
+  music_everyday_share: {type: parameter, value: 0.25, unit: fraction, bounds: [0, 1], description: Share of the effect of music therapy given to everyday music; full at 300 minutes in two weeks. Game assumption.}
+  shame_mood_gain: {type: parameter, value: 0.05, unit: fraction, bounds: [0, 1], reference: kendler_2003, description: Rise of the low mood target at full shame or humiliation. Direction from Kendler et al. 2003; the size is a game assumption until the odds ratios of the paper are read.}
+  mood_self_loss: {type: parameter, value: 2, unit: dimensionless, bounds: [0, 10], description: Loss of the restoring power of time of one's own per unit of low mood above the reference, with mood_play on. Game assumption.}
+  mood_visit_level: {type: parameter, value: 0.3, unit: fraction, bounds: [0, 1], description: Low mood above which someone close should come by. Game assumption.}
+  # depression risk ratio
+  pa_depression_rr:
+    type: parameter
+    evidence_type: rr
+    value: 0.75
+    unit: RR
+    reference: pearce_2022
+    description: Risk of depression at 8.8 mMET-h a week against none, RR 0.75 (0.68 to 0.82); with the 0.82 at 4.4 the curve is 0.75 to the power sqrt(dose / 8.8), not extended past 17.6.
+  short_sleep_depression_rr:
+    type: parameter
+    evidence_type: rr
+    value: 1.31
+    unit: RR
+    reference: zhai_2015
+    description: Short sleep and later depression, RR 1.31 (1.04 to 1.64).
+  daylight_depression_or:
+    type: parameter
+    evidence_type: or
+    value: 0.95
+    baseline_prevalence: 0
+    unit: OR per hour
+    reference: burns_2021
+    description: Lifetime major depression per hour of outdoor light, OR 0.92 to 0.98; the midpoint of the interval, read as a risk ratio.
+  # fitness
+  vo2_base: {type: parameter, value: 32, unit: mL/kg/min, bounds: [10, 80], description: Fitness of an inactive young woman. Game assumption, to be checked.}
+  walk_vo2_gain:
+    type: parameter
+    evidence_type: beta
+    value: 2.66
+    unit: mL/kg/min
+    reference: hanson_2015
+    description: Rise of maximal oxygen uptake with walking groups, 2.66 (1.67 to 3.65); reached here at the full dose of activity.
+  # risk of death
+  steps_q1: {type: parameter, value: 3553, unit: step/day, reference: paluch_2022, description: Median steps of the lowest quartile, the reference of the curve.}
+  steps_q2: {type: parameter, value: 5801, unit: step/day, reference: paluch_2022, description: Median steps of the second quartile.}
+  steps_q3: {type: parameter, value: 7842, unit: step/day, reference: paluch_2022, description: Median steps of the third quartile.}
+  steps_q4: {type: parameter, value: 10901, unit: step/day, reference: paluch_2022, description: Median steps of the highest quartile; the curve is not extended past it.}
+  steps_hr_q2: {type: parameter, evidence_type: rr, value: 0.60, unit: HR, reference: paluch_2022, description: "Hazard ratio of the second quartile, 0.60 (0.51 to 0.71), read as a risk ratio; log-linear between quartiles."}
+  steps_hr_q3: {type: parameter, evidence_type: rr, value: 0.55, unit: HR, reference: paluch_2022, description: "Hazard ratio of the third quartile, 0.55 (0.49 to 0.62)."}
+  steps_hr_q4: {type: parameter, evidence_type: rr, value: 0.47, unit: HR, reference: paluch_2022, description: "Hazard ratio of the highest quartile, 0.47 (0.39 to 0.57)."}
+  ekelund_least_active_hr: {type: parameter, evidence_type: rr, value: 1.27, unit: HR, reference: ekelund_2016, description: "Sitting under 4 hours a day and least active, HR 1.27 (1.22 to 1.31), against the most active sitting under 4 hours."}
+  ekelund_least_active_sitting_hr: {type: parameter, evidence_type: rr, value: 1.59, unit: HR, reference: ekelund_2016, description: "Sitting over 8 hours a day and least active, HR 1.59 (1.52 to 1.66)."}
+  ekelund_most_active_sitting_hr: {type: parameter, evidence_type: rr, value: 1.04, unit: HR, reference: ekelund_2016, description: "Sitting over 8 hours a day and most active, HR 1.04 (0.99 to 1.10)."}
+  ekelund_least_met: {type: parameter, value: 2.5, unit: MET-h/week, reference: ekelund_2016, description: Upper limit of the least active quarter.}
+  ekelund_most_met: {type: parameter, value: 35.5, unit: MET-h/week, reference: ekelund_2016, description: Lower limit of the most active quarter.}
+  lonely_mortality_or: {type: parameter, evidence_type: or, value: 1.26, baseline_prevalence: 0, unit: OR, reference: holt_lunstad_2015, description: "Loneliness and mortality, weighted average OR 1.26, read as a risk ratio; full from loneliness 0.6, none below 0.3, a game assumption."}
+  isolation_mortality_or: {type: parameter, evidence_type: or, value: 1.29, baseline_prevalence: 0, unit: OR, reference: holt_lunstad_2015, description: "Social isolation and mortality, OR 1.29, read as a risk ratio; full at recent confinement 0.8, none at the ordinary 0.35, a game assumption."}
+  sleep_rr_per_hour_short: {type: parameter, evidence_type: rr, value: 1.06, unit: RR/hour, reference: yin_2017, description: "Each hour of sleep below seven, RR 1.06 (1.04 to 1.07). The long-sleep side is left out, since long sleep often follows illness."}
+  job_strain_hr: {type: parameter, evidence_type: rr, value: 1.23, unit: HR, reference: kivimaki_2012, description: "Job strain and coronary heart disease, HR 1.23 (1.10 to 1.37), read as a risk ratio of death; full at recent autonomy below 0.15 with stress at 0.4, a game assumption."}
+  autonomy_strain_high: {type: parameter, value: 0.35, unit: fraction, description: Recent autonomy above which there is no strain. Game assumption.}
+  autonomy_strain_low: {type: parameter, value: 0.15, unit: fraction, description: Recent autonomy below which strain is full. Game assumption.}
+  strain_stress: {type: parameter, value: 0.4, unit: fraction, description: Stress at which strain is full. Game assumption.}
+  strained_care_rr: {type: parameter, evidence_type: rr, value: 1.63, unit: RR, reference: schulz_1999, description: "Caregivers reporting strain, mortality RR 1.63 (1.00 to 2.65); caregivers without strain 1.08, not significant. Full at an hour a day under high stress, a game assumption."}
+  care_strain_stress: {type: parameter, value: 0.5, unit: fraction, description: Stress above which caring counts as strained. Game assumption.}
+  care_full_minutes: {type: parameter, value: 60, unit: minute/day, description: Strained caring per day at which its risk is full. Game assumption.}
+  chronic_rr_cap: {type: parameter, value: 3, unit: RR, description: Cap on the combined risk ratio, since the studies did not adjust for each other. Game assumption.}
+  # Gompertz curve, as in models/references/risk/actuarial/gompertz_mortality_2026.yaml
+  gompertz_r0: {type: parameter, value: 0.0000658, unit: 1/year, reference: gompertz_1825, description: "Baseline of the Gompertz hazard, from an annual risk of death of 1% at 58 and a doubling every 8 years."}
+  gompertz_b: {type: parameter, value: 0.0866, unit: 1/year, reference: gompertz_1825, description: Gompertz slope, ln 2 over 8 years.}
+equations:
+  body_memory:
+    description: Each exposure is remembered over its own span of days. A pulse adds to a sum or a mean, the elapsed time lets it fade, and a base rate stands for the parts of an ordinary day the game does not report.
+    condition: body_on > 0
+    priority: 22
+    dynamics:
+      act_week: act_week * exp(-elapsed_minutes / 1440 / 7) + walk_minutes / 60 * walk_mmet_slow + brisk_minutes / 60 * (walk_mmet_brisk - walk_mmet_slow) + labor_minutes / 60 * labor_mmet_light + heavy_labor_minutes / 60 * (labor_mmet_heavy - labor_mmet_light)
+      steps_recent: steps_recent * exp(-elapsed_minutes / 1440 / 30) + (steps + walk_minutes * walk_cadence_slow + brisk_minutes * (walk_cadence_brisk - walk_cadence_slow)) / 30 + steps_base * (1 - exp(-elapsed_minutes / 1440 / 30))
+      sitting_recent: sitting_recent * exp(-elapsed_minutes / 1440 / 14) + sitting_minutes / 60 / 14 + sitting_base * (1 - exp(-elapsed_minutes / 1440 / 14))
+      daylight_recent: daylight_recent * exp(-elapsed_minutes / 1440 / 7) + daylight_minutes / 60 / 7 + daylight_base * (1 - exp(-elapsed_minutes / 1440 / 7))
+      green_week: green_week * exp(-elapsed_minutes / 1440 / 7) + green_minutes
+      sleep_recent: sleep_recent * exp(-elapsed_minutes / 1440 / 14) + sleep_hours / 14
+      meal_recent: meal_recent + (meal_quality - meal_recent) * (1 - exp(-elapsed_minutes / 1440 / 28))
+      writing_recent: writing_recent * exp(-elapsed_minutes / 1440 / 14) + writing_minutes
+      gratitude_recent: gratitude_recent * exp(-elapsed_minutes / 1440 / 14) + gratitude_count
+      music_recent: music_recent * exp(-elapsed_minutes / 1440 / 14) + music_minutes
+      humiliation_recent: humiliation_recent * exp(-elapsed_minutes / 1440 / 14) + humiliation
+      care_strain_recent: care_strain_recent * exp(-elapsed_minutes / 1440 / 30) + (caregiving_minutes / 30 if stress > care_strain_stress else 0)
+      strain_recent: strain_recent + (max(0, min(1, (autonomy_strain_high - autonomy_recent) / (autonomy_strain_high - autonomy_strain_low))) * min(1, stress / strain_stress) - strain_recent) * (1 - exp(-elapsed_minutes / 1440 / 90))
+  low_mood:
+    description: Low mood moves toward a target set by loneliness and by each exposure in proportion to the effect of its study and the share of its dose reached; the depression risk ratio combines activity, short sleep and daylight. A visit is marked when low mood runs high.
+    reference: [cacioppo_2010, noetel_2024, pearce_2022, white_2019, burns_2021, zhai_2015, firth_2019, frattaroli_2006, davis_2016, aalbers_2017, kendler_2003, chinn_2000]
+    condition: body_on > 0 and mood_on > 0
+    priority: 21
+    dynamics:
+      low_mood_target: >
+        (cesd_mean + lonely_mood_beta * ucla_range * (lonely - (ucla_mean - 20) / ucla_range)) / cesd_range
+        + cesd_sd / cesd_range * (
+        walk_mood_d * min(1, act_week / activity_full_dose) * low_mood / (low_mood + cesd_sd / cesd_range)
+        + nature_mood_d * max(0, min(1, (green_week - green_full_minutes / 2) / (green_full_minutes / 2)))
+        + daylight_mood_d * max(-daylight_ref, min(3, daylight_recent - daylight_ref))
+        + short_sleep_mood_d * max(0, min(1, 7 - sleep_recent))
+        + diet_mood_d * max(-1, min(1, (meal_recent - 0.5) / 0.3))
+        + writing_mood_d * min(1, writing_recent / 60)
+        + gratitude_mood_d * min(1, gratitude_recent / 7)
+        + music_mood_d * music_everyday_share * min(1, music_recent / 300))
+        + shame_mood_gain * max(shame_recent, min(1, humiliation_recent))
+      low_mood: low_mood + (low_mood_target - low_mood) * (1 - exp(-elapsed_minutes / 1440 / mood_days))
+      depression_rr: pa_depression_rr ** sqrt(min(act_week, 2 * activity_full_dose) / activity_full_dose) * short_sleep_depression_rr ** max(0, min(1, 7 - sleep_recent)) * daylight_depression_or ** max(-daylight_ref, min(3, daylight_recent - daylight_ref))
+      low_mood_visit: 1 if mood_play > 0 and low_mood > mood_visit_level else 0
+  fitness:
+    description: Fitness moves over six weeks toward a base raised by the activity of the last week.
+    reference: hanson_2015
+    condition: body_on > 0 and fitness_on > 0
+    priority: 21
+    dynamics:
+      fitness_vo2: fitness_vo2 + (vo2_base + walk_vo2_gain * min(1, act_week / activity_full_dose) - fitness_vo2) * (1 - exp(-elapsed_minutes / 1440 / fitness_days))
+  chronic_risk:
+    description: The risk ratio of death multiplies steps, sitting given activity, loneliness or isolation, short sleep, strain and strained caring, capped.
+    reference: [paluch_2022, ekelund_2016, holt_lunstad_2015, yin_2017, kivimaki_2012, schulz_1999]
+    condition: body_on > 0 and chronic_on > 0
+    priority: 12
+    dynamics:
+      steps_hr: >
+        1 if steps_recent <= steps_q1
+        else exp(log(steps_hr_q2) * (steps_recent - steps_q1) / (steps_q2 - steps_q1)) if steps_recent <= steps_q2
+        else exp(log(steps_hr_q2) + log(steps_hr_q3 / steps_hr_q2) * (steps_recent - steps_q2) / (steps_q3 - steps_q2)) if steps_recent <= steps_q3
+        else exp(log(steps_hr_q3) + log(steps_hr_q4 / steps_hr_q3) * min(1, (steps_recent - steps_q3) / (steps_q4 - steps_q3)))
+      sitting_hr: >
+        exp(max(0, min(1, (sitting_recent - 4) / 4))
+        * ((1 - max(0, min(1, (ekelund_most_met - act_week) / (ekelund_most_met - ekelund_least_met)))) * log(ekelund_most_active_sitting_hr)
+        + max(0, min(1, (ekelund_most_met - act_week) / (ekelund_most_met - ekelund_least_met))) * log(ekelund_least_active_sitting_hr / ekelund_least_active_hr)))
+      chronic_rr: >
+        min(chronic_rr_cap, steps_hr * sitting_hr
+        * max(lonely_mortality_or ** max(0, min(1, (lonely - 0.3) / 0.3)), isolation_mortality_or ** max(0, min(1, (confined_recent - 0.35) / 0.45)))
+        * sleep_rr_per_hour_short ** max(0, 7 - sleep_recent)
+        * job_strain_hr ** strain_recent
+        * strained_care_rr ** min(1, care_strain_recent / care_full_minutes))
+  life_years:
+    description: "On a Gompertz curve the remaining life expectancy at scale c is exp(c) E1(c) / b, with E1 the exponential integral, here by its series; the change compares the hazard times the risk ratio with the hazard alone."
+    reference: gompertz_1825
+    condition: body_on > 0 and chronic_on > 0
+    priority: 11
+    dynamics:
+      gompertz_c: min(3, gompertz_r0 * exp(gompertz_b * age_years) / gompertz_b)
+      life_expectancy_left: >
+        exp(min(3, gompertz_c * chronic_rr)) * (-0.5772156649 - log(min(3, gompertz_c * chronic_rr)) + min(3, gompertz_c * chronic_rr) - min(3, gompertz_c * chronic_rr) ** 2 / 4
+        + min(3, gompertz_c * chronic_rr) ** 3 / 18 - min(3, gompertz_c * chronic_rr) ** 4 / 96 + min(3, gompertz_c * chronic_rr) ** 5 / 600
+        - min(3, gompertz_c * chronic_rr) ** 6 / 4320 + min(3, gompertz_c * chronic_rr) ** 7 / 35280 - min(3, gompertz_c * chronic_rr) ** 8 / 322560) / gompertz_b
+      life_years_delta: >
+        life_expectancy_left - exp(gompertz_c) * (-0.5772156649 - log(gompertz_c) + gompertz_c - gompertz_c ** 2 / 4 + gompertz_c ** 3 / 18 - gompertz_c ** 4 / 96
+        + gompertz_c ** 5 / 600 - gompertz_c ** 6 / 4320 + gompertz_c ** 7 / 35280 - gompertz_c ** 8 / 322560) / gompertz_b
+references:
+  - id: cacioppo_2010
+    citation: "Cacioppo JT, Hawkley LC, Thisted RA. Perceived social isolation makes me sad: 5-year cross-lagged analyses of loneliness and depressive symptomatology in the Chicago Health, Aging, and Social Relations Study. Psychology and Aging. 2010;25(2):453-463. doi:10.1037/a0017216. PMID 20545429."
+    description: "229 adults aged 50 to 68 over five years. Loneliness predicted depressive symptoms a year later, B = 0.18 (0.09 to 0.30), and not the reverse. Baseline UCLA 36.0 (SD 9.8), CES-D 9.8 (SD 8.5), from PMC2922929."
+  - id: noetel_2024
+    citation: "Noetel M, Sanders T, Gallardo-Gomez D, et al. Effect of exercise for depression: systematic review and network meta-analysis of randomised controlled trials. BMJ. 2024;384:e075847. doi:10.1136/bmj-2023-075847. PMID 38355154."
+    description: "218 trials, 14170 people with depression. Walking or jogging against active control, g = -0.62 (-0.80 to -0.45); certainty low."
+  - id: pearce_2022
+    citation: "Pearce M, Garcia L, Abbas A, et al. Association between physical activity and risk of depression: a systematic review and meta-analysis. JAMA Psychiatry. 2022;79(6):550-559. doi:10.1001/jamapsychiatry.2022.0609. PMID 35416941."
+    description: "15 cohorts, 191130 people. 4.4 mMET-h a week, 18% (13% to 23%) lower risk of depression; 8.8, 25% (18% to 32%) lower; diminishing benefit beyond."
+  - id: white_2019
+    citation: "White MP, Alcock I, Grellier J, et al. Spending at least 120 minutes a week in nature is associated with good health and wellbeing. Scientific Reports. 2019;9(1):7730. doi:10.1038/s41598-019-44097-3. PMID 31197192."
+    description: "19806 adults in England. 120 to 179 minutes a week, high well-being OR 1.23 (1.08 to 1.40); below 120 no association; peak at 200 to 300. Cross-sectional."
+  - id: burns_2021
+    citation: "Burns AC, Saxena R, Vetter C, Phillips AJK, Lane JM, Cain SW. Time spent in outdoor light is associated with mood, sleep, and circadian rhythm-related outcomes: a cross-sectional and longitudinal study in over 400,000 UK Biobank participants. Journal of Affective Disorders. 2021;295:347-352. doi:10.1016/j.jad.2021.08.056. PMID 34488088."
+    description: "Per hour outdoors in daylight, low mood OR 0.87 to 0.90, lifetime major depression 0.92 to 0.98 (intervals only in the abstract); median 2.5 hours a day."
+  - id: zhai_2015
+    citation: "Zhai L, Zhang H, Zhang D. Sleep duration and depression among adults: a meta-analysis of prospective studies. Depression and Anxiety. 2015;32(9):664-670. doi:10.1002/da.22386. PMID 26047492."
+    description: "Seven prospective studies. Short sleep RR 1.31 (1.04 to 1.64), long sleep 1.42 (1.04 to 1.92)."
+  - id: firth_2019
+    citation: "Firth J, Marx W, Dash S, et al. The effects of dietary improvement on symptoms of depression and anxiety: a meta-analysis of randomized controlled trials. Psychosomatic Medicine. 2019;81(3):265-280. doi:10.1097/PSY.0000000000000673. PMID 30720698."
+    description: "16 trials, 45826 people. Depressive symptoms g = 0.162 (0.055 to 0.269)."
+  - id: frattaroli_2006
+    citation: "Frattaroli J. Experimental disclosure and its moderators: a meta-analysis. Psychological Bulletin. 2006;132(6):823-865. doi:10.1037/0033-2909.132.6.823. PMID 17073523."
+    description: "146 randomised studies, r = .075. The number and length of sessions of the paradigm are still to be read in the full text."
+  - id: davis_2016
+    citation: "Davis DE, Choe E, Meyers J, et al. Thankful for the little things: a meta-analysis of gratitude interventions. Journal of Counseling Psychology. 2016;63(1):20-31. doi:10.1037/cou0000107. PMID 26575348."
+    description: "Against an alternative activity d = .17 (.09 to .24); against psychologically active controls no difference."
+  - id: aalbers_2017
+    citation: "Aalbers S, Fusar-Poli L, Freeman RE, et al. Music therapy for depression. Cochrane Database of Systematic Reviews. 2017;11:CD004517. doi:10.1002/14651858.CD004517.pub3. PMID 29144545."
+    description: "Nine studies, 421 people. Self-rated depression SMD -0.85 (-1.37 to -0.34). Music therapy, not everyday listening."
+  - id: kendler_2003
+    citation: "Kendler KS, Hettema JM, Butera F, Gardner CO, Prescott CA. Life event dimensions of loss, humiliation, entrapment, and danger in the prediction of onsets of major depression and generalized anxiety. Archives of General Psychiatry. 2003;60(8):789-796. doi:10.1001/archpsyc.60.8.789. PMID 12912762."
+    description: "Humiliation and loss predicted onsets of major depression. Direction only; the odds ratios in the tables are still to be read."
+  - id: chinn_2000
+    citation: "Chinn S. A simple method for converting an odds ratio to effect size for use in meta-analysis. Statistics in Medicine. 2000;19(22):3127-3131. PMID 11113947."
+    description: "ln(odds ratio) divided by 1.81 gives an effect size."
+  - id: hanson_2015
+    citation: "Hanson S, Jones A. Is there evidence that walking groups have health benefits? A systematic review and meta-analysis. British Journal of Sports Medicine. 2015;49(11):710-715. doi:10.1136/bjsports-2014-094157. PMID 25601182."
+    description: "42 studies, 1843 people. VO2max +2.66 (1.67 to 3.65) mL/kg/min; depression SMD -0.67. Mostly before-after comparisons."
+  - id: paluch_2022
+    citation: "Paluch AE, Bajpai S, Bassett DR, et al. Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. Lancet Public Health. 2022;7(3):e219-e228. doi:10.1016/S2468-2667(21)00302-9. PMID 35247352."
+    description: "47471 adults. Quartile medians 3553, 5801, 7842, 10901 steps; HR 0.60, 0.55, 0.47 against the lowest."
+  - id: ekelund_2016
+    citation: "Ekelund U, Steene-Johannessen J, Brown WJ, et al. Does physical activity attenuate, or even eliminate, the detrimental association of sitting time with mortality? A harmonised meta-analysis of data from more than 1 million men and women. Lancet. 2016;388(10051):1302-1310. doi:10.1016/S0140-6736(16)30370-1. PMID 27475271."
+    description: "Against sitting under 4 hours and over 35.5 MET-h a week: over 8 hours and under 2.5 MET-h HR 1.59; under 4 hours and under 2.5 MET-h 1.27; over 8 hours and most active 1.04."
+  - id: holt_lunstad_2015
+    citation: "Holt-Lunstad J, Smith TB, Baker M, Harris T, Stephenson D. Loneliness and social isolation as risk factors for mortality: a meta-analytic review. Perspectives on Psychological Science. 2015;10(2):227-237. doi:10.1177/1745691614568352. PMID 25910392."
+    description: "Adjusted weighted averages: social isolation OR 1.29, loneliness 1.26, living alone 1.32."
+  - id: yin_2017
+    citation: "Yin J, Jin X, Shan Z, et al. Relationship of sleep duration with all-cause mortality and cardiovascular events: a systematic review and dose-response meta-analysis of prospective cohort studies. Journal of the American Heart Association. 2017;6(9):e005947. doi:10.1161/JAHA.117.005947. PMID 28889101."
+    description: "Each hour below seven, RR 1.06 (1.04 to 1.07); each hour above, 1.13 (1.11 to 1.15)."
+  - id: kivimaki_2012
+    citation: "Kivimaki M, Nyberg ST, Batty GD, et al.; IPD-Work Consortium. Job strain as a risk factor for coronary heart disease: a collaborative meta-analysis of individual participant data. Lancet. 2012;380(9852):1491-1497. doi:10.1016/S0140-6736(12)60994-5. PMID 22981903."
+    description: "197473 people. Job strain, high demands with low control, HR 1.23 (1.10 to 1.37) for coronary heart disease."
+  - id: schulz_1999
+    citation: "Schulz R, Beach SR. Caregiving as a risk factor for mortality: the Caregiver Health Effects Study. JAMA. 1999;282(23):2215-2219. doi:10.1001/jama.282.23.2215. PMID 10605972."
+    description: "819 people aged 66 to 96. Caregivers reporting strain RR 1.63 (1.00 to 2.65); without strain 1.08 (0.61 to 1.90)."
+  - id: gompertz_1825
+    citation: "Gompertz B. On the nature of the function expressive of the law of human mortality. Philosophical Transactions of the Royal Society. 1825;115:513-583."
+    description: The exponential rise of the hazard of death with age. The baseline and slope are those of the reference model gompertz_mortality of this library.
