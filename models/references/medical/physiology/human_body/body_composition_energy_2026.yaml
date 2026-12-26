@@ -2,7 +2,7 @@ metadata:
   name: body_composition_energy
   version: "1.0"
   lm_format_version: "1.0"
-  updated: 2026-10-23
+  updated: 2026-12-25
   authors:
     - name: Fan Shen
       email: shenfan@mail.sysu.edu.cn
@@ -240,7 +240,7 @@ equations:
       neat_kcal: "7.5 * body_weight * neat_factor"
       exercise_kcal: "1.06 * (aerobic_min * 5.0 + resistance_min * 3.0) * 3.5 * body_weight / 200.0"
       tef_kcal: "absorbed_energy * (0.25 * protein_pct + 0.075 * carb_pct + 0.02 * fat_pct)"
-      energy_expenditure: "resting_metabolic_rate + neat_kcal + exercise_kcal + tef_kcal + 6.0 * smoking_cigs + disease_energy_kcal"
+      energy_expenditure: "resting_metabolic_rate + neat_kcal + exercise_kcal + tef_kcal + 6.0 * min(30.0, smoking_cigs) + disease_energy_kcal"
       energy_balance: "absorbed_energy - energy_expenditure"
 
   tissue_partition:

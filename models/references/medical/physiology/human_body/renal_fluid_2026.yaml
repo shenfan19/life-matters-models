@@ -2,7 +2,7 @@ metadata:
   name: renal_fluid
   version: "1.0"
   lm_format_version: "1.0"
-  updated: 2026-10-23
+  updated: 2026-12-25
   authors:
     - name: Fan Shen
       email: shenfan@mail.sysu.edu.cn
@@ -121,7 +121,7 @@ equations:
     reference: "Guyton AC (1991) Science 252:813-816; Keys A et al. (1950) The Biology of Human Starvation"
     dynamics:
       protein_ma: "protein_ma + (protein_g_per_kg - protein_ma) * (1.0 - exp(-step / 21.0))"
-      ecf_excess_l: "ecf_excess_l + (max(-2.0, min(10.0, 0.35 * (sodium_g - 3.4) + 0.02 * (fasting_insulin - 8.0) + 1.2 * max(0.0, 1.0 - gfr / 95.0) + 0.6 * (cortisol - 1.0) - 0.4 * (hydration_index - 1.0) + 1.5 * max(0.0, min(1.0, (-energy_balance_ma - 400.0) / 1000.0)) + 1.5 * max(0.0, 0.8 - protein_ma))) - ecf_excess_l) * (1.0 - exp(-step / 3.0))"
+      ecf_excess_l: "ecf_excess_l + (max(-2.0, min(10.0, 0.35 * (sodium_g - 3.4) + 0.02 * (fasting_insulin - 8.0) + 1.2 * max(0.0, 1.0 - gfr / 95.0) + 0.6 * (cortisol - 1.0) + 0.4 * (hydration_index - 1.0) + 1.5 * max(0.0, min(1.0, (-energy_balance_ma - 400.0) / 1000.0)) + 1.5 * max(0.0, 0.8 - protein_ma))) - ecf_excess_l) * (1.0 - exp(-step / 3.0))"
 
   glomerular_filtration:
     description: 肾小球滤过率的慢性储备每年基础下降 0.8 mL/min，血压超过 130 mmHg、糖化血红蛋白超过 6.5 percent、吸烟、尿酸超过 8 mg/dL 和体质指数超过 30 各自增加下降速率，有效滤过率计入脱水和感染。
@@ -130,7 +130,7 @@ equations:
     reference: "Levey AS et al. (2009) Ann Intern Med 150:604-612"
     dynamics:
       gfr: "gfr - (0.8 + 0.03 * min(60.0, max(0.0, systolic_bp - 130.0)) + 0.3 * min(6.0, max(0.0, hba1c - 6.5)) + 0.4 * min(1.0, smoking_cigs / 10.0) + 0.3 * max(0.0, uric_acid - 8.0) + 0.5 * max(0.0, bmi - 30.0) / 10.0) / 365.0 * step"
-      gfr_effective: "gfr * (1.0 + 0.08 * (min(2.5, protein_g_per_kg) - 1.1)) * (0.75 + 0.25 * min(1.0, hydration_index)) * (1.0 - 0.1 * min(1.0, infection_load))"
+      gfr_effective: "gfr * (1.0 + 0.08 * (min(2.5, protein_g_per_kg) - 1.36)) * (0.75 + 0.25 * min(1.0, hydration_index)) * (1.0 - 0.1 * min(1.0, infection_load))"
 
   renal_metabolites:
     description: 血肌酐向由肌肉量和有效滤过率决定的目标松弛，时间常数 4 天。尿酸向由体质指数、酒精、酮体、三酰甘油、肾功能和饮食质量决定的目标松弛，时间常数 10 天。

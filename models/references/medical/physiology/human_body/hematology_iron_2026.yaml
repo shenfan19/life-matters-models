@@ -2,7 +2,7 @@ metadata:
   name: hematology_iron
   version: "1.0"
   lm_format_version: "1.0"
-  updated: 2026-10-23
+  updated: 2026-12-25
   authors:
     - name: Fan Shen
       email: shenfan@mail.sysu.edu.cn
@@ -122,4 +122,4 @@ equations:
     step_unit: day
     reference: "Camaschella C (2015) N Engl J Med 372:1832-1843；Weiss G, Goodnough LT (2005) N Engl J Med 352:1011-1023，机制依据，时间常数与系数为设定值，未校准"
     dynamics:
-      hemoglobin: "hemoglobin + (max(4.0, min(19.0, hb_ref - (1.2 * max(0.0, 1.0 - ferritin / 25.0) + min(7.0, iron_deficit_mg / 174.0)) - 1.2 * max(0.0, 1.0 - gfr_effective / 45.0) - 0.35 * log(max(0.1, crp)) - 0.6 * max(0.0, -energy_balance_ma - 500.0) / 1500.0 - 0.6 * (1.0 - t3_level) - 2.5 * max(0.0, 1.0 - fat_mass / 7.0))) - hemoglobin) * (1.0 - exp(-step / 30.0))"
+      hemoglobin: "hemoglobin + (max(4.0, min(19.0, hb_ref - (1.2 * max(0.0, 1.0 - ferritin / 25.0) + min(7.0, iron_deficit_mg / 174.0)) - 6.8 * max(0.0, 1.0 - gfr_effective / 60.0) - 0.35 * log(max(0.1, crp)) - 0.6 * max(0.0, -energy_balance_ma - 500.0) / 1500.0 - 0.6 * (1.0 - t3_level) - 2.5 * max(0.0, 1.0 - fat_mass / 7.0))) - hemoglobin) * (1.0 - exp(-step / 30.0))"
