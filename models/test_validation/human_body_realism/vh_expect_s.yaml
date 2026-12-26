@@ -1,0 +1,470 @@
+# S 组 灵敏度与鲁棒性矩阵的期望，对应虚拟人第二条要求（改输入时有足够鲁棒性与明确变化性）。
+# 与 anchors_spec.yaml 同目录、同体例：这里只有数据，判定代码在引擎的 vh_core。
+#
+# 字段：
+#   id            S01 至 S29
+#   input         输入变量名
+#   component     这个输入属于哪个组件
+#   unit          单位
+#   range         扫描范围 lo hi
+#   coupled_with  扫描时必须联动的其他输入，没有写空表
+#   coupling_note 联动怎么做
+#   precondition  条件输入需要的前置态，没有写空
+#   readouts      主读数清单，每条：
+#       var        读数变量名
+#       direction  输入上行时这个读数的方向：up down 之一
+#       mdd        这个读数的临床可分辨下限，单位见 mdd_unit
+#       mdd_unit   下限的单位；relative 表示按相对值
+#       band       分段判据。给了就只在这一段内判方向，lo hi 是输入值的区间
+#       outside_band  band 以外该成立的事，例如 not_below_reference
+#       note       这一格的特别说明
+#   verified      已核 部分核 待核 方法判据 之一
+#   source        文献方向依据
+#   known_defect  已判定为模型缺陷而期望不改的，写明缺陷是什么。期望一栏仍写正确方向
+#   dead_zone     输入的哪一段模型不响应，没有写空
+#
+# 以下三项是转写时补的，与 vh_expect_p.yaml 同体例，判定代码已按此实现：
+#   note              这一条输入的特别说明（离散输入、单向输入、步长口径等）
+#   defect_predicted  下判定之前就预判会不过的格子与理由（借 D 组体例）
+#   mdd 为 null       源文件 2.2 节没给这个读数的下限，如实留空
+#
+# 方向是文献方向，不得按模型输出回改；模型方向与此不符时记为缺陷，写进 known_defect。
+# 可分辨下限一律取自源文件 2.2 节的表。
+
+- id: S01
+  input: energy_intake
+  component: lifestyle_inputs_2026
+  unit: kcal
+  range: {lo: 0.0, hi: 8000.0}
+  coupled_with: []
+  readouts:
+    - {var: body_weight, direction: up, mdd: 0.5, mdd_unit: kg}
+    - {var: fat_mass, direction: up, mdd: 0.5, mdd_unit: kg}
+    - {var: leptin, direction: up, mdd: 1.0, mdd_unit: ng/mL}
+    - {var: resting_metabolic_rate, direction: up, mdd: 60.0, mdd_unit: kcal/day}
+  verified: 已核
+  source: 过量进食使体重与脂肪增加（Levine JA et al. 1999 Science 283:212-214）；瘦素随脂肪量升高（Considine RV et al. 1996 N Engl J Med 334:292-295）
+
+- id: S02
+  input: carb_pct
+  component: lifestyle_inputs_2026
+  unit: fraction
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: [protein_pct]
+  coupling_note: 与 protein_pct 之和不超过 1，扫描须联动。建议的扫法是固定 protein_pct 0.17 扫 carb_pct 0 至 0.83；单独扫到 1.0 会让 fat_pct 被截断到 0.02，产生假的非线性
+  readouts:
+    - {var: fasting_insulin, direction: up, mdd: 1.5, mdd_unit: uIU/mL}
+    - {var: ldl_c, direction: down, mdd: 5.0, mdd_unit: mg/dL, note: 因脂肪供能比随之下降}
+    - {var: triglycerides, direction: up, mdd: 15.0, mdd_unit: mg/dL}
+    - {var: liver_fat, direction: up, mdd: 1.0, mdd_unit: pp}
+  verified: 已核
+  source: 以碳水替代饱和脂肪降低 LDL（Mensink RP et al. 2003 Am J Clin Nutr 77:1146-1155）；高碳水饮食升高三酰甘油（同前，碳水诱导的高甘油三酯血症）
+
+- id: S03
+  input: protein_pct
+  component: lifestyle_inputs_2026
+  unit: fraction
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: [carb_pct]
+  coupling_note: 与 carb_pct 之和不超过 1，扫描须联动。建议的扫法是固定 carb_pct 0.50 扫 protein_pct 0 至 0.50
+  readouts:
+    - {var: muscle_mass, direction: up, mdd: 0.5, mdd_unit: kg}
+    - var: lean_mass
+      direction: up
+      mdd: 0.5
+      mdd_unit: kg
+      band: {lo: 0.10, hi: 0.30}
+      outside_band: not_below_reference
+      note: 分段判据，为本项目第一轮修订。第一版要求全程单调升，但联动扫描下蛋白占比抬高必须挤掉碳水（carb_g 从 335 g 降到 0），总能量不变而底物结构变差，高蛋白极端段瘦体重下降在机制上讲得通，文献也没有支持蛋白占比 100% 仍增肌的证据
+    - {var: serum_creatinine, direction: up, mdd: 0.05, mdd_unit: mg/dL}
+    - {var: gfr_effective, direction: up, mdd: 5.0, mdd_unit: mL/min/1.73m2}
+  verified: 已核
+  source: 高蛋白摄入增加瘦体重（Morton RW et al. 2018 Br J Sports Med 52:376-384）；蛋白负荷使肾小球滤过率升高（Brenner BM et al. 1982 N Engl J Med 307:652-659）
+  known_defect: serum_creatinine 一格不改期望。模型方向与文献相反，是真缺陷
+
+- id: S04
+  input: fiber_g
+  component: lifestyle_inputs_2026
+  unit: g
+  range: {lo: 0.0, hi: 100.0}
+  coupled_with: []
+  readouts:
+    - {var: ldl_c, direction: down, mdd: 5.0, mdd_unit: mg/dL}
+    - {var: gi_transit_time_h, direction: down, mdd: 4.0, mdd_unit: h}
+    - {var: gut_absorption_efficiency, direction: down, mdd: 0.01, mdd_unit: fraction}
+    - {var: gut_microbiome_diversity, direction: up, mdd: 0.03, mdd_unit: index}
+  verified: 已核
+  source: 膳食纤维降低 LDL 并缩短转运时间（Reynolds A et al. 2019 Lancet 393:434-445）。与锚点 A27 纤维增 15 g 使 LDL 降 3 至 12 mg/dL 一致
+
+- id: S05
+  input: sodium_g
+  component: lifestyle_inputs_2026
+  unit: g
+  range: {lo: 0.0, hi: 15.0}
+  coupled_with: []
+  readouts:
+    - {var: systolic_bp, direction: up, mdd: 2.0, mdd_unit: mmHg}
+    - {var: diastolic_bp, direction: up, mdd: 2.0, mdd_unit: mmHg}
+    - {var: ecf_excess_l, direction: up, mdd: 0.3, mdd_unit: L}
+  verified: 已核
+  source: 钠摄入与血压的剂量反应（Sacks FM et al. 2001 N Engl J Med 344:3-10，DASH-Sodium）。与锚点 A10 一致
+
+- id: S06
+  input: alcohol_g
+  component: lifestyle_inputs_2026
+  unit: g
+  range: {lo: 0.0, hi: 300.0}
+  coupled_with: []
+  readouts:
+    - {var: liver_fat, direction: up, mdd: 1.0, mdd_unit: pp}
+    - {var: alt, direction: up, mdd: 4.0, mdd_unit: U/L}
+    - {var: systolic_bp, direction: up, mdd: 2.0, mdd_unit: mmHg}
+    - {var: body_weight, direction: up, mdd: 0.5, mdd_unit: kg}
+  verified: 已核
+  source: 饮酒升高血压（Roerecke M et al. 2017 Lancet Public Health 2:e108-e120）；酒精性脂肪肝的剂量反应。与锚点 A49 一致
+
+- id: S07
+  input: water_l
+  component: lifestyle_inputs_2026
+  unit: L
+  range: {lo: 0.0, hi: 10.0}
+  coupled_with: []
+  readouts:
+    - {var: hydration_index, direction: up, mdd: 0.03, mdd_unit: index}
+    - {var: gi_transit_time_h, direction: down, mdd: 4.0, mdd_unit: h}
+    - {var: resting_hr, direction: down, mdd: 2.0, mdd_unit: bpm}
+    - {var: ecf_excess_l, direction: up, mdd: 0.3, mdd_unit: L}
+  verified: 部分核
+  source: 脱水使心率升高、转运减慢（Cheuvront SN, Kenefick RW 2014 Compr Physiol 4:257-285）
+  known_defect: ecf_excess_l 一格的期望方向不改，模型方向是错的。模型里 ecf_excess_l 随饮水单调降，根因是 ecf_excess_l 方程里 -0.4 乘 (hydration_index - 1.0) 这一项的符号反了，缺水被算成细胞外液增多；生理上缺水应当使细胞外液减少。全程变化量不到 0.3 L 的下限，所以既不过线、方向也反，两件事都成立
+  dead_zone: water_l 2.5 至 10 L 的上半段是死区，hydration_index 在 3.5 L 封顶 1.15；水中毒与稀释性低钠不表达，登记为缺口
+  defect_predicted: resting_hr 一格量级不足。hydration_index 的下界是 0.7（water_l 取 0 时方程算出约 0.689 被截断），resting_hr 的脱水项为 30 乘 max(0, 1 - hydration_index)，最多只加 9 bpm，而重度脱水临床心率升 25 至 45 bpm。预判达下限但量级不足
+
+- id: S08
+  input: diet_quality
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: gut_microbiome_diversity, direction: up, mdd: 0.03, mdd_unit: index}
+    - {var: crp, direction: down, mdd: 0.5, mdd_unit: mg/L}
+    - {var: immune_competence, direction: up, mdd: 0.05, mdd_unit: relative}
+    - {var: ferritin, direction: up, mdd: 10.0, mdd_unit: ug/L, note: 经 dietary_iron_mg}
+  verified: 部分核
+  source: 饮食质量评分与炎症标志物负相关（Shivappa N et al. 2014 Public Health Nutr 17:1689-1696，膳食炎症指数）。该输入为本模型自定义评分，无实测对应量，方向可核、幅度不可核
+
+- id: S09
+  input: aerobic_min
+  component: lifestyle_inputs_2026
+  unit: min
+  range: {lo: 0.0, hi: 300.0}
+  coupled_with: [energy_intake]
+  coupling_note: 运动类输入必须在能量中性下扫描。不补摄入时会带进能量赤字，测出来的是赤字效应不是运动效应。每档按自身能量收支补齐摄入，补偿量迭代到 energy_balance_ma 的绝对值小于 5 kcal/日为止，不用任何解析折算公式；另报一条非中性对照
+  readouts:
+    - {var: vo2max_rel, direction: up, mdd: 2.0, mdd_unit: mL/kg/min}
+    - {var: systolic_bp, direction: down, mdd: 2.0, mdd_unit: mmHg}
+    - {var: resting_hr, direction: down, mdd: 2.0, mdd_unit: bpm}
+    - {var: insulin_sensitivity, direction: up, mdd: 0.05, mdd_unit: ratio}
+  verified: 已核
+  source: 有氧训练提高最大摄氧量、降低血压与静息心率（Bull FC et al. 2020 Br J Sports Med 54:1451-1462）。与锚点 A07、A08、A09、A39 一致
+
+- id: S10
+  input: resistance_min
+  component: lifestyle_inputs_2026
+  unit: min
+  range: {lo: 0.0, hi: 120.0}
+  coupled_with: [energy_intake]
+  coupling_note: 同 S09，运动类输入必须在能量中性下扫描，补偿量迭代到 energy_balance_ma 的绝对值小于 5 kcal/日为止
+  readouts:
+    - {var: muscle_mass, direction: up, mdd: 0.5, mdd_unit: kg}
+    - {var: lean_mass, direction: up, mdd: 0.5, mdd_unit: kg}
+    - {var: muscle_strength, direction: up, mdd: 0.05, mdd_unit: ratio}
+    - {var: vo2max_rel, direction: up, mdd: 2.0, mdd_unit: mL/kg/min, note: 幅度小}
+  verified: 已核
+  source: 抗阻训练增加肌肉量与力量（Morton RW et al. 2018）；对最大摄氧量的影响有限。与锚点 A05、A37 一致
+
+- id: S11
+  input: sleep_hours
+  component: lifestyle_inputs_2026
+  unit: h
+  range: {lo: 0.0, hi: 14.0}
+  coupled_with: []
+  readouts:
+    - {var: insulin_sensitivity, direction: up, mdd: 0.05, mdd_unit: ratio, band: {lo: 0.0, hi: 7.5}}
+    - {var: systolic_bp, direction: down, mdd: 2.0, mdd_unit: mmHg, band: {lo: 0.0, hi: 7.5}}
+    - {var: depressive_symptoms, direction: down, mdd: 2.0, mdd_unit: 分, band: {lo: 0.0, hi: 7.5}}
+    - {var: immune_competence, direction: up, mdd: 0.05, mdd_unit: relative, band: {lo: 0.0, hi: 7.5}}
+  verified: 已核
+  source: 睡眠限制降低胰岛素敏感性（Spiegel K et al. 1999 Lancet 354:1435-1439）。与锚点 A29、A41 一致
+  dead_zone: sleep_hours 超过约 9 h 后组件无额外效果，而文献上长睡眠与死亡风险升高相关（锚点 M09），上行段是半死区
+  note: 判据只按有效方向判，即 7.5 h 往下
+
+- id: S12
+  input: stress_load
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: cortisol, direction: up, mdd: 0.10, mdd_unit: ratio}
+    - {var: sympathetic_tone, direction: up, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+    - {var: systolic_bp, direction: up, mdd: 2.0, mdd_unit: mmHg}
+    - {var: depressive_symptoms, direction: up, mdd: 2.0, mdd_unit: 分}
+  verified: 部分核
+  source: 心理压力升高皮质醇与交感张力（Chrousos GP 2009 Nat Rev Endocrinol 5:374-381）。自定义评分，方向可核、幅度不可核
+
+- id: S13
+  input: smoking_cigs
+  component: lifestyle_inputs_2026
+  unit: 支
+  range: {lo: 0.0, hi: 60.0}
+  coupled_with: []
+  readouts:
+    - {var: fev1_pct, direction: down, mdd: 5.0, mdd_unit: pp}
+    - {var: hdl_c, direction: down, mdd: 3.0, mdd_unit: mg/dL}
+    - {var: cvd_risk_10y_pct, direction: up, mdd: 1.0, mdd_unit: pp}
+    - {var: airway_inflammation, direction: up, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+  verified: 已核
+  source: 吸烟加速肺功能下降（Fletcher C, Peto R 1977 BMJ 1:1645-1648）、降低 HDL。与锚点 A21、A22、A26、M02 至 M05 一致
+  known_defect: 吸烟超过 30 支/日后多项读数反转，越抽越健康，影响 systolic_bp、diastolic_bp、mean_arterial_pressure、crp 四个 P 组读数。根因是同一个输入在不同方程里的 min() 封顶点不一致：升压项 min(6.0, 0.2 乘 smoking_cigs) 与炎症项 min(30.0, smoking_cigs) 都在 30 支封顶，而 energy_expenditure 里的 6.0 乘 smoking_cigs 没有帽子，40 支每天多耗 240 kcal 造成的减重把前两项拉回去。修法是 energy_expenditure 里改成 6.0 乘 min(30.0, smoking_cigs)，与另两项同口径
+
+- id: S14
+  input: pathogen_challenge
+  component: lifestyle_inputs_2026
+  unit: dose
+  range: {lo: 0.0, hi: 5.0}
+  coupled_with: []
+  readouts:
+    - {var: infection_load, direction: up, mdd: 0.05, mdd_unit: index}
+    - {var: fever_c, direction: up, mdd: 0.2, mdd_unit: ℃}
+    - {var: crp, direction: up, mdd: 0.5, mdd_unit: mg/L}
+    - {var: respiratory_rate, direction: up, mdd: 2.0, mdd_unit: breaths/min}
+  verified: 已核
+  source: 急性感染的发热与 CRP 应答（Pepys MB, Hirschfield GM 2003 J Clin Invest 111:1805-1812）。与锚点 A56、A57 一致
+  note: 短窗口输入，步长无关判据按锚点 A32 口径放宽到 10%
+  defect_predicted: respiratory_rate 一格预判不过。组件里 respiratory_rate 对 fever_c 的斜率是 1.0 次/分每 ℃，而临床经验法则是体温每升 1 ℃ 呼吸增约 4 次/分；按 fever_c 峰值 1.5 ℃ 算只增 1.5 次/分，不到可分辨下限 2。另 spo2 一格（不在主读数清单内）预判勉强达可分辨下限但量级不足：spo2 对 infection_load 的全部权重只有 -2.5 pp，即 2.5 乘 min(1.0, infection_load)，而肺炎需要降 5 至 15 pp
+
+- id: S15
+  input: hypothyroid_severity
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: t3_level, direction: down, mdd: 0.10, mdd_unit: ratio}
+    - {var: ldl_c, direction: up, mdd: 5.0, mdd_unit: mg/dL}
+    - {var: resting_hr, direction: down, mdd: 2.0, mdd_unit: bpm}
+    - {var: resting_metabolic_rate, direction: down, mdd: 60.0, mdd_unit: kcal/day}
+  verified: 已核
+  source: 甲减升高 LDL、降低静息代谢与心率（Jonklaas J et al. 2014 Thyroid 24:1670-1751，ATA 甲减治疗指南）。与锚点 A28 一致
+
+- id: S16
+  input: iron_loss_extra_mg
+  component: lifestyle_inputs_2026
+  unit: mg
+  range: {lo: 0.0, hi: 10.0}
+  coupled_with: []
+  readouts:
+    - {var: ferritin, direction: down, mdd: 10.0, mdd_unit: ug/L}
+    - {var: hemoglobin, direction: down, mdd: 0.3, mdd_unit: g/dL}
+    - {var: iron_absorption_fraction, direction: up, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%}
+  verified: 已核
+  source: 慢性失铁耗竭铁储后致贫血，吸收率代偿性上调（WHO 2020 ferritin guideline；Hentze MW et al. 2010 Cell 142:24-38 铁代谢调控）。与锚点 A24、A25 一致
+
+- id: S17
+  input: malabsorption_severity
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: gut_absorption_efficiency, direction: down, mdd: 0.01, mdd_unit: fraction}
+    - {var: absorbed_energy, direction: down, mdd: 80.0, mdd_unit: kcal}
+    - {var: body_weight, direction: down, mdd: 0.5, mdd_unit: kg}
+    - {var: iron_absorption_fraction, direction: down, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%}
+  verified: 部分核
+  source: 吸收不良导致能量与微量营养素吸收下降及体重丢失（乳糜泻与炎症性肠病的营养后果，Rubio-Tapia A et al. 2013 Am J Gastroenterol 108:656-676）。自定义评分，幅度不可核
+
+- id: S18
+  input: sex_female
+  component: lifestyle_inputs_2026
+  unit: 0 或 1
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: hemoglobin, direction: down, mdd: 0.3, mdd_unit: g/dL}
+    - {var: hdl_c, direction: up, mdd: 3.0, mdd_unit: mg/dL}
+    - {var: body_fat_pct, direction: up, mdd: 1.5, mdd_unit: pp}
+    - {var: systolic_bp, direction: down, mdd: 2.0, mdd_unit: mmHg}
+  verified: 已核
+  source: 女性血红蛋白与血压低于男性、HDL 与体脂率高于男性（WHO 2011；NCEP ATP III 2001）。与锚点 A61 至 A68、M12 一致
+  note: 离散输入，不做连续扫描。只判两点，不判单调性与比例性，P 组的比例性判据对它不适用
+
+- id: S19
+  input: water_safety
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: enteric_burden, direction: down, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限；量程 0 至 1 的量即 0.05}
+    - {var: helminth_burden, direction: down, mdd: 0.05, mdd_unit: index, note: 同上}
+    - {var: disease_malab, direction: down, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+    - {var: body_weight, direction: up, mdd: 0.5, mdd_unit: kg}
+  verified: 部分核
+  source: 清洁饮水与卫生设施降低肠道感染与寄生虫负担（WHO 2019 Safer water, better health）。自定义评分，幅度不可核
+
+- id: S20
+  input: crowding
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: tb_burden, direction: up, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: disease_energy_kcal, direction: up, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+    - {var: body_weight, direction: down, mdd: 0.5, mdd_unit: kg}
+    - {var: annual_hazard, direction: up, mdd: 0.0005, mdd_unit: /year, note: 绝对下限，本项目第一轮修订由相对参考值 10% 改。参考值 0.00122 /year 近于零，相对下限太松；0.0005 /year 约合 35 岁人群年死亡率的 40%}
+  verified: 部分核
+  source: 居住拥挤是结核传播的确立危险因素（WHO Global Tuberculosis Report）
+
+- id: S21
+  input: vector_exposure
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: malaria_burden, direction: up, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: hemoglobin, direction: down, mdd: 0.3, mdd_unit: g/dL, note: 经 disease_blood_loss_mg}
+    - {var: fatigue_index, direction: up, mdd: 0.05, mdd_unit: relative}
+    - {var: annual_hazard, direction: up, mdd: 0.0005, mdd_unit: /year}
+  verified: 部分核
+  source: 疟疾致溶血性贫血（WHO Guidelines for malaria）
+
+- id: S22
+  input: vitamin_c_mg
+  component: lifestyle_inputs_2026
+  unit: mg
+  range: {lo: 0.0, hi: 400.0}
+  coupled_with: []
+  readouts:
+    - {var: vitc_pool, direction: up, mdd: null, mdd_unit: null, note: 源文件 2.2 节没给 pool 类读数的下限，如实留空}
+    - {var: scurvy_index, direction: down, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: disease_blood_loss_mg, direction: down, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+  verified: 已核
+  source: 长期摄入低于约 10 mg/day 出现坏血病（NIH ODS Vitamin C fact sheet；Hodges RE et al. 1971 Am J Clin Nutr 24:432-443 实验性坏血病）
+  dead_zone: vitc_pool 在 vitamin_c_mg 约 270 mg 处饱和，即 min(3.0, mg/90)，上行段无效属正常，组件须声明该饱和点
+  note: 单向输入。营养素类输入在生理上本就存在饱和，只按有效方向判，另一方向允许无变化
+
+- id: S23
+  input: medical_era
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  precondition: water_safety 0.5、crowding 0.5、injury_exposure 0.3，先跑 365 天让各 burden 升到稳态，再扫 medical_era。医疗水平只在有病负担时有意义
+  readouts:
+    - {var: infection_growth_rate, direction: down, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%}
+    - {var: enteric_burden, direction: down, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: tb_burden, direction: down, mdd: 0.05, mdd_unit: index, note: 同上}
+    - {var: annual_hazard, direction: down, mdd: 0.0005, mdd_unit: /year}
+  verified: 部分核
+  source: 抗菌药与补液降低感染病死率（历史对照，Austrian R, Gold J 1964 Ann Intern Med 60:759-776 肺炎球菌肺炎抗生素前后病死率）
+  note: 条件输入。参考态下全部 burden 为 0，只有 infection_growth_rate 一项会动，而 infection_load 恒为 0，所以参考态下这个输入不改变任何临床检查指标，必须在前置态下测
+  defect_predicted: 参考态下不改变任何临床检查指标，参考态的结果单独报但不作死输入判定
+
+- id: S24
+  input: injury_exposure
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: wound_burden, direction: up, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: disease_pathogen, direction: up, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+    - {var: crp, direction: up, mdd: 0.5, mdd_unit: mg/L}
+    - {var: annual_hazard, direction: up, mdd: 0.0005, mdd_unit: /year}
+  verified: 待核
+  source: 外伤后创口感染（历史量级）。无可指名来源，按战时与高危劳作人群创口感染发生率为数个百分点到数十个百分点的常识量级给方向
+  note: 第一版这条只靠 annual_hazard 一格擦边过，而当时 annual_hazard 用的是相对下限；按本轮改用的绝对下限 0.0005 /year 要重判
+
+- id: S25
+  input: epidemic_pressure
+  component: lifestyle_inputs_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  readouts:
+    - {var: epidemic_burden, direction: up, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: disease_pathogen, direction: up, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+    - {var: fever_c, direction: up, mdd: 0.2, mdd_unit: ℃}
+    - {var: annual_hazard, direction: up, mdd: 0.0005, mdd_unit: /year}
+  verified: 待核
+  source: 大流行年超额死亡（历史量级）。同 S24，方向明确、幅度按常识量级
+  note: 第一版这条只靠 annual_hazard 一格擦边过；按本轮改用的绝对下限 0.0005 /year 要重判
+
+- id: S26
+  input: iodine_ug
+  component: lifestyle_inputs_2026
+  unit: ug
+  range: {lo: 0.0, hi: 400.0}
+  coupled_with: []
+  readouts:
+    - {var: iodine_pool, direction: up, mdd: null, mdd_unit: null, note: 源文件 2.2 节没给 pool 类读数的下限，如实留空}
+    - {var: goiter_index, direction: down, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: t3_level, direction: up, mdd: 0.10, mdd_unit: ratio}
+    - {var: ldl_c, direction: down, mdd: 5.0, mdd_unit: mg/dL}
+  verified: 已核
+  source: 碘缺乏致甲状腺肿与甲减（WHO/UNICEF/ICCIDD 2007 Assessment of iodine deficiency disorders；NIH ODS Iodine fact sheet）
+  dead_zone: iodine_pool 在 450 ug 处饱和，上行段无效属正常
+  note: 单向输入。另注意碘过量也致甲状腺功能障碍（Wolff-Chaikoff 效应），组件只做了缺乏侧，这是声明范围内的单侧建模，须在组件里写明
+
+- id: S27
+  input: thiamine_mg
+  component: lifestyle_inputs_2026
+  unit: mg
+  range: {lo: 0.0, hi: 5.0}
+  coupled_with: []
+  readouts:
+    - {var: thiamine_pool, direction: up, mdd: null, mdd_unit: null, note: 源文件 2.2 节没给 pool 类读数的下限，如实留空}
+    - {var: beriberi_index, direction: down, mdd: 0.05, mdd_unit: index, note: 参考态为 0，按 5% 乘声明量程取绝对下限}
+    - {var: disease_fatigue, direction: down, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%；参考值为 0 时取声明量程的 0.5%}
+    - {var: annual_hazard, direction: down, mdd: 0.0005, mdd_unit: /year}
+  verified: 已核
+  source: 硫胺缺乏致脚气病（NIH ODS Thiamin fact sheet）。已核的是切点
+  dead_zone: thiamine_pool 的饱和点 3.6 mg，上行段无效属正常
+  note: 单向输入。另：湿性脚气病的高输出性心衰该使 resting_hr 升高，组件无此通路，列入缺口
+
+- id: S28
+  input: appetite_feedback_gain
+  component: appetite_intake_regulation_2026
+  unit: ratio
+  range: {lo: 0.0, hi: 2.0}
+  coupled_with: []
+  precondition: energy_intake 降到 2000 kcal 跑 180 天，体重已丢约 5 kg、fat_mass_setpoint 已高于 fat_mass，再扫增益。食欲反馈只在能量赤字下有意义
+  readouts:
+    - {var: body_weight, direction: up, mdd: 0.5, mdd_unit: kg}
+    - {var: fat_mass, direction: up, mdd: 0.5, mdd_unit: kg}
+    - {var: energy_intake_eff, direction: up, mdd: 50.0, mdd_unit: kcal, note: 2.2 节第一版漏给下限，本轮单独指定 50 kcal，与 absorbed_energy 同口径}
+  verified: 部分核
+  source: 食欲对能量赤字的反馈（Polidori D et al. 2016 Obesity 24:2289-2295，减重后摄入代偿约每丢 1 kg 体重增 100 kcal/day）
+  note: 条件输入。参考态下 homeostatic_hunger 为 0，该增益只乘到 unrestrained_intake 与 energy_intake 的 51 kcal 差上，全程只有约 51 kcal/day 的摆幅，须在前置态下测
+  defect_predicted: 参考态下摆幅约 51 kcal/day，body_weight 的 365 天终值变化可能卡在 0.5 kg 下限附近
+
+- id: S29
+  input: dietary_restraint
+  component: appetite_intake_regulation_2026
+  unit: score
+  range: {lo: 0.0, hi: 1.0}
+  coupled_with: []
+  precondition: 同 S28，energy_intake 降到 2000 kcal 跑 180 天后再扫
+  readouts:
+    - {var: energy_intake_eff, direction: down, mdd: 50.0, mdd_unit: kcal, note: 2.2 节第一版漏给下限，本轮单独指定 50 kcal，与 absorbed_energy 同口径}
+    - {var: body_weight, direction: down, mdd: 0.5, mdd_unit: kg}
+    - {var: diet_quality_eff, direction: up, mdd: 0.02, mdd_unit: relative, note: 2.2 节第一版漏给下限，按回退规则取参考值的 2%}
+  verified: 部分核
+  source: 饮食克制抑制摄入代偿（Polidori 2016 同上）
+  note: 条件输入，同 S28
+  defect_predicted: 参考态下摆幅约 51 kcal/day，body_weight 的 365 天终值变化可能卡在 0.5 kg 下限附近

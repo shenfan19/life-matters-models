@@ -1,0 +1,652 @@
+# P 组 静息生理面板的期望，对应虚拟人第一条要求（基本系统符合自然人、遵循扰动偏差）。
+# 与 anchors_spec.yaml 同目录、同体例：这里只有数据，判定代码在引擎的 vh_core。
+#
+# 字段：
+#   id          P01 至 P44
+#   system      cardio resp gi renal heme hepatic body closure 之一
+#   var         组件变量名。面板导出量（组件里没有这个变量）写 derived，var 留空
+#   derived     导出式，用组件变量写，例如 systolic_bp - diastolic_bp
+#   unit        单位
+#   readout     取值方式。ref_rest_day90 表示全部输入取参考值、跑 90 天读终值
+#   male        男性参考个体的期望区间 lo hi
+#   female      女性参考个体的期望区间 lo hi。源文件按「女性同龄高 2 至 6」这类偏移写的，
+#               这里一律展开成绝对区间，并把 female_from_offset 置 true
+#   female_from_offset  true 表示 female 的 lo hi 是由男性区间加偏移算出来的，不是独立给的
+#   mdd         临床可分辨下限，单位同 unit。低于它的差别不作数
+#   mdd_note    这个下限怎么来的
+#   identity    恒等式判据。expr 是应当成立的等式右边，rel_tol 是允许的相对误差
+#   verified    已核 部分核 待核 方法判据 之一，与 anchors_spec.yaml 同义
+#   source      来源
+#   gap         组件里缺这个量时写明缺什么，此时 var 与 derived 都留空
+#
+# 以下五个字段是转写时补的，判定代码 vh_core/judge.py 已按此实现：
+#   mdd_unit    下限的单位；relative 表示下限按相对参考值算，不写则同 unit（借 S 组体例）
+#   note        这一条的特别说明，源文件写在变量栏或期望栏里、放不进其他字段的
+#   defect_predicted  下判定之前就预判会不过的格子与理由（借 D 组体例）
+#   parts       源文件把几个变量合并成一条时，逐个变量的区间与下限放这里。
+#               每条可带 var derived unit male female mdd mdd_note identity verified note
+#   checks      守恒闭合条目的分支判据，每条可带 name lhs rhs rel_tol abs_max unit
+#               window_days status note。源文件明写「分开判，不要混写成一式」
+#
+# 区间是共识区间，不是拟合目标，任何一条都不得按模型输出回改。
+# 凡「相对参考值」「相对基线」形式的判据，参考值一律取参考输入下同一系统集、同一时长、
+# 同一步长的空跑收敛值，不取组件声明的 value。
+
+- id: P01
+  system: cardio
+  var: resting_hr
+  unit: bpm
+  readout: ref_rest_day90
+  male: {lo: 55.0, hi: 75.0}
+  female: {lo: 57.0, hi: 81.0}
+  female_from_offset: true
+  mdd: 2.0
+  mdd_note: 反复静息测量的个体内标准差 2 至 4 bpm，分析误差可忽略，2 bpm 是均值口径下还能站住的最小差
+  verified: 部分核
+  source: 正常成人静息心率 60 至 100 bpm（Sapra A et al., StatPearls, Vital Sign Assessment）；本项目收窄到中等活动量中位人群段，收窄无直接出处
+
+- id: P02
+  system: cardio
+  var: systolic_bp
+  unit: mmHg
+  readout: ref_rest_day90
+  male: {lo: 110.0, hi: 125.0}
+  female: {lo: 102.0, hi: 121.0}
+  female_from_offset: true
+  mdd: 2.0
+  mdd_note: 汞柱与示波法刻度即 2 mmHg；干预试验（DASH-Sodium）报告的最小有意义效应也在 2 mmHg 量级
+  verified: 已核
+  source: 正常 <120 mmHg（Whelton PK et al. 2017 ACC/AHA 高血压指南）；NHANES 35 至 44 岁男性均值约 120
+
+- id: P03
+  system: cardio
+  var: diastolic_bp
+  unit: mmHg
+  readout: ref_rest_day90
+  male: {lo: 70.0, hi: 82.0}
+  mdd: 2.0
+  mdd_note: 同 P02，汞柱与示波法刻度即 2 mmHg
+  verified: 已核
+  source: 正常 <80 mmHg（Whelton PK et al. 2017）
+
+- id: P04
+  system: cardio
+  var:
+  derived: systolic_bp - diastolic_bp
+  unit: mmHg
+  readout: ref_rest_day90
+  male: {lo: 35.0, hi: 50.0}
+  mdd: 3.0
+  mdd_note: 两个 2 mmHg 量相减，误差按平方和合成约 2.8，取 3
+  verified: 部分核
+  source: 35 至 44 岁人群脉压约 40 mmHg（Franklin SS et al. 1997 Circulation 96:308-315，脉压随年龄的人群轨迹）；该文献给的是年龄趋势，35 岁点值为本项目读出
+  note: 脉压。组件无此变量，由面板按收缩压减舒张压导出
+
+- id: P05
+  system: cardio
+  var: mean_arterial_pressure
+  unit: mmHg
+  readout: ref_rest_day90
+  male: {lo: 85.0, hi: 97.0}
+  mdd: 1.0
+  identity: {expr: diastolic_bp + (systolic_bp - diastolic_bp) / 3, rel_tol: 0.01}
+  verified: 方法判据
+  source: 方法判据（恒等式一致性）＋已核（区间口径，MAP 正常 70 至 100 mmHg，重症监护通用阈值）
+
+- id: P06
+  system: cardio
+  var: vo2max_rel
+  unit: mL/kg/min
+  readout: ref_rest_day90
+  male: {lo: 35.0, hi: 45.0}
+  female: {lo: 29.0, hi: 37.0}
+  female_from_offset: false
+  mdd: 2.0
+  mdd_note: 递增运动试验重测变异 3 至 5%，在 39 的水平即 1.2 至 2.0
+  verified: 已核
+  source: 35 至 39 岁男性第 50 百分位约 39 至 42（Kaminsky LA et al. 2015 Mayo Clin Proc 90:1515-1523，FRIEND 登记常模；ACSM Guidelines 第 11 版常模表）
+
+- id: P07
+  system: resp
+  var: respiratory_rate
+  unit: breaths/min
+  readout: ref_rest_day90
+  male: {lo: 12.0, hi: 18.0}
+  mdd: 2.0
+  mdd_note: 人工计数 1 分钟的观察者间差异 2 至 4 次，低于 2 次无法区分
+  verified: 部分核
+  source: 成人正常 12 至 20 次/分（Sapra A et al., StatPearls, Vital Sign Assessment）；静息健康成人多在 12 至 16，收窄到 18 为本项目取值
+
+- id: P08
+  system: resp
+  var: fev1_pct
+  unit: percent predicted
+  readout: ref_rest_day90
+  male: {lo: 85.0, hi: 115.0}
+  mdd: 5.0
+  mdd_note: ATS/ERS 2019 肺量计标准要求同一次检查内 FEV1 重复性在 150 mL 内，对应 3.8 L 肺功能的约 4%；日间重测变异约 5%
+  verified: 已核
+  source: GLI-2012 预计值方程下，健康不吸烟者 z 分 ±1.645 对应约 80 至 120% 预计值（Quanjer PH et al. 2012 Eur Respir J 40:1324-1343）
+
+- id: P09
+  system: resp
+  var: spo2
+  unit: percent
+  readout: ref_rest_day90
+  male: {lo: 95.0, hi: 99.0}
+  mdd: 2.0
+  mdd_note: 脉搏血氧仪准确度规范为 Arms ±2%，低于 2 pp 在仪器精度内
+  verified: 已核
+  source: 海平面健康成人 95 至 99%（常规生命体征标准；Jubran A 2015 Crit Care 19:272 对脉氧精度的综述）
+
+- id: P10
+  system: gi
+  var: gi_transit_time_h
+  unit: h
+  readout: ref_rest_day90
+  male: {lo: 20.0, hi: 56.0}
+  mdd: 4.0
+  mdd_note: 不透 X 线标记物法采样间隔即 24 h，无线胶囊法重测 CV 约 20%，在 33 h 水平为 6.6 h；4 h 已是乐观口径
+  verified: 部分核
+  source: 全肠道转运时间健康成人中位约 30 h，第 95 百分位约 59 h（Degen LP, Phillips SF 1996 Gut 39:299-305；Rao SSC et al. 2009 Clin Gastroenterol Hepatol 7:537-544 无线动力胶囊）；区间上沿取 56 为本项目收口
+
+- id: P11
+  system: gi
+  var: gut_absorption_efficiency
+  unit: fraction
+  readout: ref_rest_day90
+  male: {lo: 0.90, hi: 0.97}
+  mdd: 0.01
+  mdd_note: 代谢病房粪便收集法测能量可消化率的精度约 1 个百分点
+  verified: 部分核
+  source: 混合膳食可消化能量约 95 至 96%，高纤维膳食降至约 90%（Baer DJ et al. 1997 J Nutr 127:579-586；Novotny JA et al. 2012 Am J Clin Nutr 96:296-301）
+
+- id: P12
+  system: gi
+  var:
+  derived: 1 - gut_absorption_efficiency
+  unit: fraction
+  readout: ref_rest_day90
+  male: {lo: 0.03, hi: 0.10}
+  mdd: 0.01
+  verified: 部分核
+  source: 同 P11
+  note: 粪便能量损失占摄入比，面板导出。不要用 absorbed_energy 除以 energy_intake_eff，该变量加了 7.0 乘 alcohol_g 乘 0.8 的酒精项
+
+- id: P13
+  system: gi
+  var: absorbed_protein_g
+  unit: g
+  readout: ref_rest_day90
+  male: {lo: 100.0, hi: 108.0}
+  mdd: 3.0
+  verified: 部分核
+  source: 混合膳食蛋白真消化率 0.90 至 0.95（FAO 2013 Dietary protein quality evaluation in human nutrition, FAO Food and Nutrition Paper 92）
+  note: 对应摄入约 110 g 时表观消化率 0.90 至 0.97
+
+- id: P14
+  system: gi
+  var:
+  unit: index
+  readout: ref_rest_day90
+  mdd: 0.01
+  mdd_unit: relative
+  mdd_note: 1%，模型口径
+  verified: 方法判据
+  source: 这四个是本模型自定义指数，不存在实测对应量，不得与任何临床区间对照
+  note: 四项合并。无临床参考区间，不作生理判据，只判不动点，即相对参考值的漂移小于 1%
+  parts:
+    - {var: gut_microbiome_diversity, unit: index}
+    - {var: gut_barrier_integrity, unit: index}
+    - {var: endotoxemia_index, unit: index}
+    - {var: scfa_index, unit: index}
+
+- id: P15
+  system: renal
+  var: gfr
+  unit: mL/min/1.73m2
+  readout: ref_rest_day90
+  male: {lo: 90.0, hi: 120.0}
+  female: {lo: 85.0, hi: 115.0}
+  female_from_offset: false
+  mdd: 5.0
+  mdd_note: 单次测量 GFR（碘海醇清除）CV 约 5 至 8%，估算公式对实测的 P30 精度口径亦在 5 以上
+  verified: 已核
+  source: 健康成人 20 至 40 岁实测 GFR 约 95 至 120（Pottel H et al. 2017 Nephrol Dial Transplant 32:497-507）；KDIGO 2012 CKD 指南 G1 期定义 ≥90
+
+- id: P16
+  system: renal
+  var:
+  derived: gfr_effective / gfr
+  unit: ratio
+  readout: ref_rest_day90
+  male: {lo: 0.98, hi: 1.02}
+  mdd: 0.02
+  verified: 方法判据
+  source: 方法判据。本条检验 gfr_effective 的蛋白项中心点与参考态是否对齐：中心点写成 1.1 时，参考态（protein_g_per_kg 收敛到约 1.36、hydration_index 1.0、infection_load 0）该比值为 1 + 0.08 乘 (1.36 - 1.1) 约 1.021，越出本判据，而 serum_creatinine 又按 gfr_ref 除以 gfr_effective 算，参考态肌酐会被一并压低约 2%
+  note: gfr_effective 对 gfr 的参考态比值
+  defect_predicted: 这处不一致源于蛋白项中心点与参考态收敛值不符，现已由组件补丁把中心点对齐到 1.36，本条不再预判不过
+
+- id: P17
+  system: renal
+  var: serum_creatinine
+  unit: mg/dL
+  readout: ref_rest_day90
+  male: {lo: 0.75, hi: 1.15}
+  female: {lo: 0.55, hi: 0.95}
+  female_from_offset: false
+  mdd: 0.05
+  mdd_note: 可溯源酶法分析 CV 2 至 3%（在 0.95 水平约 0.02 至 0.03），叠加个体内日间变异 4 至 5%，合成约 0.05
+  verified: 已核
+  source: 已核（区间口径，IFCC 可溯源酶法成年男性参考区间 0.74 至 1.35 mg/dL，成年女性 0.59 至 1.04，见 Mayo Clinic Laboratories 与 CAP 调查）＋部分核（收窄到中等肌肉量 35 岁男性的 0.75 至 1.15 为本项目定位）
+
+- id: P18
+  system: renal
+  var:
+  unit: L、index
+  readout: ref_rest_day90
+  verified: 部分核
+  source: 部分核（water_need_l：成年男性饮品适宜摄入约 2.5 L，总水 2.5 至 3.7 L，见 EFSA 2010 EFSA J 8(3):1459 与 IOM 2005 DRI for Water, Potassium, Sodium, Chloride and Sulfate）＋方法判据（hydration_index 为自定义指数，只判不动点）
+  note: 两项合并
+  parts:
+    - var: water_need_l
+      unit: L
+      male: {lo: 2.4, hi: 3.0}
+      mdd: 0.2
+      verified: 部分核
+    - var: hydration_index
+      unit: index
+      male: {lo: 0.95, hi: 1.05}
+      mdd: 0.03
+      verified: 方法判据
+      note: 自定义指数，只判不动点
+
+- id: P19
+  system: renal
+  var: ecf_excess_l
+  unit: L
+  readout: ref_rest_day90
+  male: {lo: -0.3, hi: 0.3}
+  mdd: 0.3
+  mdd_note: 生物电阻抗测细胞外液精度 0.3 至 0.5 L；体重秤日间波动 0.3 kg
+  verified: 方法判据
+  source: 方法判据（不动点＋对称性）。无直接临床对应物
+
+- id: P20
+  system: heme
+  var: hemoglobin
+  unit: g/dL
+  readout: ref_rest_day90
+  male: {lo: 13.5, hi: 16.5}
+  female: {lo: 12.0, hi: 15.0}
+  female_from_offset: false
+  mdd: 0.3
+  mdd_note: 血细胞分析仪 CV 1 至 2%（在 14.8 水平 0.15 至 0.3），叠加体位性血液浓缩可达 ±0.5；0.3 是干预研究通用的最小有意义差
+  verified: 已核
+  source: WHO 贫血切点成年男性 <13.0、非妊娠女性 <12.0 g/dL（WHO 2011 Haemoglobin concentrations for the diagnosis of anaemia）；上沿按 NHANES 男性参考区间 13.5 至 17.5 收窄。与锚点 A61 女性 12.0 至 15.0 一致
+
+- id: P21
+  system: heme
+  var: ferritin
+  unit: ug/L
+  readout: ref_rest_day90
+  male: {lo: 30.0, hi: 300.0}
+  female: {lo: 15.0, hi: 150.0}
+  female_from_offset: false
+  mdd: 10.0
+  mdd_note: 免疫比浊法 CV 5 至 8%，在 100 水平即 5 至 8
+  verified: 已核
+  source: 铁缺乏切点成人 <15 ug/L，炎症状态下 <30（WHO 2020 WHO guideline on use of ferritin concentrations to assess iron status）；上沿按常用男性参考区间 24 至 336 收窄
+  note: 女性区间为绝经前
+
+- id: P22
+  system: heme
+  var: fasting_glucose
+  unit: mg/dL
+  readout: ref_rest_day90
+  male: {lo: 75.0, hi: 99.0}
+  mdd: 3.0
+  mdd_note: 己糖激酶法 CV 约 2%（在 90 水平 1.8），个体内日间变异 4 至 5%，合成约 3
+  verified: 已核
+  source: 正常空腹血糖 <100 mg/dL，空腹血糖受损 100 至 125（ADA Standards of Care in Diabetes，诊断切点章节）
+
+- id: P23
+  system: heme
+  var: hba1c
+  unit: percent
+  readout: ref_rest_day90
+  male: {lo: 4.8, hi: 5.6}
+  mdd: 0.2
+  mdd_note: NGSP 认证方法 CV <3%（在 5.2 水平约 0.15）；临床惯例把 0.3 至 0.5 pp 视为有意义变化，本判据取 0.2 作为变化性门槛
+  verified: 已核
+  source: 正常 <5.7%，前驱糖尿病 5.7 至 6.4%（ADA Standards of Care in Diabetes）
+
+- id: P24
+  system: heme
+  var: fasting_insulin
+  unit: uIU/mL
+  readout: ref_rest_day90
+  male: {lo: 3.0, hi: 12.0}
+  mdd: 1.5
+  mdd_note: 免疫法 CV 5 至 10%，叠加脉冲式分泌导致的个体内日内变异 >20%，这是本面板最钝的激素读数之一
+  verified: 部分核
+  source: 非糖尿病成人参考区间约 2.6 至 24.9 uIU/mL（常用实验室区间）；收窄到健康非肥胖段 3 至 12 为本项目取值，无直接出处
+
+- id: P25
+  system: heme
+  var: homa_ir
+  unit: index
+  readout: ref_rest_day90
+  male: {lo: 0.8, hi: 2.5}
+  mdd: 0.3
+  verified: 部分核
+  source: 正常糖耐量人群 HOMA-IR 第 90 百分位约 2.6 至 3.0（Gayoso-Diz P et al. 2013 BMC Endocr Disord 13:47）
+
+- id: P26
+  system: heme
+  var: ldl_c
+  unit: mg/dL
+  readout: ref_rest_day90
+  male: {lo: 70.0, hi: 130.0}
+  mdd: 5.0
+  mdd_note: 直接法与 Friedewald 估算 CV 约 4%（在 110 水平 4.4），叠加个体内生物学变异 8%
+  verified: 已核
+  source: 最适 <100、接近最适 100 至 129（NCEP ATP III, Expert Panel 2001 JAMA 285:2486-2497；ACC/AHA 2018 胆固醇指南 Grundy SM et al.）
+
+- id: P27
+  system: heme
+  var: hdl_c
+  unit: mg/dL
+  readout: ref_rest_day90
+  male: {lo: 40.0, hi: 65.0}
+  female: {lo: 44.0, hi: 77.0}
+  female_from_offset: true
+  mdd: 3.0
+  verified: 已核
+  source: 男性低 HDL <40 mg/dL（NCEP ATP III 2001）。与锚点 A62 女性高 4 至 12 一致
+
+- id: P28
+  system: heme
+  var: triglycerides
+  unit: mg/dL
+  readout: ref_rest_day90
+  male: {lo: 50.0, hi: 150.0}
+  mdd: 15.0
+  mdd_note: 三酰甘油个体内生物学变异 20 至 25%，是整个面板最钝的读数；在 100 水平 15 已是下限
+  verified: 已核
+  source: 正常 <150 mg/dL（NCEP ATP III 2001）
+
+- id: P29
+  system: heme
+  var:
+  unit: mg/dL
+  readout: ref_rest_day90
+  mdd: 0.02
+  mdd_unit: relative
+  mdd_note: 2%，一致性口径
+  verified: 已核
+  source: 已核（切点：总胆固醇理想 <200，非 HDL 目标比 LDL 目标高 30 mg/dL，NCEP ATP III 2001）＋方法判据（代数一致性）
+  note: total_cholesterol 与 non_hdl_c 的区间加代数一致性，相对误差小于 2%
+  parts:
+    - var: total_cholesterol
+      unit: mg/dL
+      male: {lo: 150.0, hi: 200.0}
+      identity: {expr: ldl_c + hdl_c + triglycerides / 5, rel_tol: 0.02}
+    - var: non_hdl_c
+      unit: mg/dL
+      male: {lo: 100.0, hi: 145.0}
+      identity: {expr: total_cholesterol - hdl_c, rel_tol: 0.02}
+
+- id: P30
+  system: heme
+  var: crp
+  unit: mg/L
+  readout: ref_rest_day90
+  male: {lo: 0.3, hi: 3.0}
+  mdd: 0.5
+  mdd_note: hs-CRP 个体内变异 CV 30 至 60%，在 1 mg/L 水平 0.5 是还能站住的最小差；更小的差一律按噪声处理
+  verified: 已核
+  source: hs-CRP 心血管风险分层 <1 低、1 至 3 中、>3 高（Pearson TA et al. 2003 Circulation 107:499-511，AHA/CDC 共识声明）。与锚点 A51 肥胖稳态 2.5 至 12 不冲突
+
+- id: P31
+  system: hepatic
+  var: liver_fat
+  unit: percent
+  readout: ref_rest_day90
+  male: {lo: 1.0, hi: 5.5}
+  mdd: 1.0
+  mdd_note: 质子波谱与 MRI-PDFF 重测精度 0.5 至 1 pp
+  verified: 已核
+  source: 1H-MRS 肝脂肪第 95 百分位 5.56%，为脂肪肝切点（Szczepaniak LS et al. 2005 Am J Physiol Endocrinol Metab 288:E462-E468，Dallas Heart Study）
+
+- id: P32
+  system: hepatic
+  var: alt
+  unit: U/L
+  readout: ref_rest_day90
+  male: {lo: 10.0, hi: 33.0}
+  female: {lo: 10.0, hi: 33.0}
+  female_from_offset: false
+  mdd: 4.0
+  mdd_note: ALT 个体内日间生物学变异 10 至 20%，在 25 水平即 2.5 至 5
+  verified: 已核
+  source: 真实健康上限男性 29 至 33 U/L、女性 19 至 25 U/L（Kwo PY et al. 2017 Am J Gastroenterol 112:18-35，ACG 肝生化异常评估临床指南）
+  note: 女性本轮同取 10 至 33，是本项目第一轮修订（第一版为 7 至 25）。理由：组件的 alt 方程不含任何性别项，基线男女同为 25.0，拿女性的 19 至 25 去卡一个没有性别分化的方程，测的是组件缺陷不是生理合理性。alt 的性别项另案登记为组件补丁项，补上后女性区间改回 7 至 25
+
+- id: P33
+  system: hepatic
+  var: uric_acid
+  unit: mg/dL
+  readout: ref_rest_day90
+  male: {lo: 3.5, hi: 7.0}
+  female: {lo: 2.5, hi: 6.0}
+  female_from_offset: false
+  mdd: 0.5
+  verified: 已核
+  source: 已核（切点：尿酸单钠溶解度上限约 6.8 mg/dL，为痛风治疗目标依据，FitzGerald JD et al. 2020 ACR 痛风管理指南）＋部分核（参考区间上下沿按常用实验室区间 3.4 至 7.0 取）
+
+- id: P34
+  system: hepatic
+  var:
+  unit: ng/mL、g/cm2
+  readout: ref_rest_day90
+  verified: 部分核
+  source: 25-羟维生素 D 充足 ≥20 ng/mL（IOM 2011 DRI for Calcium and Vitamin D）与 ≥30 ng/mL（Holick MF et al. 2011 J Clin Endocrinol Metab 96:1911-1930）两派并存，本项目取并集下沿 20；骨密度区间为按 T 值换算的量级，无直接出处
+  note: 两项合并
+  parts:
+    - var: vitamin_d
+      unit: ng/mL
+      male: {lo: 20.0, hi: 40.0}
+      mdd: 4.0
+      mdd_note: 免疫法方法间偏差 10 至 20%
+      verified: 部分核
+    - var: bone_density
+      unit: g/cm2
+      male: {lo: 1.10, hi: 1.30}
+      mdd: 0.03
+      mdd_note: 双能 X 线吸收法最小有意义变化约 2 至 3%
+      verified: 待核
+      note: 股骨颈 T 值 -1 以上对应的面密度量级，无直接出处
+
+- id: P35
+  system: body
+  var: bmi
+  unit: kg/m2
+  readout: ref_rest_day90
+  male: {lo: 20.0, hi: 26.9}
+  mdd: 0.2
+  verified: 已核
+  source: '正常体重 18.5 至 24.9，超重 25.0 至 29.9（WHO 1995 Physical status: the use and interpretation of anthropometry, WHO Technical Report Series 854）。参考个体 24.9 落在正常上沿，期望区间放到 26.9 是为了不把参考态卡在边界上'
+
+- id: P36
+  system: body
+  var: body_fat_pct
+  unit: percent
+  readout: ref_rest_day90
+  male: {lo: 14.0, hi: 25.0}
+  female: {lo: 24.0, hi: 36.0}
+  female_from_offset: false
+  mdd: 1.5
+  mdd_note: 双能 X 线吸收法体脂率重测精度 1 至 2 pp
+  verified: 部分核
+  source: 35 至 39 岁男性可接受体脂率约 18 至 24%（Gallagher D et al. 2000 Am J Clin Nutr 72:694-701，按 BMI 与年龄推体脂率的方程）；区间放宽到 14 至 25 为本项目取值
+
+- id: P37
+  system: body
+  var:
+  unit: kg
+  readout: ref_rest_day90
+  mdd: 0.5
+  verified: 部分核
+  source: 成年男性附肢骨骼肌与瘦体重的比例量级（Janssen I et al. 2000 J Appl Physiol 89:81-88，全身骨骼肌量的人群分布）；比值区间为本项目按该文献量级定
+  note: lean_mass 与 muscle_mass 两项，外加两者比值
+  parts:
+    - {var: lean_mass, unit: kg, male: {lo: 52.0, hi: 62.0}, mdd: 0.5}
+    - {var: muscle_mass, unit: kg, male: {lo: 25.0, hi: 32.0}, mdd: 0.5}
+    - {var: , derived: muscle_mass / lean_mass, unit: ratio, male: {lo: 0.45, hi: 0.55}}
+
+- id: P38
+  system: body
+  var: resting_metabolic_rate
+  unit: kcal/day
+  readout: ref_rest_day90
+  male: {lo: 1450.0, hi: 1800.0}
+  mdd: 60.0
+  mdd_note: 间接测热法静息代谢重测 CV 约 3 至 5%，在 1600 水平即 48 至 80
+  verified: 已核
+  source: 按 Mifflin-St Jeor（体重基）方程，35 岁、1.75 m、76.3 kg 男性约 1680 kcal/day（Mifflin MD et al. 1990 Am J Clin Nutr 51:241-247）；按 Cunningham/Katch-McArdle（瘦体重基）方程，瘦体重 57.5 kg 对应约 1530 kcal/day（Cunningham JJ 1991 Am J Clin Nutr 54:963-969）
+  note: 下沿 1450 是本项目第一轮修订（第一版为 1500）。组件用的是瘦体重基式（205 + 22 乘 lean_mass + 3.2 乘 fat_mass），这类方程在同一个人身上系统性低于体重基式约 100 至 150 kcal，是两类方程的已知差异，不是模型缺陷。区间下沿因此取到 1450，以同时容纳两类口径；1450 仍在 Mifflin-St Jeor 1680 的 -14% 内，而两类方程的系统差本就有 5 至 10%
+
+- id: P39
+  system: body
+  var:
+  unit: cm、kg
+  readout: ref_rest_day90
+  verified: 已核
+  source: '已核（腰围：男性 ≥94 cm 为风险升高切点，WHO 2008 Waist circumference and waist-hip ratio: report of a WHO expert consultation）＋待核（visceral_fat_kg：区间按内脏脂肪占总脂肪约 10 至 15%、总脂肪 17 kg 推出，无直接出处）'
+  note: 两项合并
+  parts:
+    - var: waist_cm
+      unit: cm
+      male: {lo: 80.0, hi: 94.0}
+      mdd: 1.5
+      mdd_note: 卷尺测量观察者间差异 1 至 2 cm
+      verified: 已核
+    - var: visceral_fat_kg
+      unit: kg
+      male: {lo: 1.0, hi: 3.0}
+      mdd: 0.3
+      verified: 待核
+
+- id: P40
+  system: closure
+  var:
+  unit: relative error
+  readout: ref_rest_day90
+  mdd: 0.01
+  mdd_unit: relative
+  verified: 方法判据
+  source: 方法判据。守恒条目给相对误差上限，不给生理区间；上限不是测量精度，是数值积分误差的容许量，取值原则是比该量在 S 组里最小的可分辨变化小一个量级，这样守恒误差才不会被误读成输入效应
+  note: 能量收支与体重变化闭合。三支分开判，不要把三支混写成一式。90 天与 365 天两个窗口各判一次。检验式是本项目第一轮修订的结果：第一版把糖原项重复计入，按字面算参考态 90 天 -5.99%、365 天 -15.39%，那是期望一侧的检验式写错，不是模型算错
+  checks:
+    - name: 瞬时能量平衡
+      lhs: absorbed_energy - energy_expenditure
+      rhs: energy_balance
+      rel_tol: 0.01
+      window_days: [90, 365]
+    - name: 累积能量与组织变化
+      lhs: sum(energy_balance * step)
+      rhs: 1800 * delta_lean_mass + 9400 * delta_fat_mass + 4000 * delta_glycogen_kg
+      rel_tol: 0.01
+      window_days: [90, 365]
+    - name: 组织能量累积
+      lhs: sum(tissue_energy_kcal)
+      rhs: 1800 * delta_lean_mass + 9400 * delta_fat_mass
+      rel_tol: 0.01
+      window_days: [90, 365]
+      note: 不含糖原项。组件里 tissue_energy_kcal = energy_balance 乘 step 减 4000 乘 glycogen_delta_kg，糖原已经减过一次，再加一次就是重复计入
+    - name: 参考态能量平衡绝对判据
+      lhs: abs(energy_balance)
+      abs_max: 10.0
+      unit: kcal/day
+      note: S 组最小可分辨体重变化为 0.5 kg，365 天窗口对应约 4000 kcal；1% 的能量闭合误差在参考态 2500 kcal/day 乘 365 天上约 9000 kcal，仍偏大，故额外加这条绝对判据。按主判的 14 系统配置判
+
+- id: P41
+  system: closure
+  var:
+  unit: L
+  readout: ref_rest_day90
+  verified: 方法判据
+  source: 方法判据。0.1 L 是 P19 可分辨下限 0.3 L 的三分之一
+  note: 水钠收支闭合。本轮只判 (a)，(b) 移出判据，是本项目第一轮修订。注意组件里 ecf_excess_l 直接进 body_weight，所以它的漂移会被读成体重漂移，必须单独判
+  checks:
+    - name: 细胞外液漂移
+      lhs: abs(drift(ecf_excess_l))
+      abs_max: 0.1
+      unit: L
+      window_days: [90]
+      status: active
+    - name: 水钠收支进出相抵
+      status: 待补变量后可检验
+      note: 待补 serum_sodium、serum_potassium、urine_output_l 与一个体钠池变量后才可检验。模型里钠只作为输入经一条代数式进 ecf_excess_l，而 ecf_excess_l 是向目标值松弛的代数量，不是收支的积分，定义任何收支误差都只是在检验那条代数式自己
+
+- id: P42
+  system: closure
+  var: iron_store_mg
+  unit: mg
+  readout: ref_rest_day90
+  mdd: 0.01
+  mdd_unit: relative
+  verified: 方法判据
+  source: 方法判据。参考态按方程为 13.8 乘 0.08 减 1.1 等于 0.004 mg/day，接近零，所以 0.1 mg/day 的门槛是可达的；放宽到 0.1 是因为 ferritin 的可分辨下限 10 ug/L 对应铁储 80 mg，90 天内 0.1 mg/day 只累积 9 mg，远在噪声内
+  note: 铁收支闭合
+  checks:
+    - name: 铁储量与净通量
+      lhs: delta_iron_store_mg
+      rhs: iron_net_mg * days
+      rel_tol: 0.01
+    - name: 铁蛋白与铁储的代数关系
+      lhs: ferritin
+      rhs: 1 + max(0, iron_store_mg) / 8
+      rel_tol: 0.01
+    - name: 参考态净铁通量
+      lhs: abs(iron_net_mg)
+      abs_max: 0.1
+      unit: mg/day
+
+- id: P43
+  system: closure
+  var: protein_g_per_kg
+  unit: g/kg
+  readout: ref_rest_day90
+  verified: 方法判据
+  source: 方法判据。(a) 的上限由第一版的 3% 收到 1%：既然口径已经确定是吸收蛋白，这就是一条恒等式，不该留 3% 的余量。(b) 的 5% 比 (a) 宽，理由是蛋白分配系数 lean_partition_fraction 本身是经验取值（组件 todo 已承认），可行性判据不该比机制精度更严
+  note: 蛋白收支与物质可行性。三支分开判。本条口径为本项目第一轮修订
+  checks:
+    - name: 定义一致性
+      lhs: protein_g_per_kg
+      rhs: absorbed_protein_g / body_weight
+      rel_tol: 0.01
+      note: 吸收蛋白口径，不是摄入蛋白口径。组件须把这个口径写进 protein_g_per_kg 的 description
+    - name: 物质可行性上界
+      lhs: delta_lean_mass 折合的蛋白沉积
+      rhs: 同期吸收蛋白总量
+      rel_tol: 0.05
+      window_days: [180]
+      note: 高蛋白高抗阻、能量中性下跑 180 天，lean_mass 的增量折合蛋白沉积不得超过同期吸收蛋白总量的 5%，且换算到 12 周后须落在锚点 A05 的 0.5 至 3.5 kg 内
+    - name: 氮收支闭合
+      status: 待补变量后可检验
+      note: 待补氮池与尿素排泄状态量后才可检验，移出本轮判据
+
+- id: P44
+  system: closure
+  var: body_weight
+  unit: kg
+  readout: ref_rest_day90
+  mdd: 0.003
+  mdd_unit: relative
+  identity: {expr: fat_mass + lean_mass + 4 * glycogen_kg + ecf_excess_l, rel_tol: 0.003}
+  verified: 方法判据
+  source: 方法判据。0.3% 在 76 kg 上是 0.23 kg，与 S 组体重可分辨下限 0.5 kg 相比小一倍
+  note: 体重质量闭合
+  defect_predicted: 按组件声明的静态初值手算 17.0 + 57.5 + 2.0 + 0 = 76.5，而 body_weight 声明 76.3，差 0.26%，刚压在线上，预判勉强过但须复核。0.3% 上限不放宽，声明值的不自洽随参考值回写一起解决

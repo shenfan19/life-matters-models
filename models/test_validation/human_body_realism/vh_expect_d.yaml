@@ -1,0 +1,558 @@
+# D 组 疾病与诊疗面板的期望，对应虚拟人第三条要求（主要指标在生病时有符合医学诊疗的变化）。
+# 与 anchors_spec.yaml 同目录、同体例：这里只有数据，判定代码在引擎的 vh_core。
+#
+# 字段：
+#   id            D01 至 D09
+#   name          病名
+#   inputs        致病输入，每条：var 输入变量名，dose 设定剂量，dose_range 可接受的剂量范围，
+#                 days 持续天数，label 这一档对应的临床严重度
+#   dose_rationale  剂量这样取的理由
+#   protocol      怎么把身体带到这个病态。sustained 持续加输入；
+#                 two_stage 两段式：先二分求增重摄入到目标体成分，再牛顿迭代求维持量
+#   routine_labs  临床上这个病常查的量，缺变量的写 (缺)
+#   phases        分期，每条：
+#       name        onset peak resolution chronic 之一
+#       day         这一期的时点区间 lo hi
+#       expect      该期的期望，每条：
+#           var             读数变量名
+#           lo hi           绝对区间
+#           baseline_delta  改为相对基线的变化区间 lo hi，与 lo hi 二选一
+#           rel_change      改为相对基线的比例变化 lo hi，与上二者三选一
+#           note            说明
+#   withdrawal    撤扰动后该成立的事：day 撤除时点，expect 同上
+#   treatment     治疗输入。status present 或 missing；hooks 需要的钩子与指南剂量；
+#                 expected_response 期望的治疗反应
+#   missing       这张卡因为组件缺变量而无法评定的项
+#   verified      已核 部分核 待核 方法判据 之一
+#   source        来源
+#   defect_predicted  下判定之前就预判会不过的格子与理由
+#
+# 以下两个字段是转写时补的，与 vh_expect_p.yaml 同体例，判定代码已按此实现：
+#   note                这张卡的特别说明（分期口径、结构限制、公开边界要求等）
+#   counts_toward_pass  本轮是否计入 D 组通过线。false 表示标注诊疗面缺口、单独登记
+#
+# 时点口径：起病 onset 等于指标首次跨过诊断阈值；峰值 peak 等于不治疗自然病程中该指标
+# 最严重的时点；转归 resolution 等于自然病程的结局（自限病看痊愈，慢病看进入下一分期
+# 或达到新稳态）。day 为 null 表示这一期按读数阈值或严重度取值定义，不按时点定义。
+#
+# 区间来自临床文献，不得按模型输出回改。
+# baseline_delta 与 rel_change 的基线一律取参考输入下同一系统集、同一时长、同一步长的
+# 空跑收敛值，不取组件声明的 value。
+
+- id: D01
+  name: 急性感染伴发热
+  inputs:
+    - {var: pathogen_challenge, dose: 0.6, dose_range: {lo: 0.5, hi: 0.8}, days: 5, label: 中等强度细菌感染}
+    - {var: pathogen_challenge, dose: 0.1, dose_range: null, days: 3, label: 轻度病毒感染}
+    - {var: pathogen_challenge, dose: 0.3, dose_range: null, days: 5, label: 轻中度暴露，对应锚点 A56 与 A57 的口径（CRP 峰 10 至 150、发热峰 0.8 至 2.2 ℃），不是本卡的中等强度细菌感染，但仍要跑}
+  dose_rationale: 中等强度细菌感染一档为本项目第一轮修订，由第一版的 0.3 dose/day 改为 0.6（范围 0.5 至 0.8）。三条理由。① 组件自己声明 pathogen_challenge 等于 1 为足以引起中等强度感染的接种量，0.3 按组件的剂量语义只是中度以下暴露。② 第一版在 0.3 dose 下要求 CRP 峰 60 至 200，与锚点 A56（0.3 暴露 5 天，CRP 峰 10 至 150）直接冲突，两条不能同时成立；A56 的剂量响应口径优先，它早于本卡且已过一轮核。③ 0.5 至 0.8 这一段同时落进本卡 CRP 的 60 至 200 与体温的 38.3 至 39.8 两个独立区间，一个剂量对上两个互不相关的读数，是标定对了的标志
+  protocol: sustained
+  routine_labs:
+    - body_temp_c (缺绝对体温变量，只有 fever_c，面板按 36.8 加 fever_c 导出)
+    - crp
+    - wbc_count (缺，缺输入与变量)
+    - resting_hr
+    - respiratory_rate
+    - spo2
+    - immune_competence
+    - fatigue_index
+    - infection_load
+  phases:
+    - name: onset
+      day: {lo: 1, hi: 2}
+      expect:
+        - {var: fever_c, lo: 1.0, hi: 2.5, note: 对应体温 37.8 至 39.3 ℃}
+        - {var: crp, lo: 20.0, hi: 80.0}
+        - {var: resting_hr, baseline_delta: {lo: 20.0, hi: 45.0}, note: 即 86 至 111 bpm}
+        - {var: respiratory_rate, lo: 18.0, hi: 24.0}
+        - {var: wbc_count, lo: 12.0, hi: 18.0, note: 单位 10^9/L。组件无此变量，无法评定}
+    - name: peak
+      day: {lo: 2, hi: 4}
+      expect:
+        - {var: fever_c, lo: 1.5, hi: 3.0, note: 对应体温 38.3 至 39.8 ℃}
+        - {var: crp, lo: 60.0, hi: 200.0}
+        - {var: resting_hr, baseline_delta: {lo: 25.0, hi: 55.0}}
+        - {var: respiratory_rate, lo: 20.0, hi: 26.0}
+        - {var: spo2, lo: 95.0, hi: 98.0, note: 无肺实质受累时不低氧}
+        - {var: immune_competence, rel_change: {lo: -0.30, hi: -0.10}}
+    - name: resolution
+      day: {lo: 7, hi: 14}
+      expect:
+        - {var: fever_c, baseline_delta: {lo: -0.2, hi: 0.2}, note: 体温回基线正负 0.2 ℃}
+        - {var: crp, lo: 0.0, hi: 10.0, note: 第 10 至 14 天降到 10 mg/L 以下}
+        - {var: resting_hr, baseline_delta: {lo: -5.0, hi: 5.0}}
+        - {var: infection_load, lo: 0.0, hi: 0.0, note: 回 0}
+  treatment:
+    status: missing
+    hooks:
+      - 退热药。对乙酰氨基酚 500 至 1000 mg q6h，最大 3 g/day，期望 2 至 4 h 内 fever_c 降 0.8 至 1.5 ℃
+      - 抗菌药。细菌性时期望 48 至 72 h 内退热
+    expected_response: 无法评定（缺输入）
+    note: medical_era 只改 infection_growth_rate 的 0.10 乘 (1 - medical_era) 项，是时代背景不是治疗，不得当作治疗输入
+  missing: [绝对体温变量, 白细胞计数, 退热药输入, 抗菌药输入]
+  verified: 已核
+  source: 已核。正常体温 36.8 正负 0.4 ℃、发热上限晨 37.2 午后 37.7 ℃（Mackowiak PA et al. 1992 JAMA 268:1578-1580）；CRP 半衰期约 19 h、细菌感染常高于 100 mg/L（Pepys MB, Hirschfield GM 2003 J Clin Invest 111:1805-1812）。部分核。体温每升 1 ℃ 心率增约 8 至 10 bpm（Karjalainen J, Viitasalo M 1986 Ann Intern Med 104:1121-1122，发热与心率的定量关系）
+  defect_predicted: respiratory_rate 一格预判不过，组件里它对 fever_c 的斜率只有 1.0 次/分每 ℃，而临床经验法则是每升 1 ℃ 呼吸增约 4 次/分；白细胞一栏无法评定，组件缺变量
+  counts_toward_pass: true
+  note: 结构限制一处，本卡的结论里要写明。fever_c 等于 3.0 乘 (1 - exp(-0.8 乘 infection_load))，crp 也只由 infection_load 驱动，二者无法分开；临床上病毒感染是热高 CRP 低、细菌感染是热中 CRP 高，模型做不出这个区分。本轮不改，登记为结构缺口。另须额外报出模型 crp 的达峰时点与半衰期，和临床的 24 至 48 h 达峰、半衰期 19 h 对照，组件里 crp 的时间常数是 2 天
+
+- id: D02
+  name: 肺炎
+  inputs:
+    - {var: pathogen_challenge, dose: 0.5, dose_range: {lo: 0.3, hi: 0.8}, days: 5, label: 近似的急性感染暴露}
+    - {var: smoking_cigs, dose: null, dose_range: null, days: null, label: 叠加以抬高 airway_inflammation}
+  dose_rationale: 缺专用输入。只能用 pathogen_challenge 0.3 至 0.8 dose/day 近似，再叠 smoking_cigs 抬高 airway_inflammation。组件没有呼吸道定位机制，pathogen_challenge 不区分感染部位
+  protocol: sustained
+  routine_labs:
+    - spo2
+    - respiratory_rate
+    - body_temp_c (缺绝对值)
+    - crp
+    - wbc_count (缺)
+    - resting_hr
+    - systolic_bp
+    - fev1_pct
+    - 尿素氮 (缺，CURB-65 要用)
+    - 血清白蛋白 (缺)
+    - 降钙素原 (缺)
+    - 胸片 (缺，不建议补)
+  phases:
+    - name: onset
+      day: {lo: 1, hi: 2}
+      expect:
+        - {var: spo2, lo: 90.0, hi: 95.0}
+        - {var: respiratory_rate, lo: 22.0, hi: 30.0}
+        - {var: fever_c, lo: 1.5, hi: 2.7}
+        - {var: crp, lo: 50.0, hi: 150.0}
+        - {var: wbc_count, lo: 12.0, hi: 20.0, note: 单位 10^9/L。组件无此变量，无法评定}
+    - name: peak
+      day: {lo: 2, hi: 4}
+      expect:
+        - {var: spo2, lo: 85.0, hi: 93.0}
+        - {var: respiratory_rate, lo: 24.0, hi: 34.0}
+        - {var: crp, lo: 150.0, hi: 350.0}
+        - {var: resting_hr, lo: 100.0, hi: null, note: 不治疗峰值段超过 100 bpm}
+        - {var: systolic_bp, lo: null, hi: 90.0, note: 仅重症者低于 90 mmHg}
+        - {var: 尿素氮, lo: null, hi: null, note: 重症者升高。组件无此变量，无法评定}
+      note: 不治疗
+    - name: resolution
+      day: {lo: 7, hi: 10}
+      expect:
+        - {var: annual_hazard, note: 不治疗时应显著升高}
+        - {var: infection_load, note: 缓慢清除}
+      note: 不治疗。抗生素前时代肺炎球菌肺炎住院病死率 20 至 35%；存活者第 7 至 10 天骤退（crisis）退热
+  treatment:
+    status: missing
+    hooks:
+      - 门诊经验治疗。阿莫西林 1 g tid 或多西环素 100 mg bid 5 至 7 天
+      - 住院。β 内酰胺加大环内酯（ATS/IDSA 2019，Metlay JP et al. 2019 Am J Respir Crit Care Med 200:e45-e67）
+    expected_response: 退热 48 至 72 h；crp 第 4 天较第 0 天降超过 50%，未降超过 50% 提示预后差；spo2 第 5 至 7 天回到 94% 以上；respiratory_rate 第 5 至 7 天回到 20 以下；影像学吸收 4 至 6 周
+  missing: [白细胞计数, 尿素氮, 血清白蛋白, 降钙素原, 绝对体温变量, 全部治疗输入]
+  verified: 已核
+  source: 已核。CRP 第 4 天降幅低于 50% 与 30 天病死、机械通气、复杂性肺炎相关（Chalmers JD et al. 2008 Am J Med 121:219-225）；CRP 应答分型按第 4 天与第 0 天比值（Coelho L et al. 2007 Crit Care 11:R92）；抗生素前后病死率（Austrian R, Gold J 1964 Ann Intern Med 60:759-776）；经验治疗方案（Metlay 2019）。部分核。spo2 与 respiratory_rate 的分期区间按 CURB-65 与 PSI 的阈值量级给，非单一文献
+  defect_predicted: spo2 量级不足，它对 infection_load 的全部权重只有 -2.5 pp，即 2.5 乘 min(1.0, infection_load)，而肺炎需要降 5 至 15 pp；respiratory_rate 不过，斜率只有 1.0 次/分每 ℃
+  counts_toward_pass: false
+  note: 公开边界要求。本卡的诊断是用 pathogen_challenge 近似的，不是真肺炎；报告里不得称其为肺炎仿真，只能说「急性感染伴呼吸系统读数」。本卡标注诊疗面缺口，不计入本轮通过，单独登记
+
+- id: D03
+  name: 缺铁性贫血
+  inputs:
+    - {var: iron_loss_extra_mg, dose: 4.0, dose_range: {lo: 2.0, hi: 4.0}, days: 730, label: 4 mg/day 约当慢性消化道出血，2 mg/day 约当月经过多}
+  dose_rationale: 输入范围 0 至 10 mg/day。2 mg/day 约当月经过多，4 mg/day 约当慢性消化道出血，与锚点 A24、A25 同口径。分期时点按 4 mg/day 一档给
+  protocol: sustained
+  routine_labs:
+    - ferritin
+    - hemoglobin
+    - iron_absorption_fraction
+    - iron_deficit_mg
+    - fatigue_index
+    - resting_hr
+    - 平均红细胞体积 (缺)
+    - 转铁蛋白饱和度 (缺)
+    - 血清铁与总铁结合力 (缺)
+  phases:
+    - name: onset
+      day: {lo: 60, hi: 180}
+      expect:
+        - {var: ferritin, lo: 0.0, hi: 30.0, note: 由 100 降至 30 ug/L 以下（炎症时切点）再到 15 以下（确诊切点）}
+        - {var: hemoglobin, lo: 13.0, hi: null, note: 铁耗竭期血红蛋白仍不低于 13.0 g/dL}
+        - {var: iron_absorption_fraction, lo: 0.15, hi: 0.25, note: 由 0.08 升至 0.15 至 0.25}
+      note: 铁耗竭期，4 mg/day 下第 2 至 6 个月
+    - name: peak
+      day: {lo: 365, hi: 730}
+      expect:
+        - {var: ferritin, lo: 0.0, hi: 15.0}
+        - {var: hemoglobin, lo: 9.0, hi: 12.0, note: 中度贫血。WHO 男性中度 8.0 至 10.9、轻度 11.0 至 12.9}
+        - {var: resting_hr, baseline_delta: {lo: 5.0, hi: 15.0}}
+        - {var: fatigue_index, rel_change: {lo: 0.50, hi: null}, note: 升 50% 以上}
+        - {var: 平均红细胞体积, lo: null, hi: 80.0, note: 单位 fL。组件无此变量，无法评定}
+      note: 第 12 至 24 个月
+  withdrawal:
+    day: 730
+    expect:
+      - {var: hemoglobin, note: 撤除失铁、不补铁时每月回升 0.3 至 0.8 g/dL，12 个月内回基线}
+      - {var: ferritin, lo: 30.0, hi: null, note: 回到 30 ug/L 需 12 至 24 个月，储铁补足慢于血红蛋白}
+    note: 本条强度为待核，是本项目第一轮修订降级的。这个区间没有可指名出处，本轮检到的全是补铁后的应答判据（两周 1.0 g/dL 以上、3 至 4 周 2.0 g/dL 以上），折合每月约 2 g/dL，比本条快一个数量级，但那是另一回事。本条区间的实际依据是推导而非引用：缺铁状态下肠道铁吸收上限约 3 至 5 mg/day，减去基础损失 1.1 mg/day，除以每 g/dL 血红蛋白约 170 mg 铁（组件里写作 iron_deficit_mg 除以 174.0，与该量级一致），得每月 0.33 至 0.68 g/dL，落在 0.3 至 0.8 之内，所以本轮判据不变；下一轮要么补出处，要么把区间收窄到推导值 0.33 至 0.70
+  treatment:
+    status: missing
+    hooks:
+      - 口服铁。硫酸亚铁 325 mg（元素铁 65 mg）每日一次或隔日一次，隔日给药吸收更优（Stoffel NU et al. 2017 Lancet Haematol 4:e524-e533）
+    expected_response: 开始口服铁后 2 至 4 周 hemoglobin 升 1 至 2 g/dL（3 周内升满 2 g/dL 只有约三分之一的人达到，所以期望区间给 1 至 2 而不是 2）；hemoglobin 完全正常化 6 至 8 周；ferritin 升至 100 ug/L 需继续服药 3 至 6 个月
+  missing: [平均红细胞体积, 转铁蛋白饱和度, 血清铁与总铁结合力, 口服铁输入]
+  verified: 已核
+  source: 已核。贫血与严重度切点（WHO 2011）；铁蛋白切点（WHO 2020）；隔日给药（Stoffel 2017）；血红蛋白 2 至 3 周开始上升、1 至 2 g/dL 为应答基准、2 至 4 周复查（Short MW, Domagalski JE 2013 Am Fam Physician 87:98-104；Merck Manual Professional, Iron Deficiency Anemia）。部分核。储铁补足以 ferritin 达 100 ug/L 为据，该目标见于临床综述而非指南原文。待核。撤除失铁后的血红蛋白回升速率，见 withdrawal 的说明
+  defect_predicted: ferritin 与 hemoglobin 两条方向与量级应能过，锚点 A24、A25 已在区间；resting_hr 的贫血项为 2.0 乘 (hb_ref - hemoglobin)，Hb 降 3 g/dL 只加 6 bpm，量级偏小但过下限
+  counts_toward_pass: true
+
+- id: D04
+  name: 2 型糖尿病进展
+  inputs:
+    - {var: energy_intake, dose: 3550.0, dose_range: {lo: 3300.0, hi: 3800.0}, days: null, label: 持续能量过剩}
+    - {var: aerobic_min, dose: 0.0, dose_range: null, days: null, label: 停止有氧}
+  dose_rationale: 缺专用输入。只能通过 energy_intake 升到 3300 至 3800 kcal、aerobic_min 降到 0，让 visceral_fat_kg 与 liver_fat 上升，再经 insulin_sensitivity 与 beta_cell_function 内生。组件里 beta_cell_function 只有糖毒性与脂毒性两条侵蚀项，没有遗传易感项。肥胖度用两段式定住：目标 BMI 33，第 2 年达到，之后维持。先二分求一段增重摄入使目标时点达到该肥胖度，再用牛顿迭代（7700 kcal/kg）把第二段摄入调到体重进平台。理由是默认系统集不含 appetite，没有摄食调节，持续能量过剩会让体重无界增长，那是输入的产物不是疾病的产物。慢病卡的危险因素按年渐增，不得一次性拉满；阶跃版仍要跑并报出来，但归时间常数检验，不参与时程判定。本卡的期望时程是从肥胖建立之后起算的，所以两年到位再维持是正确口径
+  protocol: two_stage
+  routine_labs:
+    - fasting_glucose
+    - hba1c
+    - fasting_insulin
+    - homa_ir
+    - beta_cell_function
+    - insulin_sensitivity
+    - ldl_c
+    - triglycerides
+    - hdl_c
+    - gfr
+    - serum_creatinine
+    - 口服糖耐量 2 h 血糖 (缺)
+    - 尿白蛋白肌酐比 (缺)
+  phases:
+    - name: onset
+      day: {lo: 730, hi: 1825}
+      expect:
+        - {var: fasting_glucose, lo: 100.0, hi: 125.0}
+        - {var: hba1c, lo: 5.7, hi: 6.4}
+        - {var: homa_ir, lo: 2.5, hi: 5.0}
+        - {var: triglycerides, lo: 150.0, hi: 250.0}
+        - {var: hdl_c, lo: 35.0, hi: 45.0}
+      note: 前驱期，第 2 至 5 年
+    - name: peak
+      day: {lo: 1825, hi: 3650}
+      expect:
+        - {var: fasting_glucose, lo: 126.0, hi: 220.0}
+        - {var: hba1c, lo: 7.0, hi: 10.0}
+        - {var: beta_cell_function, lo: 0.35, hi: 0.60, note: 诊断时 β 细胞功能已丢约一半，此后以每年约 4% 继续下降}
+        - {var: gfr, note: 年下降由 0.8 至 1.0 加快到 2 至 4 mL/min}
+      note: 确诊后 5 至 10 年不治疗，时点自肥胖建立后起算
+  withdrawal:
+    day: null
+    expect:
+      - {var: hba1c, lo: null, hi: 6.5, note: 减重 15 kg 后 8 至 20 周回落到 6.5% 以下}
+    note: 减重 15 kg。12 个月缓解（hba1c 低于 6.5% 且停药）概率约 46%；减重 15 kg 以上者约 86%
+  treatment:
+    status: missing
+    hooks:
+      - 二甲双胍 500 mg bid 起、2 至 4 周加量至 1000 mg bid（最大 2000 至 2550 mg/day），期望 hba1c 降 1.0 至 1.5 pp，3 个月达稳
+      - GLP-1 受体激动剂与 SGLT2 抑制剂的钩子可留到下一轮
+    expected_response: 二甲双胍。fasting_glucose 1 至 2 周开始降，hba1c 3 个月达稳。生活方式侧见 withdrawal
+  missing: [口服糖耐量 2 h 血糖, 尿白蛋白肌酐比, 专用致病输入, 全部治疗输入]
+  verified: 已核
+  source: 已核。诊断切点（ADA Standards of Care in Diabetes）；诊断时 β 细胞功能已失约 50%（UKPDS Group 1995 Diabetes 44:1249-1258，UKPDS 16）；减重缓解率（Lean MEJ et al. 2018 Lancet 391:541-551，DiRECT）。部分核。gfr 年下降加速的量级按糖尿病肾病队列给，无单一出处
+  defect_predicted: hba1c 的组件方程为 (1.1 乘 fasting_glucose + 4 + 46.7) 除以 28.7，即 A1c 与空腹血糖线性锁死，时间常数 45 天。这个关系在 fasting_glucose 高位时会高估 A1c（临床上 A1c 更多由餐后血糖驱动），预判峰值段 hba1c 偏高，须核
+  counts_toward_pass: false
+  note: 标注诊疗面缺口，不计入本轮通过，单独登记。hba1c 与空腹血糖线性锁死本轮不改，登记为结构缺口；锚点 A40（35 至 80 岁 A1c 升幅 0.25 至 0.85）不受影响，这个问题只在本卡的峰值段暴露，建议下一轮引入一个餐后血糖代理量
+
+- id: D05
+  name: 高血压
+  inputs:
+    - {var: sodium_g, dose: 8.0, dose_range: {lo: 6.0, hi: 9.0}, days: 7300, label: 按 20 年线性渐增，3.4 升到 8.0}
+    - {var: alcohol_g, dose: 50.0, dose_range: {lo: 40.0, hi: 60.0}, days: 7300, label: 按 20 年线性渐增，5 升到 50}
+    - {var: stress_load, dose: 0.6, dose_range: null, days: 7300, label: 按 20 年线性渐增，0.3 升到 0.6}
+    - {var: aerobic_min, dose: 0.0, dose_range: null, days: 3650, label: 按前 10 年线性降，20 降到 0}
+    - {var: energy_intake, dose: null, dose_range: null, days: 7300, label: 升高致体重加 15 kg（约 91.3 kg），在 20 年内渐增达到}
+  dose_rationale: 缺专用输入，全部危险因素内生。慢病卡的危险因素必须按年渐增，不得一次性拉满。理由：期望表给的「1 期第 1 至 3 年、2 期第 10 至 20 年」这类时程，隐含的是危险因素随年龄与生活方式逐年累积的人群自然史；而 systolic_bp 的时间常数只有 14 天，阶跃输入下血压两个月就走完全程，任何时程判据测到的都只是时间常数，不是病程。本卡的期望时程是从危险因素暴露起算的，所以必须渐增。阶跃版仍要跑并报出来，但归时间常数检验，不参与时程判定。体重那一段用两段式定住
+  protocol: two_stage
+  routine_labs:
+    - systolic_bp
+    - diastolic_bp
+    - mean_arterial_pressure
+    - 脉压 (面板导出)
+    - ecf_excess_l
+    - gfr
+    - serum_creatinine
+    - cvd_risk_10y_pct
+    - plaque_burden
+    - 尿白蛋白肌酐比 (缺)
+    - 左室肥厚 (缺)
+    - 血钾 (缺)
+  phases:
+    - name: onset
+      day: {lo: 365, hi: 1095}
+      expect:
+        - {var: systolic_bp, lo: 130.0, hi: 139.0, note: 或 diastolic_bp 落在 80 至 89 即算 1 期}
+        - {var: diastolic_bp, lo: 80.0, hi: 89.0}
+        - {var: ecf_excess_l, baseline_delta: {lo: 0.5, hi: 1.5}}
+      note: 1 期，第 1 至 3 年
+    - name: peak
+      day: {lo: 3650, hi: 7300}
+      expect:
+        - {var: systolic_bp, lo: 140.0, hi: 170.0}
+        - {var: diastolic_bp, lo: 90.0, hi: 105.0}
+        - {var: gfr, note: 年下降 1.5 至 3.0 mL/min，对照健康老化的 0.8 至 1.0}
+        - {var: cvd_risk_10y_pct, lo: 15.0, hi: 30.0}
+      note: 2 期，第 10 至 20 年不治疗
+  withdrawal:
+    day: 7300
+    expect:
+      - {var: systolic_bp, baseline_delta: {lo: -20.0, hi: -10.0}, note: 4 至 12 周到位}
+      - {var: ecf_excess_l, note: 2 至 4 周回落}
+    note: 撤除钠负荷加减重 10 kg 加有氧 40 min。锚点 A10、A11 已覆盖单项量级。减重段只给 1 年，之后回到较低的维持量，否则长期赤字会把 BMI 压到 16
+  treatment:
+    status: missing
+    hooks:
+      - 氨氯地平 5 至 10 mg qd，期望 systolic_bp 降 8 至 12 mmHg
+      - 氢氯噻嗪 25 mg qd，期望降 6 至 10 mmHg
+      - 赖诺普利 10 至 40 mg qd，期望降 8 至 12 mmHg
+      - 单药起效 2 至 4 周达稳
+    expected_response: 无法评定（缺输入）。生活方式侧可评定，见 withdrawal
+  missing: [尿白蛋白肌酐比, 左室肥厚, 血钾, 专用致病输入, 全部治疗输入]
+  verified: 已核
+  source: 已核。血压分期（Whelton PK et al. 2017 ACC/AHA 高血压指南）；钠减量的降压幅度（Sacks FM et al. 2001 N Engl J Med 344:3-10，DASH-Sodium）；减重的降压幅度（Neter JE et al. 2003 Hypertension 42:878-884）。部分核。gfr 年下降随血压加快的斜率，组件取每超 130 mmHg 的 1 mmHg 对应 0.03 mL/min/year，与 CKD 队列量级相符但无逐项出处
+  counts_toward_pass: false
+  note: 标注诊疗面缺口，不计入本轮通过，单独登记
+
+- id: D06
+  name: 慢性肾病分期
+  inputs:
+    - {var: energy_intake, dose: null, dose_range: null, days: null, label: 升高致 BMI 33，第 2 年达到，之后维持}
+    - {var: aerobic_min, dose: 0.0, dose_range: null, days: null, label: 停止有氧}
+  dose_rationale: 缺专用输入。gfr 只由 systolic_bp、hba1c、smoking_cigs、uric_acid、bmi 的年下降项内生。肥胖度用两段式定住，目标 BMI 33，第 2 年达到，之后维持。期望时程从肥胖建立之后起算
+  protocol: two_stage
+  routine_labs:
+    - gfr
+    - gfr_effective
+    - serum_creatinine
+    - hemoglobin
+    - uric_acid
+    - 尿白蛋白肌酐比 (缺)
+    - 血钾 (缺)
+    - 血磷与甲状旁腺素 (缺)
+    - 碳酸氢根 (缺)
+  phases:
+    - name: onset
+      day: null
+      expect:
+        - {var: gfr, lo: 60.0, hi: 89.0, note: G2 期的定义}
+        - {var: serum_creatinine, lo: 1.0, hi: 1.3}
+        - {var: hemoglobin, note: 仍正常}
+      note: G2 期，按 gfr 落在 60 至 89 定义，不按时点。无症状
+    - name: chronic
+      day: null
+      expect:
+        - {var: gfr, lo: 30.0, hi: 44.0, note: G3b 期的定义}
+        - {var: serum_creatinine, lo: 1.8, hi: 2.5}
+        - {var: hemoglobin, lo: 11.0, hi: 13.0, note: 肾性贫血起步}
+        - {var: uric_acid, lo: 7.0, hi: 9.0}
+      note: 中段，G3b 期，按 gfr 落在 30 至 44 定义，不按时点
+    - name: peak
+      day: null
+      expect:
+        - {var: gfr, lo: 15.0, hi: 29.0, note: G4 期的定义}
+        - {var: serum_creatinine, lo: 2.5, hi: 5.0}
+        - {var: hemoglobin, lo: 9.5, hi: 11.5}
+        - {var: 血钾, lo: 5.0, hi: 6.0, note: 单位 mmol/L。组件无此变量，无法评定}
+        - {var: 碳酸氢根, lo: null, hi: 22.0, note: 单位 mmol/L。组件无此变量，无法评定}
+      note: G4 期，按 gfr 落在 15 至 29 定义，不按时点
+    - name: resolution
+      day: null
+      expect:
+        - {var: gfr, note: 不可逆。期望不是回到基线，而是下降速率变缓：强化降压或肾素血管紧张素系统阻断使年下降由 3 至 5 降到 1 至 2 mL/min}
+      note: 不可逆
+  treatment:
+    status: missing
+    hooks:
+      - ACEI 或 ARB。赖诺普利 10 至 40 mg 或氯沙坦 50 至 100 mg
+      - SGLT2 抑制剂达格列净 10 mg qd，期望 gfr 年下降减慢约 1.8 mL/min，并有 2 至 4 mL/min 的初始急性下降后回升
+      - 促红素，期望 hemoglobin 4 至 8 周升 1 至 2 g/dL，目标 10 至 11.5 g/dL，不超过 13
+    expected_response: 无法评定（缺输入）
+  missing: [尿白蛋白肌酐比, 血钾, 血磷与甲状旁腺素, 碳酸氢根, 专用致病输入, 全部治疗输入]
+  verified: 已核
+  source: 已核。CKD 分期（KDIGO 2012 Clinical Practice Guideline for the Evaluation and Management of CKD）；强化降压减缓 gfr 下降（Appel LJ et al. 2010 N Engl J Med 363:918-929，AASK）；SGLT2 抑制剂（Heerspink HJL et al. 2020 N Engl J Med 383:1436-1446，DAPA-CKD）；肾性贫血目标（KDIGO 2012 Anemia in CKD）。部分核。各期肌酐区间按 CKD-EPI 方程反推，非直接文献列表
+  defect_predicted: 肾性贫血项为 1.2 乘 max(0, 1 - gfr_effective 除以 45.0)，有两重问题。一是触发点 45 比临床的 60 晚，临床上血红蛋白从 eGFR 低于 60 就开始下降，G3a 期已有约 10% 的人贫血。二是最大扣减只有 1.2 g/dL，即使 gfr_effective 掉到 5，血红蛋白也只能从 14.8 降到 13.02，G4 期是 13.66，所以 G3b 期的 11.0 至 13.0 与 G4 期的 9.5 至 11.5 在现有结构下数学上不可达。建议触发点 45 改 60、系数 1.2 改 6.8（范围 6.5 至 7.0），形式保持 k 乘 max(0, 1 - gfr_effective 除以 60)；6.8 按三个分期中点反推，三期同时对上，说明线性形式够用，不必改结构
+  counts_toward_pass: false
+  note: 标注诊疗面缺口，不计入本轮通过，单独登记。组件里 gfr 只减不增，结构上不可逆，须在组件 metadata 里按可逆性条款声明为不可逆量；报告里要显式说明撤扰动后 serum_creatinine 能回而 gfr 不能回，肾前性可逆、实质性不可逆，这个结构方向是对的
+
+- id: D07
+  name: 非酒精性脂肪肝
+  inputs:
+    - {var: energy_intake, dose: null, dose_range: null, days: null, label: 升高致 BMI 33.5，第 2 年达到，之后维持}
+    - {var: aerobic_min, dose: 0.0, dose_range: null, days: null, label: 停止有氧}
+  dose_rationale: 缺专用输入。liver_fat 由 visceral_fat_kg、alcohol_g、热量赤字内生。路径是 energy_intake 升高致 BMI 到 32 至 35，aerobic_min 降到 0。肥胖度用两段式定住，目标 BMI 33.5，第 2 年达到，之后维持
+  protocol: two_stage
+  routine_labs:
+    - liver_fat
+    - alt
+    - liver_fibrosis
+    - triglycerides
+    - hdl_c
+    - insulin_sensitivity
+    - AST 与血小板 (缺，FIB-4 要用)
+    - γ 谷氨酰转肽酶 (缺)
+  phases:
+    - name: onset
+      day: null
+      expect:
+        - {var: liver_fat, lo: 5.6, hi: 15.0}
+        - {var: alt, lo: 33.0, hi: 60.0}
+        - {var: triglycerides, lo: 150.0, hi: 250.0}
+      note: 按读数跨过脂肪肝切点定义，不按时点
+    - name: peak
+      day: {lo: 1825, hi: 3650}
+      expect:
+        - {var: liver_fat, lo: 15.0, hi: 30.0}
+        - {var: alt, lo: 50.0, hi: 120.0}
+        - {var: liver_fibrosis, lo: 0.10, hi: 0.30}
+        - {var: insulin_sensitivity, lo: 0.5, hi: 0.7}
+      note: BMI 32 至 35 稳态第 5 至 10 年
+  withdrawal:
+    day: null
+    expect:
+      - {var: liver_fat, rel_change: {lo: -0.80, hi: -0.40}, note: 脂肪变消退。减重 10% 以上者 90% 脂肪变缓解、45% 纤维化改善}
+      - {var: alt, lo: null, hi: 33.0, note: 3 至 6 个月回到 33 U/L 以下}
+    note: 减重 7 至 10% 体重，时程 6 至 12 个月。锚点 A30（有氧 12 周肝脂肪降 10 至 40%）与 A31（等热量低碳水 90 天降 10 至 45%）已覆盖干预侧，与本卡不冲突；本卡给的是减重侧，幅度更大（40 至 80%），因为含体重下降的贡献
+  treatment:
+    status: missing
+    hooks:
+      - 无获批专药时代的方案。吡格列酮 30 mg qd、维生素 E 800 IU/day（非糖尿病者），24 个月组织学改善（PIVENS）
+      - 现行方案。semaglutide、resmetirom
+      - 减重仍是一线
+    expected_response: 减重见 withdrawal。药物侧无法评定（缺输入）
+  missing: [AST, 血小板, γ 谷氨酰转肽酶, 铁蛋白的急性期蛋白通路, 专用致病输入, 全部治疗输入]
+  verified: 已核
+  source: 已核。脂肪肝切点 5.56%（Szczepaniak LS et al. 2005 Am J Physiol Endocrinol Metab 288:E462-E468）；减重幅度与组织学改善的剂量反应（Vilar-Gomez E et al. 2015 Gastroenterology 149:367-378）；运动减肝脂肪（Promrat K et al. 2010 Hepatology 51:121-129）；ALT 健康上限（Kwo PY et al. 2017 ACG 指南）。部分核。liver_fibrosis 为本模型自定义指数，0.10 至 0.30 的区间无实测对应物，该半条按待核处理
+  counts_toward_pass: false
+  note: 标注诊疗面缺口，不计入本轮通过，单独登记。明确不覆盖一项：ferritin 已从本卡的检查清单移出，是本项目第一轮修订。脂肪肝相关的高铁蛋白是急性期蛋白性质的（约三分之一的脂肪肝患者有高铁蛋白），而本模型的 ferritin 按设计只由铁收支驱动，组件从未声称覆盖急性期蛋白通路，所以这条机制不在本卡的判定面上。本卡场景下 ferritin 的下降另有原因且方向本身没错：diet_quality 0.30 压低了 dietary_iron_mg，即高热量低质量饮食导致铁摄入不足，那是另一条机制。「铁蛋白的急性期蛋白通路」已登记进 P 组的读数缺口表
+
+- id: D08
+  name: 甲状腺功能减退
+  inputs:
+    - {var: hypothyroid_severity, dose: 0.15, dose_range: {lo: 0.10, hi: 0.20}, days: null, label: 亚临床}
+    - {var: hypothyroid_severity, dose: 0.75, dose_range: {lo: 0.5, hi: 1.0}, days: null, label: 显性中重度}
+    - {var: iodine_ug, dose: 50.0, dose_range: {lo: 0.0, hi: 75.0}, days: null, label: 另一条路径，碘缺乏经 iodine_pool 到 goiter_index 到 disease_hypothyroid}
+  dose_rationale: 九种病里唯一有直接严重度输入的慢病。hypothyroid_severity 范围 0 至 1。另一条路径是 iodine_ug 降到 75 ug 以下，经 iodine_pool 与 goiter_index 产生 disease_hypothyroid，按 0.6 乘 goiter_index 计。两条路径在 t3_level 方程里以 min(1.0, hypothyroid_severity + disease_hypothyroid) 相加
+  protocol: sustained
+  routine_labs:
+    - t3_level
+    - 促甲状腺素 (缺，这是本卡最关键的缺口)
+    - 游离 T4 (缺)
+    - ldl_c
+    - total_cholesterol
+    - resting_hr
+    - resting_metabolic_rate
+    - body_weight
+    - ecf_excess_l
+    - depressive_symptoms
+    - fatigue_index
+    - 肌酸激酶 (缺)
+    - 血钠 (缺)
+  phases:
+    - name: onset
+      day: null
+      expect:
+        - {var: 促甲状腺素, lo: 4.5, hi: 10.0, note: 单位 mIU/L。组件无此变量，无法评定}
+        - {var: 游离 T4, note: 正常。组件无此变量，无法评定}
+        - {var: ldl_c, baseline_delta: {lo: 0.0, hi: 10.0}}
+        - {var: resting_hr, baseline_delta: {lo: -5.0, hi: 0.0}}
+        - {var: t3_level, lo: 0.85, hi: 0.93}
+      note: 亚临床，按 hypothyroid_severity 落在 0.10 至 0.20 定义，不按时点
+    - name: peak
+      day: null
+      expect:
+        - {var: t3_level, lo: 0.25, hi: 0.63, note: 组件给 1 减 0.75 乘 severity}
+        - {var: 促甲状腺素, lo: 10.0, hi: 100.0, note: 单位 mIU/L。组件无此变量，无法评定}
+        - {var: ldl_c, rel_change: {lo: 0.15, hi: 0.45}, note: 与锚点 A28 的中度甲减 LDL 升 15 至 45% 一致}
+        - {var: resting_hr, lo: 50.0, hi: 60.0}
+        - {var: resting_metabolic_rate, rel_change: {lo: -0.40, hi: -0.10}, note: 下沿由 15% 放宽到 10% 是本项目第一轮修订，强度降为待核，见本卡 note}
+        - {var: body_weight, baseline_delta: {lo: 2.0, hi: 5.0}, note: 以水钠潴留为主}
+        - {var: ecf_excess_l, baseline_delta: {lo: 1.0, hi: 3.0}}
+        - {var: depressive_symptoms, baseline_delta: {lo: 3.0, hi: 8.0}}
+      note: 显性中重度，按 hypothyroid_severity 落在 0.5 至 1.0 定义，不按时点
+    - name: chronic
+      day: null
+      expect:
+        - {var: t3_level, note: 不自愈。桥本甲状腺炎自然病程为持续或加重；亚临床者每年约 2 至 5% 进展为显性}
+      note: 不治疗的转归
+  treatment:
+    status: missing
+    hooks:
+      - levothyroxine_ug。全替代剂量约 1.6 ug/kg/day（参考个体 76.3 kg 约 115 至 125 ug），每 4 至 6 周按 12.5 至 25 ug 调整；老年或有心脏病者由 12.5 至 25 ug/day 起，每 6 至 8 周加量。肥胖者按实际体重算会过量，宜用去脂体重或理想体重
+    expected_response: 促甲状腺素在药代稳态（约 6 周）后复查并正常化；resting_hr 2 至 4 周回升；ldl_c 3 个月回落到基线附近；resting_metabolic_rate 6 至 12 周恢复；水钠潴留 2 至 6 周消退
+    note: 把 hypothyroid_severity 归零是撤扰动，不等于治疗，不得当作诊疗面的证据
+  missing: [促甲状腺素, 游离 T4, 肌酸激酶, 血钠, levothyroxine_ug 输入]
+  verified: 已核
+  source: 已核。甲减治疗指南与 TSH 复查时点（Jonklaas J et al. 2014 Thyroid 24:1670-1751，ATA 成人甲减治疗指南）；甲减的血脂影响（同指南与锚点 A28）。部分核。1.6 ug/kg/day 的全替代剂量与 12.5 至 25 ug 每 4 至 6 周的调整步长，检到的是药品标签与综述口径（LEVO-T 处方信息；Chaker L et al. 2017 Lancet 390:1550-1562），不是指南正文；现行综述给的范围是 1.6 至 1.8 ug/kg/day，且体重基准有争议，去脂体重更能预测剂量需求
+  defect_predicted: 这是九张卡里最可能通过的一张，严重度输入存在、锚点 A28 已在区间、下游读数（ldl_c、resting_hr、resting_metabolic_rate）都有变量。短板是没有促甲状腺素，所以达标治疗的判据立不住
+  counts_toward_pass: true
+  note: resting_metabolic_rate 一条的来源说明，强度待核。本轮没有检到可指名的「未治疗显性甲减 REE 下降百分比」来源；唯一检到的可指名数据是反向的，即左甲状腺素治疗达标、TSH 在参考区间内者按瘦体重校正后 REE 仍比健康对照低约 4 至 6%。所以能确定的只有「未治疗显性甲减的缺口必然大于 4 至 6%」，具体多少无据。15 至 40% 这个区间来自教科书量级（Guyton & Hall《医学生理学》甲状腺章节的基础代谢率条目是最可能的出处），本轮未核到原文页码。下沿由 15% 放宽到 10%，理由是不让一个无出处的下沿把模型误判为不过；上沿 40% 保留。另：组件缺口里 TSH 与游离 T4 为第一优先，levothyroxine_ug 钩子必须与 TSH 捆绑加，先加剂量输入不加 TSH 等于加了也判不了；另须把 t3_level 的 2 天时间常数同时放到 6 周量级，否则替代治疗的时程表达不出来
+
+- id: D09
+  name: 急性胃肠炎与脱水
+  inputs:
+    - {var: water_safety, dose: 0.1, dose_range: {lo: 0.0, hi: 0.2}, days: 14, label: 由 1 降到 0.2 至 0，产生 enteric_burden}
+    - {var: water_l, dose: 0.75, dose_range: {lo: 0.5, hi: 1.0}, days: 14, label: 同期饮水降到 0.5 至 1.0 L}
+  dose_rationale: 急性卡用阶跃，暴露本来就是突发的。注意 enteric_burden 的时间常数由 ent_a 加 ent_k 决定，参考免疫力下约为 0.2 乘 (1 - water_safety) 加 0.35，即数天量级，与急性胃肠炎的病程相符
+  protocol: sustained
+  routine_labs:
+    - hydration_index
+    - ecf_excess_l
+    - body_weight
+    - resting_hr
+    - systolic_bp
+    - serum_creatinine
+    - gfr_effective
+    - disease_malab
+    - 血钠 (缺)
+    - 血钾 (缺)
+    - 尿素氮 (缺)
+    - 尿比重与渗透压 (缺)
+    - 乳酸 (缺)
+    - 碳酸氢根 (缺)
+  phases:
+    - name: onset
+      day: {lo: 1, hi: 3}
+      expect:
+        - {var: body_weight, baseline_delta: {lo: -6.9, hi: -3.8}, note: 失水 5 至 9% 体重}
+        - {var: resting_hr, baseline_delta: {lo: 10.0, hi: 20.0}}
+        - {var: hydration_index, lo: 0.90, hi: 0.96}
+        - {var: serum_creatinine, baseline_delta: {lo: 0.1, hi: 0.3}}
+      note: 有脱水，失水 5 至 9% 体重。分级口径为本项目第一轮修订
+    - name: peak
+      day: {lo: 3, hi: 7}
+      expect:
+        - {var: body_weight, baseline_delta: {lo: null, hi: -7.6}, note: 失水 10% 以上}
+        - {var: resting_hr, baseline_delta: {lo: 25.0, hi: 45.0}, note: 心率超过 100 bpm}
+        - {var: systolic_bp, baseline_delta: {lo: -25.0, hi: -10.0}, note: 体位性低血压，重度时休克}
+        - {var: serum_creatinine, rel_change: {lo: 0.5, hi: 2.0}, note: 1.5 至 3.0 倍基线，相当于 KDIGO 急性肾损伤 1 至 2 期}
+        - {var: gfr_effective, rel_change: {lo: -0.50, hi: -0.30}}
+        - {var: 血钠, lo: 130.0, hi: 155.0, note: 单位 mmol/L，按丢失类型。组件无此变量，无法评定}
+      note: 重度，失水 10% 以上
+  withdrawal:
+    day: 14
+    expect:
+      - {var: body_weight, note: 口服补液后 24 至 48 h 回基线}
+      - {var: resting_hr, note: 24 至 48 h 回基线}
+      - {var: serum_creatinine, note: 48 至 72 h 回基线，肾前性可逆}
+      - {var: enteric_burden, note: water_safety 恢复后数天清除}
+    note: 把 water_l 调回去是撤扰动，不是口服补液
+  treatment:
+    status: missing
+    hooks:
+      - ors_l。低渗配方，钠 75、葡萄糖 75、氯 65、钾 20 mmol/L，总渗透压 245 mOsm/L。中度脱水量 75 mL/kg 在 4 h 内给（成人 76 kg 约 5.7 L/4 h，临床上按耐受分次给）
+      - iv_fluid_l。重度即低血容量性休克时，静脉等张液 20 mL/kg 快速推注
+    expected_response: 见 withdrawal
+    note: 口服补液盐的关键是钠葡萄糖共转运，而组件里没有钠摄入进入体液的急性通路，sodium_g 只经 ecf_excess_l 的慢项，时间常数 3 天
+  missing: [血钠, 血钾, 尿素氮, 尿比重与渗透压, 乳酸, 碳酸氢根, ors_l 与 iv_fluid_l 输入]
+  verified: 已核
+  source: 已核。急性肾损伤分期按肌酐升高 1.5 至 1.9 倍（1 期）、2.0 至 2.9 倍（2 期）、3.0 倍以上（3 期）（KDIGO 2012 Clinical Practice Guideline for Acute Kidney Injury）；低渗口服补液盐配方（WHO/UNICEF 2006 Oral rehydration salts- production of the new ORS）。部分核。成人按失重分级，低于 5% 无脱水、5 至 9% 有脱水、10% 以上重度（MSF Clinical Guidelines, Cholera 第 5.1 与 5.2 节，临床操作指南）；75 mL/kg 在 4 h 内（MSF Clinical Guidelines 霍乱章节 some dehydration 一档，为机构方案而非 WHO 成人原文）。第一版用的 3 至 5 / 6 至 9 / 10% 以上三档来自儿科来源，下沿偏低，已弃用
+  defect_predicted: 最可能整张不过的一张。hydration_index 的数学下界是 0.7（water_l 取 0 时方程算出 0.689 后被截断），gfr_effective 的水化因子为 0.75 加 0.25 乘 hydration_index，所以水化对滤过率的最大影响只有 -7.5%，推不出 30 至 50% 的下降，也推不出 1.5 至 3.0 倍的肌酐升高；resting_hr 同理最多加 9 bpm。模型连 1% 的失水都表达不出来，所以失水分级口径的改动不影响本轮判定
+  counts_toward_pass: false
+  note: 标注诊疗面缺口，不计入本轮通过，单独登记。幅度侧的建议改法有四处：放开 hydration_index 的下界到 0.55（10% 失水对应的量级）；把 gfr_effective 的水化因子改成对低水化非线性，例如 hydration_index 低于 0.9 时加速下降；把 resting_hr 的脱水系数由 30 提到 80 至 100；把 ecf_excess_l 里的 -0.4 乘 (hydration_index - 1.0) 改成 +0.4 乘 (hydration_index - 1.0)，这一项的符号是错的，生理上缺水应当使细胞外液减少
