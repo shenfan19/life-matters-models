@@ -9,10 +9,22 @@
 #   dose_rationale  剂量这样取的理由
 #   protocol      怎么把身体带到这个病态。sustained 持续加输入；
 #                 two_stage 两段式：先二分求增重摄入到目标体成分，再牛顿迭代求维持量
+#   inputs[].ramp         true 表示这个输入按 days 由身体自己的参考值线性渐增到 dose，
+#                         不是阶跃。慢病卡的危险因素必须渐增，理由见各卡 dose_rationale。
+#                         起点不写在这里，它就是参考值，由引擎给出
+#   inputs[].target       两段式的目标，这个输入由求解定而不是由 dose 定。
+#                         var 目标读数；value 目标值；by_day 达到的时点；
+#                         then hold 表示之后转入维持量（牛顿迭代到能量中性，判据见
+#                         ADR 0186 第 8 条的 5 kcal/日），ramp 表示一路线性渐增到目标。
+#                         search lo hi 为二分的搜索区间，省略则由代码按参考值取
 #   routine_labs  临床上这个病常查的量，缺变量的写 (缺)
 #   phases        分期，每条：
 #       name        onset peak resolution chronic 之一
 #       day         这一期的时点区间 lo hi
+#       dated_by    day 为 null 时，这一期由哪个读数落进它自己的区间来定义。
+#                   不写则由代码取本期第一条有绝对区间、且组件里确有该变量的 expect，
+#                   那个回落可能挑中一个医学上不定义分期的量（慢性肾病的分期是滤过率，
+#                   不是尿酸），所以凡按状态定义的期都应当写明
 #       expect      该期的期望，每条：
 #           var             读数变量名
 #           lo hi           绝对区间
@@ -207,7 +219,8 @@
 - id: D04
   name: 2 型糖尿病进展
   inputs:
-    - {var: energy_intake, dose: 3550.0, dose_range: {lo: 3300.0, hi: 3800.0}, days: null, label: 持续能量过剩}
+    - {var: energy_intake, dose: 3550.0, dose_range: {lo: 3300.0, hi: 3800.0}, days: null, label: 持续能量过剩,
+       target: {var: bmi, value: 33.0, by_day: 730, then: hold}}
     - {var: aerobic_min, dose: 0.0, dose_range: null, days: null, label: 停止有氧}
   dose_rationale: 缺专用输入。只能通过 energy_intake 升到 3300 至 3800 kcal、aerobic_min 降到 0，让 visceral_fat_kg 与 liver_fat 上升，再经 insulin_sensitivity 与 beta_cell_function 内生。组件里 beta_cell_function 只有糖毒性与脂毒性两条侵蚀项，没有遗传易感项。肥胖度用两段式定住：目标 BMI 33，第 2 年达到，之后维持。先二分求一段增重摄入使目标时点达到该肥胖度，再用牛顿迭代（7700 kcal/kg）把第二段摄入调到体重进平台。理由是默认系统集不含 appetite，没有摄食调节，持续能量过剩会让体重无界增长，那是输入的产物不是疾病的产物。慢病卡的危险因素按年渐增，不得一次性拉满；阶跃版仍要跑并报出来，但归时间常数检验，不参与时程判定。本卡的期望时程是从肥胖建立之后起算的，所以两年到位再维持是正确口径
   protocol: two_stage
@@ -264,11 +277,12 @@
 - id: D05
   name: 高血压
   inputs:
-    - {var: sodium_g, dose: 8.0, dose_range: {lo: 6.0, hi: 9.0}, days: 7300, label: 按 20 年线性渐增，3.4 升到 8.0}
-    - {var: alcohol_g, dose: 50.0, dose_range: {lo: 40.0, hi: 60.0}, days: 7300, label: 按 20 年线性渐增，5 升到 50}
-    - {var: stress_load, dose: 0.6, dose_range: null, days: 7300, label: 按 20 年线性渐增，0.3 升到 0.6}
-    - {var: aerobic_min, dose: 0.0, dose_range: null, days: 3650, label: 按前 10 年线性降，20 降到 0}
-    - {var: energy_intake, dose: null, dose_range: null, days: 7300, label: 升高致体重加 15 kg（约 91.3 kg），在 20 年内渐增达到}
+    - {var: sodium_g, dose: 8.0, dose_range: {lo: 6.0, hi: 9.0}, days: 7300, ramp: true, label: 按 20 年线性渐增，3.4 升到 8.0}
+    - {var: alcohol_g, dose: 50.0, dose_range: {lo: 40.0, hi: 60.0}, days: 7300, ramp: true, label: 按 20 年线性渐增，5 升到 50}
+    - {var: stress_load, dose: 0.6, dose_range: null, days: 7300, ramp: true, label: 按 20 年线性渐增，0.3 升到 0.6}
+    - {var: aerobic_min, dose: 0.0, dose_range: null, days: 3650, ramp: true, label: 按前 10 年线性降，20 降到 0}
+    - {var: energy_intake, dose: null, dose_range: null, days: 7300, label: 升高致体重加 15 kg（约 91.3 kg），在 20 年内渐增达到,
+       target: {var: body_weight, value: 91.3, by_day: 7300, then: ramp}}
   dose_rationale: 缺专用输入，全部危险因素内生。慢病卡的危险因素必须按年渐增，不得一次性拉满。理由：期望表给的「1 期第 1 至 3 年、2 期第 10 至 20 年」这类时程，隐含的是危险因素随年龄与生活方式逐年累积的人群自然史；而 systolic_bp 的时间常数只有 14 天，阶跃输入下血压两个月就走完全程，任何时程判据测到的都只是时间常数，不是病程。本卡的期望时程是从危险因素暴露起算的，所以必须渐增。阶跃版仍要跑并报出来，但归时间常数检验，不参与时程判定。体重那一段用两段式定住
   protocol: two_stage
   routine_labs:
@@ -323,7 +337,8 @@
 - id: D06
   name: 慢性肾病分期
   inputs:
-    - {var: energy_intake, dose: null, dose_range: null, days: null, label: 升高致 BMI 33，第 2 年达到，之后维持}
+    - {var: energy_intake, dose: null, dose_range: null, days: null, label: 升高致 BMI 33，第 2 年达到，之后维持,
+       target: {var: bmi, value: 33.0, by_day: 730, then: hold}}
     - {var: aerobic_min, dose: 0.0, dose_range: null, days: null, label: 停止有氧}
   dose_rationale: 缺专用输入。gfr 只由 systolic_bp、hba1c、smoking_cigs、uric_acid、bmi 的年下降项内生。肥胖度用两段式定住，目标 BMI 33，第 2 年达到，之后维持。期望时程从肥胖建立之后起算
   protocol: two_stage
@@ -340,6 +355,7 @@
   phases:
     - name: onset
       day: null
+      dated_by: gfr
       expect:
         - {var: gfr, lo: 60.0, hi: 89.0, note: G2 期的定义}
         - {var: serum_creatinine, lo: 1.0, hi: 1.3}
@@ -347,6 +363,7 @@
       note: G2 期，按 gfr 落在 60 至 89 定义，不按时点。无症状
     - name: chronic
       day: null
+      dated_by: gfr
       expect:
         - {var: gfr, lo: 30.0, hi: 44.0, note: G3b 期的定义}
         - {var: serum_creatinine, lo: 1.8, hi: 2.5}
@@ -355,6 +372,7 @@
       note: 中段，G3b 期，按 gfr 落在 30 至 44 定义，不按时点
     - name: peak
       day: null
+      dated_by: gfr
       expect:
         - {var: gfr, lo: 15.0, hi: 29.0, note: G4 期的定义}
         - {var: serum_creatinine, lo: 2.5, hi: 5.0}
@@ -384,7 +402,8 @@
 - id: D07
   name: 非酒精性脂肪肝
   inputs:
-    - {var: energy_intake, dose: null, dose_range: null, days: null, label: 升高致 BMI 33.5，第 2 年达到，之后维持}
+    - {var: energy_intake, dose: null, dose_range: null, days: null, label: 升高致 BMI 33.5，第 2 年达到，之后维持,
+       target: {var: bmi, value: 33.5, by_day: 730, then: hold}}
     - {var: aerobic_min, dose: 0.0, dose_range: null, days: null, label: 停止有氧}
   dose_rationale: 缺专用输入。liver_fat 由 visceral_fat_kg、alcohol_g、热量赤字内生。路径是 energy_intake 升高致 BMI 到 32 至 35，aerobic_min 降到 0。肥胖度用两段式定住，目标 BMI 33.5，第 2 年达到，之后维持
   protocol: two_stage
@@ -400,6 +419,7 @@
   phases:
     - name: onset
       day: null
+      dated_by: liver_fat
       expect:
         - {var: liver_fat, lo: 5.6, hi: 15.0}
         - {var: alt, lo: 33.0, hi: 60.0}
@@ -457,6 +477,7 @@
   phases:
     - name: onset
       day: null
+      dated_by: t3_level
       expect:
         - {var: 促甲状腺素, lo: 4.5, hi: 10.0, note: 单位 mIU/L。组件无此变量，无法评定}
         - {var: 游离 T4, note: 正常。组件无此变量，无法评定}
@@ -466,6 +487,7 @@
       note: 亚临床，按 hypothyroid_severity 落在 0.10 至 0.20 定义，不按时点
     - name: peak
       day: null
+      dated_by: t3_level
       expect:
         - {var: t3_level, lo: 0.25, hi: 0.63, note: 组件给 1 减 0.75 乘 severity}
         - {var: 促甲状腺素, lo: 10.0, hi: 100.0, note: 单位 mIU/L。组件无此变量，无法评定}
