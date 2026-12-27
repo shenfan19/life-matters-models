@@ -1,0 +1,70 @@
+metadata:
+  name: town_permits
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: Where one person of a county town may go, how far the body lets that person go, and what comes of staying where one may not be.
+    method: |
+      Every limit in force is listed and the smallest is taken, anew at each step, so that one limit ending never lifts another.
+      What a person may do and what a person can do are two separate quantities; being where one can go but may not is counted in days.
+      A paper is kept by the day it runs out. Ranges count outward: 0 indoors, 1 inside the town, 2 the rest of the county, 3 beyond the county.
+    limitations: The lengths of the paper, the grace and the range without a paper are game assumptions. The rules of a Song county for them have not been read against a source.
+  reviewed: false - Drafted with AI assistance, not yet manually reviewed. For now used only by games.
+  ratings:
+    variable: 0.25 - Named quantities of a game
+    equation: 0.25 - Bookkeeping, no mechanism
+    simulation: 0.25 - Runs in the reference engine and in the game
+    optimization: 0.0 - Not an optimization model
+    importance: 0.25 - One set of rules of a game
+    innovation: 0.25 - Permissions as state in the same format as the body
+    confidence: 0.0 - Not yet rated or validated; for now used only by games, for entertainment
+simulation:
+  start_date: '1117-01-01'
+  end_date: '1117-03-01'
+  step_size: {value: 15, unit: minute}
+  output_variables: [today, paper_until, barred_until, range_may, range_can, may_trade, days_over, drifter]
+  plans:
+    - id: a_paper_and_a_sentence
+      regimens:
+        - {variable: place, value: 1, delivery: level}
+        - {variable: paper_days, value: 0, delivery: level}
+        - {variable: barred_days, value: 0, delivery: level}
+        - {variable: registered, value: 0, delivery: level}
+        - {variable: confined, value: 0, delivery: level}
+        - {variable: gates_shut, value: 0, delivery: level}
+        - {variable: on_duty, value: 0, delivery: level}
+        - {variable: frailty, value: 0, delivery: level}
+variables:
+  paper_days:    {type: input, value: 0, unit: day, bounds: [0, 400], description: Days of a paper handed over in this step}
+  barred_days:   {type: input, value: 0, unit: day, bounds: [0, 400], description: Days for which the trade is forbidden from this step on}
+  registered:    {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: 1 in the step in which the person is entered in the registers again}
+  confined:      {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: 1 while the person is locked up}
+  gates_shut:    {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: 1 while the gates of the town are shut}
+  on_duty:       {type: input, value: 0, unit: dimensionless, bounds: [0, 1], description: 1 for whoever the shut gates do not hold}
+  frailty:       {type: input, value: 0, unit: fraction, bounds: [0, 1], description: How far the body is from its ordinary strength}
+  place:         {type: input, value: 0, unit: dimensionless, bounds: [0, 3], description: The range the person is in now}
+  today:         {type: state, value: 0, unit: day, description: Days since the start}
+  paper_until:   {type: state, value: -1, unit: day, description: The day the paper runs out}
+  barred_until:  {type: state, value: -1, unit: day, description: The day the trade is allowed again}
+  range_may:     {type: state, value: 2, unit: dimensionless, bounds: [0, 3], description: The farthest range the person may be in}
+  range_can:     {type: state, value: 3, unit: dimensionless, bounds: [0, 3], description: The farthest range the body allows}
+  may_trade:     {type: state, value: 1, unit: dimensionless, bounds: [0, 1], description: 1 when the trade is allowed}
+  days_over:     {type: state, value: 0, unit: day, bounds: [0, 400], description: Days spent beyond the range allowed since last inside it}
+  drifter:       {type: state, value: 0, unit: dimensionless, bounds: [0, 1], description: 1 when the person counts as having no fixed abode}
+  range_free:    {type: parameter, value: 2, unit: dimensionless, bounds: [0, 3], description: The range allowed without a paper, reference: assumption}
+  grace_days:    {type: parameter, value: 5, unit: day, bounds: [0, 100], description: Days beyond the range after which a person counts as a drifter, reference: assumption}
+  frail_town:    {type: parameter, value: 0.55, unit: fraction, bounds: [0, 1], description: Frailty from which a person does not leave the town, reference: assumption}
+  frail_house:   {type: parameter, value: 0.8, unit: fraction, bounds: [0, 1], description: Frailty from which a person does not leave the house, reference: assumption}
+equations:
+  calendar:  {step_unit: day, priority: 60, dynamics: {today: today + step}}
+  paper:     {condition: paper_days > 0, priority: 50, dynamics: {paper_until: 'max(paper_until, today + paper_days)'}}
+  bar:       {condition: barred_days > 0, priority: 50, dynamics: {barred_until: 'max(barred_until, today + barred_days)'}}
+  allowed:
+    priority: 40
+    dynamics:
+      range_may: 'min(0 if confined > 0 else 3, 3 if today < paper_until else range_free, 1 if gates_shut > 0 and on_duty == 0 and place < 2 else 3)'
+      range_can: '0 if frailty >= frail_house else 1 if frailty >= frail_town else 3'
+      may_trade: '0 if today < barred_until or confined > 0 else 1'
+  over:      {step_unit: day, priority: 30, condition: confined == 0, dynamics: {days_over: 'days_over + step if place > range_may else 0'}}
+  drifting:  {condition: days_over > grace_days, priority: 20, dynamics: {drifter: 1}}
+  back:      {condition: registered > 0, priority: 10, dynamics: {drifter: 0, days_over: 0}}
