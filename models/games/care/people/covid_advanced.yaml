@@ -1,0 +1,16 @@
+metadata:
+  name: covid_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An older person with COVID-19 on the second day, whose oxygen falls around the eighth day.'
+imports:
+- games/care/care_body
+variables:
+  has_covid: {type: parameter, value: 1, unit: dimensionless}
+  cv_dip: {type: parameter, value: 4.2, unit: '%'}
+  cv_fever: {type: parameter, value: 1.8, unit: °C}
+  cv_usual: {type: parameter, value: 96.0, unit: '%'}
+  cv_risk_gain: {type: parameter, value: 1.6, unit: fraction}
+  spo2: {type: state, value: 95.5, unit: '%'}
+  body_temp: {type: state, value: 38.1, unit: °C}
+  bt_sick: {type: state, value: 0.95, unit: fraction}

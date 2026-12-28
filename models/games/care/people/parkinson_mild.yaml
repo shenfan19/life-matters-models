@@ -1,0 +1,10 @@
+metadata:
+  name: parkinson_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An older person in the early years of Parkinson''s disease.'
+imports:
+- games/care/care_body
+variables:
+  has_parkinson: {type: parameter, value: 1, unit: dimensionless}
+  pk_risk_gain: {type: parameter, value: 1.3, unit: fraction}

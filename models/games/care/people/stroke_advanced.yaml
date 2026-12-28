@@ -1,0 +1,13 @@
+metadata:
+  name: stroke_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An older person some weeks after a severe stroke, who needs help with most things.'
+imports:
+- games/care/care_body
+variables:
+  has_stroke: {type: parameter, value: 1, unit: dimensionless}
+  st_ceiling: {type: parameter, value: 68.0, unit: '%'}
+  st_risk_gain: {type: parameter, value: 1.7, unit: fraction}
+  st_ability: {type: state, value: 34.0, unit: '%'}
+  st_function: {type: state, value: 32.0, unit: '%'}

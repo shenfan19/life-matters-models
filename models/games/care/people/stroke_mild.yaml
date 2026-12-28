@@ -1,0 +1,12 @@
+metadata:
+  name: stroke_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An older person some weeks after a mild stroke, one hand and one leg weak.'
+imports:
+- games/care/care_body
+variables:
+  has_stroke: {type: parameter, value: 1, unit: dimensionless}
+  st_risk_gain: {type: parameter, value: 1.3, unit: fraction}
+  st_ability: {type: state, value: 64.0, unit: '%'}
+  st_function: {type: state, value: 62.0, unit: '%'}

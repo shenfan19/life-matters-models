@@ -1,0 +1,134 @@
+metadata:
+  name: cond_hypertension
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: ht_tau_med_h, ht_tau_salt_h, ht_tau_walk_h, ht_day_amp, ht_tense_gain, ht_surge, ht_check_k, ht_calm_k, ht_risk_base, ht_risk_gain, ht_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An older person with high blood pressure, who feels nothing on most days and so forgets the medicine, the cuff and the walk.
+    method: |
+      - Systolic pressure bp_systolic is the untreated pressure of the person, less the effect of the medicine, more with salt eaten above the usual, less for some hours after a walk, lower in sleep and higher when tense.
+      - The medicine is counted in shared_pill; its effect fades over about a day and a half after the last dose. The size is the average of one drug at standard dose, more for a person on several.
+      - The need check is taking the pressure; the need calm is a walk or a quiet talk. Taking the pressure does not lower it.
+      - The risk hypertension_risk grows when medicine, checks and calm are left undone. Above 0.5 the pressure climbs and passes 180 before the risk is at 1.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability. Real harm from high pressure builds over years; the days here are the time of the game.
+      - Diastolic pressure is not modeled.
+      - Salt acts within days here, while the trials ran for weeks.
+  ratings:
+    importance: 0.75 - the most common long illness of older people
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./shared_pill
+variables:
+  has_hypertension: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has high blood pressure.}
+  speed_bp: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
+  ht_untreated: {type: parameter, value: 150.0, unit: mmHg, description: "Mean systolic pressure of the day without medicine. A choice of the person."}
+  ht_drop: {type: parameter, value: 9.1, unit: mmHg, description: "Fall at the full effect of the medicine, one drug at standard dose.", reference: law_2003}
+  ht_tau_med_h: {type: parameter, value: 36.0, unit: hour, description: "Time constant with which the effect fades. Hand-picked.", reference: TODO:SOURCE}
+  ht_salt_gain: {type: parameter, value: 0.95, unit: mmHg/g, description: "Rise for each gram of salt a day above the usual, 4.18 mmHg for 4.4 g.", reference: he_2013}
+  ht_tau_salt_h: {type: parameter, value: 48.0, unit: hour, description: "Time constant with which extra salt leaves the body. Hand-picked.", reference: TODO:SOURCE}
+  ht_walk_drop: {type: parameter, value: 4.8, unit: mmHg, description: "Fall after a walk.", reference: carpio_2016}
+  ht_tau_walk_h: {type: parameter, value: 8.0, unit: hour, description: "Time constant with which that fall wears off. Hand-picked.", reference: TODO:SOURCE}
+  ht_day_amp: {type: parameter, value: 7.0, unit: mmHg, description: "Half of the swing between afternoon and night. Hand-picked.", reference: TODO:SOURCE}
+  ht_tense_gain: {type: parameter, value: 8.0, unit: mmHg, description: "Rise when the need for calm is at its worst. Hand-picked.", reference: TODO:SOURCE}
+  ht_surge: {type: parameter, value: 38.0, unit: mmHg, description: "Extra pressure when the risk is at 1, so that it passes the 180 at which symptoms mean an emergency. Hand-picked.", reference: [TODO:SOURCE, aha_crisis]}
+  ht_check_k: {type: parameter, value: 0.04, unit: 1/hour, description: "Rise of the need to take the pressure while awake. Hand-picked.", reference: TODO:SOURCE}
+  ht_calm_k: {type: parameter, value: 0.045, unit: 1/hour, description: "Rise of the need for calm while awake. Hand-picked.", reference: TODO:SOURCE}
+  extra_salt: {type: input, value: 0, unit: g, description: "Salt eaten in the step above the usual of the day, negative for a lighter meal."}
+  ht_risk_base: {type: parameter, value: 0.1, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  ht_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  ht_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  hypertension_risk: {type: state, value: 0.1, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_check: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to take the pressure the game gave in the step."}
+  ht_check_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much taking the pressure is due, 1 long overdue."}
+  check_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_calm: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for calm the game gave in the step."}
+  ht_calm_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much a walk or a quiet talk is due, 1 long overdue."}
+  calm_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  ht_med: {type: state, value: 0.7, unit: index, bounds: [0.0, 1.0], description: "Effect of the medicine."}
+  ht_salt: {type: state, value: 0.0, unit: g, bounds: [-6.0, 20.0], description: "Extra salt still in the body."}
+  ht_walk: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Effect of the last walk."}
+  bp_systolic: {type: state, value: 142.0, unit: mmHg, bounds: [80.0, 240.0], description: "Systolic blood pressure. Above 180 with symptoms is an emergency.", reference: aha_crisis}
+equations:
+  ht_effects:
+    description: "Medicine, salt and walk fade and are renewed."
+    reference: [law_2003, he_2013, carpio_2016]
+    priority: 34
+    condition: has_hypertension == 1
+    step_unit: hour
+    dynamics:
+      ht_med: max(min(1.0, ht_med * exp(-step / ht_tau_med_h) + pill_taken), inpatient)
+      ht_salt: ht_salt * exp(-step / ht_tau_salt_h) + extra_salt
+      ht_walk: max(ht_walk * exp(-step / ht_tau_walk_h), (1.0 if relief_calm > 0.05 else 0.0))
+  ht_needs:
+    description: "The needs grow while awake and care sets them back."
+    priority: 33
+    condition: has_hypertension == 1
+    step_unit: hour
+    dynamics:
+      ht_check_due: ht_check_due - relief_check + step * ht_check_k * speed_bp * (1.0 - 0.7 * asleep) * (1.0 - inpatient)
+      ht_calm_due: ht_calm_due - relief_calm + step * ht_calm_k * (1.0 - 0.8 * asleep) * (1.0 - inpatient)
+  ht_pressure:
+    description: "The pressure follows its target within about half an hour."
+    reference: [law_2003, he_2013, carpio_2016]
+    priority: 32
+    condition: has_hypertension == 1
+    step_unit: hour
+    dynamics:
+      bp_systolic: bp_systolic + (ht_untreated + ht_day_amp * cos(6.2832 * (hour - 15.0) / 24.0) - 6.0 * asleep - ht_drop * ht_med + ht_salt_gain * ht_salt - ht_walk_drop * ht_walk + ht_tense_gain * ht_calm_due + ht_surge * max(0.0, hypertension_risk - 0.5) / 0.5 - bp_systolic) * (1.0 - exp(-step / 0.5))
+  ht_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    priority: 20
+    condition: has_hypertension == 1
+    step_unit: hour
+    dynamics:
+      hypertension_risk: hypertension_risk + (ht_risk_base + ht_risk_gain * (1.0 - 0.8 * inpatient) * (0.55 * max(0.0, pill_due - 0.45) / 0.55 + 0.25 * max(0.0, ht_check_due - 0.45) / 0.55 + 0.2 * max(0.0, ht_calm_due - 0.45) / 0.55) - hypertension_risk) * (1.0 - exp(-step / ht_risk_tau_h))
+  ht_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_hypertension == 1
+    dynamics:
+      check_level: 1.0 - ht_check_due
+      calm_level: 1.0 - ht_calm_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [hypertension_risk, check_level, calm_level, bp_systolic]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_check, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_check, time_start: '17:00', value: 1, label: Care}
+        - {variable: relief_calm, time_start: '11:00', value: 1, label: Care}
+        - {variable: relief_calm, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_pill, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_pill, time_start: '17:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: law_2003
+    citation: "Law MR, Wald NJ, Morris JK, Jordan RE. Value of low dose combination treatment with blood pressure lowering drugs: analysis of 354 randomised trials. BMJ. 2003;326(7404):1427. PMID 12829555."
+    description: "One drug at standard dose lowered systolic pressure by 9.1 mmHg on average, and the effects of different classes add up. Read as abstract."
+  - id: he_2013
+    citation: "He FJ, Li J, MacGregor GA. Effect of longer term modest salt reduction on blood pressure: Cochrane systematic review and meta-analysis of randomised trials. BMJ. 2013;346:f1325. PMID 23558162."
+    description: "Eating 4.4 g less salt a day lowered systolic pressure by 4.18 mmHg. Trials of four weeks or more. Read as abstract."
+  - id: carpio_2016
+    citation: "Carpio-Rivera E, Moncada-Jimenez J, Salazar-Rojas W, Solera-Herrera A. Acute effects of exercise on blood pressure: a meta-analytic investigation. Arq Bras Cardiol. 2016;106(5):422-433. PMID 27168471."
+    description: "Systolic pressure was 4.80 mmHg lower after a session of exercise. Read as abstract."
+  - id: aha_crisis
+    citation: "American Heart Association. When to call 911 for high blood pressure. https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure. Read 2026-12-28."
+    description: "Above 180/120 with symptoms such as chest pain, shortness of breath, weakness, change in vision or difficulty speaking."

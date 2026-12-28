@@ -1,0 +1,15 @@
+metadata:
+  name: asthma_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A child of about four to eight years with severe asthma, tight on many nights.'
+imports:
+- games/care/care_body
+variables:
+  has_asthma: {type: parameter, value: 1, unit: dimensionless}
+  as_base: {type: parameter, value: 26.0, unit: '%'}
+  as_night: {type: parameter, value: 28.0, unit: '%'}
+  as_play: {type: parameter, value: 18.0, unit: '%'}
+  as_risk_gain: {type: parameter, value: 1.7, unit: fraction}
+  as_tight: {type: state, value: 18.0, unit: '%'}
+  breath_ease: {type: state, value: 84.0, unit: '%'}

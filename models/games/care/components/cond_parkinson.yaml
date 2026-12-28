@@ -1,0 +1,132 @@
+metadata:
+  name: cond_parkinson
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: pk_tau_h, pk_rise_h, pk_half, pk_night_loss, pk_tired_loss, pk_drop, pk_time_k, pk_steady_k, pk_risk_base, pk_risk_gain, pk_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An older person with Parkinson's disease, who moves well while the medicine works, slows down as it wears off, starts with difficulty and falls easily.
+    method: |
+      - The effect of the medicine pk_effect rises after a dose taken on time and wears off within hours; the reading pk_mobility moves between an off level and an on level with it, lower at night and when tired.
+      - The need ontime is the dose at its hour, three times a day. A dose is counted from that need or from the medicine of shared_pill, one at most in a step.
+      - The need steady is an arm for a walk or for getting up; it grows faster when mobility is low, since freezing and falls come with it.
+      - The risk parkinson_risk stands for a fall or for swallowing badly. Above 0.6 mobility falls further.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - No involuntary movements from too much medicine, and no difference between medicines.
+      - Protein in meals, constipation and low blood pressure on standing are not modeled.
+      - Mobility is a scale of the game and not a clinical score.
+  ratings:
+    importance: 0.75 - the timing of care matters more here than in most illnesses
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_pill
+variables:
+  has_parkinson: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has Parkinson's disease.}
+  speed_tremor: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
+  pk_on: {type: parameter, value: 86.0, unit: '%', description: "Mobility while the medicine works. A choice of the person."}
+  pk_off: {type: parameter, value: 46.0, unit: '%', description: "Mobility when it has worn off. A choice of the person.", reference: nhs_pk_treatment}
+  pk_tau_h: {type: parameter, value: 5.0, unit: hour, description: "Time constant with which the effect wears off, shorter in later years. Hand-picked.", reference: [TODO:SOURCE, nhs_pk_treatment]}
+  pk_rise_h: {type: parameter, value: 0.6, unit: hour, description: "Time constant with which it sets in. Hand-picked.", reference: TODO:SOURCE}
+  pk_half: {type: parameter, value: 0.35, unit: index, description: "Amount in the body at which half of the mobility is back. Hand-picked.", reference: TODO:SOURCE}
+  pk_night_loss: {type: parameter, value: 8.0, unit: '%', description: "Loss at night. Hand-picked.", reference: TODO:SOURCE}
+  pk_tired_loss: {type: parameter, value: 8.0, unit: '%', description: "Loss at full sleepiness. Hand-picked.", reference: TODO:SOURCE}
+  pk_drop: {type: parameter, value: 12.0, unit: '%', description: "Loss when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  pk_time_k: {type: parameter, value: 0.11, unit: 1/hour, description: "Rise of the need for the next dose while awake. Hand-picked for three doses a day.", reference: TODO:SOURCE}
+  pk_steady_k: {type: parameter, value: 0.034, unit: 1/hour, description: "Rise of the need for an arm at half mobility. Hand-picked.", reference: [TODO:SOURCE, zhang_2021]}
+  pk_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  pk_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  pk_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  parkinson_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_ontime: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for the dose at its hour the game gave in the step."}
+  pk_time_due: {type: state, value: 0.35, unit: fraction, bounds: [0.0, 1.0], description: "How much the next dose is due, 1 long overdue."}
+  ontime_level: {type: state, value: 0.65, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_steady: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for an arm the game gave in the step."}
+  pk_steady_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much an arm to walk with is due, 1 long overdue."}
+  steady_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  pk_taken: {type: state, value: 0.0, unit: dose, bounds: [0.0, 1.0], description: "Dose counted in the step."}
+  pk_amount: {type: state, value: 0.5, unit: index, bounds: [0.0, 1.5], description: "Medicine still working, one dose adds one."}
+  pk_effect: {type: state, value: 0.6, unit: fraction, bounds: [0.0, 1.0], description: "Effect of the medicine."}
+  pk_mobility: {type: state, value: 70.0, unit: '%', bounds: [0.0, 100.0], description: "Ease of moving, 100 free.", reference: zhang_2021}
+equations:
+  pk_medicine:
+    description: "A dose adds to what is working, which wears off within hours."
+    reference: nhs_pk_treatment
+    priority: 34
+    condition: has_parkinson == 1
+    step_unit: hour
+    dynamics:
+      pk_taken: max(min(1.0, pill_taken), (1.0 if relief_ontime > 0.05 else 0.0))
+      pk_amount: max(pk_amount * exp(-step / pk_tau_h) + pk_taken, 0.6 * inpatient)
+      pk_effect: pk_effect + (pk_amount * pk_amount / (pk_amount * pk_amount + pk_half * pk_half) - pk_effect) * (1.0 - exp(-step / pk_rise_h))
+  pk_moving:
+    description: "Mobility lies between off and on."
+    reference: nhs_pk_treatment
+    priority: 33
+    condition: has_parkinson == 1
+    step_unit: hour
+    dynamics:
+      pk_mobility: pk_mobility + (pk_off + (pk_on - pk_off) * pk_effect - pk_night_loss * asleep - pk_tired_loss * sleep_pressure - pk_drop * max(0.0, parkinson_risk - 0.6) / 0.4 - pk_mobility) * (1.0 - exp(-step / 0.5))
+  pk_needs:
+    description: "The needs grow and care sets them back."
+    reference: [zhang_2021, allen_2013]
+    priority: 32
+    condition: has_parkinson == 1
+    step_unit: hour
+    dynamics:
+      pk_time_due: pk_time_due - max(relief_ontime, min(1.0, pill_taken)) + step * pk_time_k * (1.0 - 0.9 * asleep) * (1.0 - inpatient)
+      pk_steady_due: pk_steady_due - relief_steady + step * pk_steady_k * speed_tremor * (0.4 + (100.0 - pk_mobility) / 45.0) * (1.0 - 0.5 * asleep) * (1.0 - inpatient)
+  pk_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    reference: allen_2013
+    priority: 20
+    condition: has_parkinson == 1
+    step_unit: hour
+    dynamics:
+      parkinson_risk: parkinson_risk + (pk_risk_base + pk_risk_gain * (1.0 - 0.8 * inpatient) * (0.5 * max(0.0, pk_time_due - 0.6) / 0.4 + 0.35 * max(0.0, pk_steady_due - 0.45) / 0.55 + 0.15 * min(1.0, max(0.0, 45.0 - pk_mobility) / 20.0)) - parkinson_risk) * (1.0 - exp(-step / pk_risk_tau_h))
+  pk_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_parkinson == 1
+    dynamics:
+      ontime_level: 1.0 - pk_time_due
+      steady_level: 1.0 - pk_steady_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [parkinson_risk, ontime_level, steady_level, pk_mobility]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_ontime, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_ontime, time_start: '17:00', value: 1, label: Care}
+        - {variable: relief_steady, time_start: '11:00', value: 1, label: Care}
+        - {variable: relief_steady, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_pill, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_pill, time_start: '17:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: nhs_pk_treatment
+    citation: "NHS. Parkinson's disease: treatment. https://www.nhs.uk/conditions/parkinsons-disease/treatment/. Read 2026-12-28."
+    description: "Long use of levodopa is linked to on-off effects, rapid changes between being able to move and being immobile."
+  - id: allen_2013
+    citation: "Allen NE, Schwarzel AK, Canning CG. Recurrent falls in Parkinson's disease: a systematic review. Parkinsons Dis. 2013;2013:906274. PMID 23533953."
+    description: "60.5 percent of people with the disease had fallen and 39 percent fell again and again. Read as abstract."
+  - id: zhang_2021
+    citation: "Zhang WS, Gao C, Tan YY, Chen SD. Prevalence of freezing of gait in Parkinson's disease: a systematic review and meta-analysis. J Neurol. 2021;268(11):4138-4150. PMID 34236501."
+    description: "37.9 percent within five years of the start and 64.6 percent after nine years had freezing. Read as abstract."

@@ -1,0 +1,10 @@
+metadata:
+  name: asthma_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A child of about four to eight years with mild asthma, mostly free by day.'
+imports:
+- games/care/care_body
+variables:
+  has_asthma: {type: parameter, value: 1, unit: dimensionless}
+  as_risk_gain: {type: parameter, value: 1.4, unit: fraction}

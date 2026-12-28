@@ -1,0 +1,141 @@
+metadata:
+  name: cond_covid
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: cv_fever_h, cv_fever, cv_swing, cv_tire, cv_worse, cv_look_k, cv_dip_risk, cv_risk_base, cv_risk_gain, cv_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An adult or an older person with COVID-19 at home. Fever, cough and weakness come first; around the second week the blood oxygen may fall; tiredness stays for weeks.
+    method: |
+      - The hours of illness cv_h run on. The fever goes to shared_temperature for about five days. The dip of the blood oxygen is a bell around the eighth day, as deep as the preset sets it.
+      - The reading spo2 is the usual saturation less the dip, a little more in sleep, and falls further when the risk is above 0.6.
+      - The need oxygen is to look in and clip the oximeter on the finger. It shows how things stand; it does not raise the saturation. Drinks and company act as in a fever.
+      - The risk covid_risk has a floor that follows the dip, so a severe course can stand near 0.7 with everything done, and that is a reason to call and not a failure of care.
+      - Weakness cv_weak makes the person tire faster and fades over weeks.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - The timing of the dip comes from patients in hospital in the first weeks of 2020. Most people today, above all the vaccinated, have no such dip.
+      - No long COVID, no treatment and no spread to others.
+      - Oximeters can be wrong, and a person can be gravely ill at a normal reading.
+  ratings:
+    importance: 0.75 - a common illness with a delayed danger
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_temperature
+variables:
+  has_covid: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has COVID-19.}
+  speed_oxygen: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
+  cv_usual: {type: parameter, value: 97.0, unit: '%', description: "Usual saturation of the person, within the 95 to 100 percent of most healthy people.", reference: fda_oximeter}
+  cv_dip: {type: parameter, value: 1.5, unit: '%', description: "Depth of the dip. A choice of the person."}
+  cv_dip_h: {type: parameter, value: 192.0, unit: hour, description: "Time of the dip after the start, a median of eight days to shortness of breath.", reference: huang_2020}
+  cv_dip_w_h: {type: parameter, value: 60.0, unit: hour, description: "Half width of the dip, so that most of it lies between the fifth and the eleventh day.", reference: huang_2020}
+  cv_fever_h: {type: parameter, value: 120.0, unit: hour, description: "Time after the start at which half of the fever is gone. Hand-picked.", reference: TODO:SOURCE}
+  cv_fever: {type: parameter, value: 1.4, unit: °C, description: "Mean rise of the temperature at the height of the fever. Hand-picked.", reference: [TODO:SOURCE, huang_2020]}
+  cv_swing: {type: parameter, value: 0.4, unit: °C, description: "Extra half swing between morning and evening. Hand-picked.", reference: TODO:SOURCE}
+  cv_tau_weak_h: {type: parameter, value: 400.0, unit: hour, description: "Time constant with which the weakness fades, so that about a third is left after two to three weeks.", reference: tenforde_2020}
+  cv_tire: {type: parameter, value: 0.4, unit: dimensionless, description: "Extra rise of sleepiness awake at full weakness, as a share of the normal rise. Hand-picked.", reference: [TODO:SOURCE, tenforde_2020]}
+  cv_worse: {type: parameter, value: 6.0, unit: '%', description: "Further fall of the saturation when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  cv_look_k: {type: parameter, value: 0.04, unit: 1/hour, description: "Rise of the need to look in. Hand-picked.", reference: TODO:SOURCE}
+  cv_dip_risk: {type: parameter, value: 0.09, unit: '1/%', description: "Risk for each percent of the dip. Hand-picked.", reference: TODO:SOURCE}
+  cv_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  cv_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  cv_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  covid_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_oxygen: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to look in the game gave in the step."}
+  cv_look_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much looking in with the oximeter is due, 1 long overdue."}
+  oxygen_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  cv_h: {type: state, value: 36.0, unit: hour, bounds: [0.0, 5000.0], description: "Hours of illness so far."}
+  cv_weak: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Weakness, 1 at its worst."}
+  cv_down: {type: state, value: 0.0, unit: '%', bounds: [0.0, 30.0], description: "Dip of the saturation of the hour."}
+  spo2: {type: state, value: 96.5, unit: '%', bounds: [50.0, 100.0], description: "Blood oxygen saturation at the finger. It is 95 to 100 percent in most healthy people.", reference: fda_oximeter}
+equations:
+  cv_course:
+    description: "The illness goes on with time."
+    reference: huang_2020
+    priority: 34.25
+    condition: has_covid == 1
+    step_unit: hour
+    dynamics:
+      cv_h: cv_h + step
+      bt_sick: max(bt_sick, 1.0 / (1.0 + exp(min(50.0, (cv_h - cv_fever_h) / 12.0))))
+      cv_weak: cv_weak * exp(-step / cv_tau_weak_h)
+  cv_fever_rise:
+    description: "The rise and the evening swing of the fever."
+    priority: 34.2
+    condition: has_covid == 1
+    dynamics:
+      bt_up: max(bt_up, cv_fever * bt_sick)
+      bt_swing: max(bt_swing, cv_swing * bt_sick)
+  cv_oxygen:
+    description: "The saturation less the dip."
+    reference: [huang_2020, fda_oximeter]
+    priority: 33
+    condition: has_covid == 1
+    step_unit: hour
+    dynamics:
+      cv_down: cv_dip * exp(-((cv_h - cv_dip_h) / cv_dip_w_h) * ((cv_h - cv_dip_h) / cv_dip_w_h))
+      spo2: spo2 + (cv_usual - cv_down * (1.0 - 0.6 * inpatient) - 0.7 * asleep - cv_worse * max(0.0, covid_risk - 0.6) / 0.4 - spo2) * (1.0 - exp(-step / 0.5))
+  cv_tiring:
+    description: "Weakness makes the person tire faster while awake."
+    reference: tenforde_2020
+    priority: 32.5
+    condition: has_covid == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * (1.0 - asleep) * k_rest * speed_rest * cv_tire * cv_weak
+  cv_look_in:
+    description: "The need to look in grows with the dip and is set back by doing it."
+    priority: 32
+    condition: has_covid == 1
+    step_unit: hour
+    dynamics:
+      cv_look_due: cv_look_due - relief_oxygen + step * cv_look_k * speed_oxygen * (max(0.4, cv_weak) + 0.15 * cv_down) * (1.0 - 0.3 * asleep) * (1.0 - inpatient)
+  cv_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    reference: huang_2020
+    priority: 20
+    condition: has_covid == 1
+    step_unit: hour
+    dynamics:
+      covid_risk: covid_risk + (cv_risk_base + cv_risk_gain * (1.0 - 0.8 * inpatient) * (0.4 * max(0.0, cv_look_due - 0.45) / 0.55 + 0.35 * max(0.0, water_deficit - 0.45) / 0.55 + 0.25 * max(0.0, comfort_due - 0.45) / 0.55 + cv_dip_risk * cv_down) - covid_risk) * (1.0 - exp(-step / cv_risk_tau_h))
+  cv_levels:
+    description: "The need as a level."
+    priority: -9000
+    condition: has_covid == 1
+    dynamics:
+      oxygen_level: 1.0 - cv_look_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [covid_risk, oxygen_level, spo2]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_oxygen, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_oxygen, time_start: '17:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: huang_2020
+    citation: "Huang C, Wang Y, Li X, et al. Clinical features of patients infected with 2019 novel coronavirus in Wuhan, China. Lancet. 2020;395(10223):497-506. PMID 31986264."
+    description: "Fever in 98 percent; shortness of breath in 55 percent, a median of 8 days after the start with quartiles at 5 and 13. Forty-one patients in hospital in the first weeks, all with pneumonia, so not the usual course at home. Read as abstract."
+  - id: tenforde_2020
+    citation: "Tenforde MW, Kim SS, Lindsell CJ, et al. Symptom duration and risk factors for delayed return to usual health among outpatients with COVID-19 in a multistate health care systems network, United States, March-June 2020. MMWR. 2020;69(30):993-998. PMID 32730238."
+    description: "35 percent of outpatients were not back to usual health after two to three weeks, 47 percent of those aged 50 or older. Read as abstract."
+  - id: fda_oximeter
+    citation: "US Food and Drug Administration. Pulse oximeter basics. https://www.fda.gov/consumers/consumer-updates/pulse-oximeter-basics. Read 2026-12-28."
+    description: "95 to 100 percent in most healthy people; readings can be wrong and go together with symptoms."

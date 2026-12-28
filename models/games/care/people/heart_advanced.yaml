@@ -1,0 +1,15 @@
+metadata:
+  name: heart_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An older person with severe heart failure, breathless at rest on bad days.'
+imports:
+- games/care/care_body
+variables:
+  has_heart: {type: parameter, value: 1, unit: dimensionless}
+  hf_retain: {type: parameter, value: 0.8, unit: kg/day}
+  hf_risk_base: {type: parameter, value: 0.27, unit: fraction}
+  hf_risk_gain: {type: parameter, value: 1.05, unit: fraction}
+  hf_fluid: {type: state, value: 1.6, unit: kg}
+  hf_weight: {type: state, value: 63.6, unit: kg}
+  heart_risk: {type: state, value: 0.35, unit: fraction}

@@ -1,0 +1,13 @@
+metadata:
+  name: hypertension_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An older person with severe high blood pressure on several medicines.'
+imports:
+- games/care/care_body
+variables:
+  has_hypertension: {type: parameter, value: 1, unit: dimensionless}
+  ht_untreated: {type: parameter, value: 172.0, unit: mmHg}
+  ht_drop: {type: parameter, value: 22.0, unit: mmHg}
+  ht_risk_gain: {type: parameter, value: 1.7, unit: fraction}
+  bp_systolic: {type: state, value: 154.0, unit: mmHg}

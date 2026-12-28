@@ -18,3 +18,6 @@ variables:
     type: parameter
     value: 0.8
     unit: dimensionless
+  ar_base10: {type: parameter, value: 0.8, unit: points}
+  ar_care10: {type: parameter, value: 3.0, unit: points}
+  joint_pain: {type: state, value: 2.4, unit: points}

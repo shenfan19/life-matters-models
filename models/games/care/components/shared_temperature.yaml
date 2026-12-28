@@ -1,0 +1,124 @@
+metadata:
+  name: shared_temperature
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: bt_tau_h, bt_swing_peak_h, bt_drop, bt_tau_med_h, cf_k, cf_base, cf_sleep_cut, cf_ease."
+      next: Find a source for each, or keep as hand-picked.
+  description:
+    problem: Body temperature through the day and in a fever, the extra water a fever takes, and the wish to have somebody near, shared by the infections.
+    method: |
+      - A normal day swings half a degree, lowest in the early morning and highest in the late afternoon.
+      - An illness adds a rise and a wider daily swing with its peak in the evening, so a fever that has nearly gone in the morning comes back at night. Each illness writes its rise into bt_up and bt_swing, and how much of it is left into bt_sick.
+      - A dose given with the input fever_dose lowers a raised temperature for some hours and never below the normal one. It does not change the course of the illness. Nothing else a carer does lowers the temperature.
+      - A temperature above normal makes the water deficit grow faster.
+      - The wish for comfort comfort_due grows with the fever; discomfort slows the recovery of sleep.
+    limitations: |
+      - The normal course was measured in adults of 18 to 40 years by mouth. Children and old people differ, and so do other places of measurement.
+      - The NHS advises against sponging or undressing a child to bring a fever down, so no such effect is modeled.
+      - The size and length of the effect of a dose are hand-picked in the range a carer would see; no medicine and no amount are named.
+  ratings:
+    importance: 0.75 - fever is the most common illness of a child at home
+    variable: 0.5 - daily course and water from literature, fever swing by hand
+    equation: 0.5 - cosine day with a first-order approach
+    simulation: 0.25 - shape compared with public guidance only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.5 - direction and order of size
+imports:
+  - ./day
+  - ./daily_needs
+variables:
+  has_fever: {type: parameter, value: 0, unit: dimensionless, description: 1 when the child has a viral fever.}
+  has_covid: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has COVID-19.}
+  bt_base: {type: parameter, value: 36.8, unit: °C, description: Mean temperature of the day., reference: mackowiak_1992}
+  bt_day_amp: {type: parameter, value: 0.25, unit: °C, description: "Half of the daily swing of 0.5 °C.", reference: mackowiak_1992}
+  bt_day_peak_h: {type: parameter, value: 17.0, unit: hour, description: "Hour of the highest normal temperature, 4 to 6 in the afternoon.", reference: mackowiak_1992}
+  bt_swing_peak_h: {type: parameter, value: 20.0, unit: hour, description: Hour at which the extra swing of a fever is highest. Hand-picked for the evening., reference: TODO:SOURCE}
+  bt_tau_h: {type: parameter, value: 0.75, unit: hour, description: Time constant with which the temperature follows its target. Hand-picked., reference: TODO:SOURCE}
+  bt_drop: {type: parameter, value: 1.3, unit: °C, description: "Fall of a raised temperature at the full effect of a dose. Hand-picked; the trials cited show that the effect exists and lasts for hours.", reference: [TODO:SOURCE, perrott_2004]}
+  bt_tau_med_h: {type: parameter, value: 4.0, unit: hour, description: "Time constant with which the effect of a dose fades, with differences between medicines seen up to six hours after a dose. Hand-picked.", reference: [TODO:SOURCE, perrott_2004]}
+  bt_water_gain: {type: parameter, value: 0.15, unit: 1/°C, description: "Extra rise of the water deficit per degree above 37, as a share of the normal rise. Between 10 percent more loss through the skin per degree and the 500 to 1000 g a day that sweating can add in a high fever.", reference: [utmb_fluids, reithner_1981]}
+  cf_k: {type: parameter, value: 0.035, unit: 1/hour, description: Rise of the wish for comfort at one degree of fever. Hand-picked., reference: TODO:SOURCE}
+  cf_base: {type: parameter, value: 0.35, unit: dimensionless, description: "Part of that rise that stays without fever, from aches and weakness. Hand-picked.", reference: TODO:SOURCE}
+  cf_sleep_cut: {type: parameter, value: 0.3, unit: dimensionless, description: Share of the recovery in sleep lost at full discomfort. Hand-picked., reference: TODO:SOURCE}
+  cf_ease: {type: parameter, value: 0.04, unit: 1/hour, description: Rate at which the wish for comfort fades by itself once the illness is over. Hand-picked., reference: TODO:SOURCE}
+  fever_dose: {type: input, value: 0, unit: dose, description: "One dose of a medicine against fever, as its leaflet or a doctor says, given in the step."}
+  relief_comfort: {type: input, value: 0, unit: fraction, description: "Rise of the comfort level the game gave in the step, by staying near."}
+  bt_up: {type: state, value: 0.0, unit: °C, bounds: [0.0, 4.0], description: Rise the illness asks for now.}
+  bt_swing: {type: state, value: 0.0, unit: °C, bounds: [0.0, 1.5], description: Extra half swing of the day the illness asks for now.}
+  bt_sick: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "How much of the illness is still there, 1 in full and 0 over."}
+  bt_med: {type: state, value: 0.0, unit: index, bounds: [0.0, 1.0], description: Effect of the last dose against fever.}
+  body_temp: {type: state, value: 36.8, unit: °C, bounds: [35.0, 42.0], description: "Body temperature. The NHS counts 38 °C or more as a high temperature in a child.", reference: nhs_fever_children}
+  comfort_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: How much the ill person wants somebody near.}
+  comfort_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of the need for comfort, 1 at ease and 0 wretched."}
+equations:
+  temp_reset:
+    description: The rise asked for is set anew in every step.
+    priority: 34.3
+    condition: has_fever + has_covid >= 1
+    dynamics:
+      bt_up: '0.0'
+      bt_swing: '0.0'
+      bt_sick: '0.0'
+  temp_dose:
+    description: The effect of a dose fades and a new one renews it.
+    reference: perrott_2004
+    priority: 34.1
+    condition: has_fever + has_covid >= 1
+    step_unit: hour
+    dynamics:
+      bt_med: max(bt_med * exp(-step / bt_tau_med_h), min(1.0, fever_dose))
+  temp_now:
+    description: "The temperature follows the hour of the day, the illness and the dose."
+    reference: mackowiak_1992
+    priority: 34
+    condition: has_fever + has_covid >= 1
+    step_unit: hour
+    dynamics:
+      body_temp: body_temp + (bt_base + bt_day_amp * cos(6.2832 * (hour - bt_day_peak_h) / 24.0) + max(0.0, bt_up + bt_swing * cos(6.2832 * (hour - bt_swing_peak_h) / 24.0) - bt_drop * bt_med) - body_temp) * (1.0 - exp(-step / bt_tau_h))
+  temp_water:
+    description: A fever takes more water.
+    reference: [utmb_fluids, reithner_1981]
+    priority: 39.4
+    condition: has_fever + has_covid >= 1
+    step_unit: hour
+    dynamics:
+      water_deficit: water_deficit + step * k_water_loss * speed_thirst * bt_water_gain * max(0.0, body_temp - 37.0) * (1.0 - asleep * (1.0 - water_sleep_factor)) * (1.0 - 0.75 * inpatient)
+  comfort_dynamics:
+    description: "The wish for comfort grows with the fever, half as fast in sleep, and company sets it back."
+    priority: 33.5
+    condition: has_fever + has_covid >= 1
+    step_unit: hour
+    dynamics:
+      comfort_due: comfort_due - relief_comfort + step * cf_k * (cf_base * bt_sick + max(0.0, body_temp - 37.0)) * (1.0 - 0.5 * asleep) * (1.0 - 0.75 * inpatient) - step * cf_ease * (1.0 - bt_sick) * comfort_due
+  comfort_sleep:
+    description: Discomfort slows the recovery of sleep.
+    priority: 33.4
+    condition: has_fever + has_covid >= 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * cf_sleep_cut * comfort_due * (1.0 + sleep_pressure)
+  comfort_level_now:
+    description: The wish as a level.
+    priority: -9000
+    condition: has_fever + has_covid >= 1
+    dynamics:
+      comfort_level: 1.0 - comfort_due
+references:
+  - id: mackowiak_1992
+    citation: "Mackowiak PA, Wasserman SS, Levine MM. A critical appraisal of 98.6 degrees F, the upper limit of the normal body temperature, and other legacies of Carl Reinhold August Wunderlich. JAMA. 1992;268(12):1578-1580. PMID 1302471."
+    description: "In 148 healthy adults the mean oral temperature was 36.8 °C, lowest at 6 in the morning and highest at 4 to 6 in the afternoon, with a mean swing of 0.5 °C. Read as abstract."
+  - id: nhs_fever_children
+    citation: "NHS. High temperature (fever) in children. https://www.nhs.uk/symptoms/fever-in-children/. Read 2026-12-28."
+    description: "A high temperature is 38 °C or more and usually goes in 1 to 4 days; plenty of fluids, checks also at night, no undressing and no sponging down to cool the child."
+  - id: perrott_2004
+    citation: "Perrott DA, Piira T, Goodenough B, Champion GD. Efficacy and safety of acetaminophen vs ibuprofen for treating children's pain or fever: a meta-analysis. Arch Pediatr Adolesc Med. 2004;158(6):521-526. PMID 15184213."
+    description: "Temperature after single doses compared at 2, 4 and 6 hours in 1078 children. Used for the hours over which a dose acts, not for the size of the fall. Read as abstract."
+  - id: utmb_fluids
+    citation: "University of Texas Medical Branch, Core concepts of pediatrics: Maintenance fluid requirements in disease. https://www.utmb.edu/Pedi_Ed/CoreV2/Fluids/Fluids7.html. Read 2026-12-28."
+    description: "Ten percent more replacement of the loss through the skin for every degree above 38 °C."
+  - id: reithner_1981
+    citation: "Reithner L. Insensible water loss from the respiratory tract in patients with fever. Acta Chir Scand. 1981;147(3):163-167. PMID 7331652."
+    description: "Above 39 °C breathing takes about 110 g more water a day; sweating can take 500 to 1000 g a day. Adults. Read as abstract."

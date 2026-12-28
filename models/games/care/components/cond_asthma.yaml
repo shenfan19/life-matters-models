@@ -1,0 +1,139 @@
+metadata:
+  name: cond_asthma
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: as_base, as_night, as_play, as_cut, as_tau_protect_h, as_dose_gain, as_quick_cut, as_flare_gain, as_ctrl_k, as_breath_k, as_risk_base, as_risk_gain, as_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: A child of about four to eight years with asthma, who runs like the others on most days and is short of breath at night, after running and when the regular inhaler is forgotten.
+    method: |
+      - Tightness as_tight adds a level of the child, a rise toward four in the morning and a rise after play in the late afternoon. The regular controller, whose protection as_protect builds and fades over days, lowers all of it.
+      - Sitting the child up with the reliever at hand brings ease that is gone after some hours. The reading breath_ease is 100 minus the tightness left, a scale of ease and not a peak flow in percent of the best.
+      - The need control is the regular inhaler taken with somebody there; the need breath is help in a tight spell and grows faster the tighter the breath.
+      - The risk asthma_risk grows when both are left undone. Above 0.4 a flare adds tightness, so the reading falls before the risk is at 1.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - No colds, pollen, smoke or weather, which start many attacks.
+      - Play is a fixed hour of the day because the game gives no running time.
+      - No medicine is named and no puffs are counted; the written plan of the child decides.
+  ratings:
+    importance: 0.75 - the most common long illness of children
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+variables:
+  has_asthma: {type: parameter, value: 1, unit: dimensionless, description: 1 when the child has asthma.}
+  speed_control: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
+  as_base: {type: parameter, value: 15.0, unit: '%', description: "Tightness at the best hour without the controller. Hand-picked.", reference: TODO:SOURCE}
+  as_night: {type: parameter, value: 18.0, unit: '%', description: "Extra tightness at four in the morning without the controller. Hand-picked within the wide swing reported in asthma.", reference: [TODO:SOURCE, hetzel_1980]}
+  as_play: {type: parameter, value: 12.0, unit: '%', description: "Extra tightness after play at five in the afternoon. Hand-picked.", reference: [TODO:SOURCE, parsons_2013]}
+  as_cut: {type: parameter, value: 0.6, unit: dimensionless, description: "Share of the tightness the controller takes away at full protection. Hand-picked.", reference: [TODO:SOURCE, rank_2013]}
+  as_tau_protect_h: {type: parameter, value: 72.0, unit: hour, description: "Time constant with which protection fades when the controller stops. Hand-picked.", reference: [TODO:SOURCE, rank_2013]}
+  as_dose_gain: {type: parameter, value: 0.3, unit: fraction, description: "Protection one regular use adds. Hand-picked for one to two uses a day.", reference: TODO:SOURCE}
+  as_tau_quick_h: {type: parameter, value: 2.0, unit: hour, description: "Time constant of the ease from the reliever and sitting up.", reference: henriksen_1992}
+  as_quick_cut: {type: parameter, value: 0.5, unit: dimensionless, description: "Share of the tightness that ease takes away at its best. Hand-picked.", reference: [TODO:SOURCE, nhs_asthma]}
+  as_flare_gain: {type: parameter, value: 24.0, unit: '%', description: "Extra tightness when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  as_ctrl_k: {type: parameter, value: 0.045, unit: 1/hour, description: "Rise of the need for the regular inhaler while awake. Hand-picked.", reference: TODO:SOURCE}
+  as_breath_k: {type: parameter, value: 0.02, unit: 1/hour, description: "Rise of the need for help with the breath. Hand-picked.", reference: TODO:SOURCE}
+  as_risk_base: {type: parameter, value: 0.08, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  as_risk_gain: {type: parameter, value: 1.5, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  as_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  asthma_risk: {type: state, value: 0.08, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_control: {type: input, value: 0, unit: fraction, description: "Rise of the level of the regular inhaler need the game gave in the step."}
+  as_ctrl_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much the regular inhaler is due, 1 long overdue."}
+  control_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_breath: {type: input, value: 0, unit: fraction, description: "Rise of the level of the breath need the game gave in the step."}
+  as_breath_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much help with the breath is due, 1 long overdue."}
+  breath_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  as_protect: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Protection by the regular controller."}
+  as_quick: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Ease from the reliever and from sitting up."}
+  as_tight: {type: state, value: 10.0, unit: '%', bounds: [0.0, 100.0], description: "Tightness of the breath."}
+  breath_ease: {type: state, value: 90.0, unit: '%', bounds: [0.0, 100.0], description: "Ease of the breath, 100 free. Below 60 the child stops for breath in a sentence."}
+equations:
+  as_relief:
+    description: "Protection and quick ease fade and are renewed by care."
+    reference: [rank_2013, henriksen_1992]
+    priority: 34
+    condition: has_asthma == 1
+    step_unit: hour
+    dynamics:
+      as_protect: max(as_protect * exp(-step / as_tau_protect_h) + as_dose_gain * (1.0 if relief_control > 0.05 else 0.0), inpatient)
+      as_quick: max(as_quick * exp(-step / as_tau_quick_h), (1.0 if relief_breath > 0.05 else 0.0))
+  as_tightness:
+    description: "Tightness of the hour under the controller, plus a flare when the risk is high."
+    reference: [hetzel_1980, parsons_2013]
+    priority: 33.5
+    condition: has_asthma == 1
+    dynamics:
+      as_tight: (as_base + as_night * max(0.0, cos(6.2832 * (hour - 4.0) / 24.0)) + as_play * exp(-((hour - 17.0) / 1.5) * ((hour - 17.0) / 1.5))) * (1.0 - as_cut * as_protect) + as_flare_gain * max(0.0, asthma_risk - 0.4) / 0.6
+  as_ease:
+    description: "The reading follows the tightness that the reliever leaves."
+    priority: 33.4
+    condition: has_asthma == 1
+    step_unit: hour
+    dynamics:
+      breath_ease: breath_ease + (100.0 - as_tight * (1.0 - as_quick_cut * as_quick) - breath_ease) * (1.0 - exp(-step / 0.5))
+  as_needs:
+    description: "The needs grow and care sets them back."
+    priority: 33
+    condition: has_asthma == 1
+    step_unit: hour
+    dynamics:
+      as_ctrl_due: as_ctrl_due - relief_control + step * as_ctrl_k * speed_control * (1.0 - 0.7 * asleep) * (1.0 - inpatient)
+      as_breath_due: as_breath_due - relief_breath + step * as_breath_k * (0.5 + (100.0 - breath_ease) / 12.0) * (1.0 - inpatient)
+  as_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    reference: rank_2013
+    priority: 20
+    condition: has_asthma == 1
+    step_unit: hour
+    dynamics:
+      asthma_risk: asthma_risk + (as_risk_base + as_risk_gain * (1.0 - 0.8 * inpatient) * (0.5 * max(0.0, as_ctrl_due - 0.45) / 0.55 + 0.35 * max(0.0, as_breath_due - 0.45) / 0.55 + 0.15 * min(1.0, max(0.0, 75.0 - breath_ease) / 20.0)) - asthma_risk) * (1.0 - exp(-step / as_risk_tau_h))
+  as_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_asthma == 1
+    dynamics:
+      control_level: 1.0 - as_ctrl_due
+      breath_level: 1.0 - as_breath_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [asthma_risk, control_level, breath_level, breath_ease]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_control, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_control, time_start: '17:00', value: 1, label: Care}
+        - {variable: relief_breath, time_start: '11:00', value: 1, label: Care}
+        - {variable: relief_breath, time_start: '20:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: hetzel_1980
+    citation: "Hetzel MR, Clark TJ. Comparison of normal and asthmatic circadian rhythms in peak expiratory flow rate. Thorax. 1980;35(10):732-738. PMID 7466721."
+    description: "Peak flow was best near 4 in the afternoon in both groups; the daily swing averaged 50.9 percent of the mean in 56 patients with asthma and 8.3 percent in the others. Read as abstract."
+  - id: henriksen_1992
+    citation: "Henriksen JM, Agertoft L, Pedersen S. Protective effect and duration of action of inhaled formoterol and salbutamol on exercise-induced asthma in children. J Allergy Clin Immunol. 1992;89(6):1176-1182. PMID 1351489."
+    description: "In twelve children the protection of a short-acting reliever against exercise was clear after half an hour and no longer after three hours. Read as abstract."
+  - id: rank_2013
+    citation: "Rank MA, Hagan JB, Park MA, et al. The risk of asthma exacerbation after stopping low-dose inhaled corticosteroids: a systematic review and meta-analysis of randomized controlled trials. J Allergy Clin Immunol. 2013;131(3):724-729. PMID 23321206."
+    description: "Stopping the regular controller raised the risk of an attack 2.35 times over about 27 weeks and lowered morning peak flow. Used for direction. Read as abstract."
+  - id: parsons_2013
+    citation: "Parsons JP, Hallstrand TS, Mastronarde JG, et al. An official American Thoracic Society clinical practice guideline: exercise-induced bronchoconstriction. Am J Respir Crit Care Med. 2013;187(9):1016-1027. PMID 23634861."
+    description: "Narrowing of the airways brought on by exercise and its care. Used for direction. Read as abstract."
+  - id: nhs_asthma
+    citation: "NHS. Asthma. https://www.nhs.uk/conditions/asthma/. Read 2026-12-28."
+    description: "Sit up straight in an attack and use the reliever; when to call an ambulance."

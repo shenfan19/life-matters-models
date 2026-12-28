@@ -1,0 +1,127 @@
+metadata:
+  name: cond_heart
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: hf_retain, hf_out, hf_out_med, hf_known, hf_salt_kg, hf_drink_kg, hf_tau_med_h, hf_weigh_k, hf_breath_k, hf_risk_base, hf_risk_gain, hf_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An older person with chronic heart failure. The heart is too weak to clear the water the body holds back; it shows on the scale, in the legs and in the breath at night.
+    method: |
+      - Water held back hf_fluid grows by a daily amount of the person, by salt above the usual and a little by drinks, and leaves with the medicine, which is counted in shared_pill. The reading hf_weight is the dry weight plus this water.
+      - Weighing does not take water away. When the weight is known and the water is up, the plan agreed with the doctor clears it somewhat faster.
+      - The need breath, pillows and raised legs, grows with the water and faster lying down.
+      - The risk heart_risk has a floor set by the water, so with a severe heart it can stand in the middle even when everything is done.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - No heart rate, blood pressure or kidney function.
+      - How much to drink and to eat of salt is for the doctor to say; the model gives no amounts.
+      - A trial of a low-sodium diet, SODIUM-HF, found no clear fall in deaths or hospital visits, so salt acts here on water only.
+  ratings:
+    importance: 0.75 - a common reason for older people to go back to hospital
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_pill
+variables:
+  has_heart: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has chronic heart failure.}
+  speed_chest: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
+  hf_dry: {type: parameter, value: 62.0, unit: kg, description: "Weight without extra water. A choice of the person."}
+  hf_retain: {type: parameter, value: 0.4, unit: kg/day, description: "Water held back each day. Hand-picked so that a week without care gives a gain in the range seen before hospital.", reference: [TODO:SOURCE, chaudhry_2007]}
+  hf_out: {type: parameter, value: 0.1, unit: 1/day, description: "Share of the extra water that leaves each day without medicine. Hand-picked.", reference: TODO:SOURCE}
+  hf_out_med: {type: parameter, value: 0.45, unit: 1/day, description: "Further share that leaves at the full effect of the medicine. Hand-picked.", reference: TODO:SOURCE}
+  hf_known: {type: parameter, value: 0.3, unit: dimensionless, description: "How much faster it leaves when the weight is known and the plan is followed. Hand-picked.", reference: [TODO:SOURCE, nhs_heart_failure]}
+  hf_salt_kg: {type: parameter, value: 0.1, unit: kg/g, description: "Water held with each gram of salt above the usual. Hand-picked, near the water of a salt solution as strong as blood.", reference: TODO:SOURCE}
+  hf_drink_kg: {type: parameter, value: 0.03, unit: kg, description: "Water kept from a drink that fills the thirst level. Hand-picked.", reference: TODO:SOURCE}
+  hf_tau_med_h: {type: parameter, value: 18.0, unit: hour, description: "Time constant of the effect of the medicine. Hand-picked.", reference: TODO:SOURCE}
+  hf_weigh_k: {type: parameter, value: 0.036, unit: 1/hour, description: "Rise of the need to weigh while awake. Hand-picked for once a day.", reference: TODO:SOURCE}
+  hf_breath_k: {type: parameter, value: 0.022, unit: 1/hour, description: "Rise of the need for help with the breath at one kilogram of extra water. Hand-picked.", reference: TODO:SOURCE}
+  extra_salt: {type: input, value: 0, unit: g, description: "Salt eaten in the step above the usual of the day, negative for a lighter meal."}
+  hf_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  hf_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  hf_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  heart_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_weigh: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to weigh the game gave in the step."}
+  hf_weigh_due: {type: state, value: 0.3, unit: fraction, bounds: [0.0, 1.0], description: "How much weighing is due, 1 long overdue."}
+  weigh_level: {type: state, value: 0.7, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_breath: {type: input, value: 0, unit: fraction, description: "Rise of the level of the breath need the game gave in the step."}
+  hf_breath_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much help with the breath is due, 1 long overdue."}
+  breath_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  hf_med: {type: state, value: 0.7, unit: index, bounds: [0.0, 1.0], description: "Effect of the medicine."}
+  hf_fluid: {type: state, value: 0.8, unit: kg, bounds: [0.0, 15.0], description: "Extra water in the body."}
+  hf_weight: {type: state, value: 62.8, unit: kg, bounds: [30.0, 160.0], description: "Body weight. A gain of more than about 1 kg within a week went with more hospital visits.", reference: chaudhry_2007}
+equations:
+  hf_water:
+    description: "Water is held back and leaves with the medicine."
+    reference: chaudhry_2007
+    priority: 34
+    condition: has_heart == 1
+    step_unit: day
+    dynamics:
+      hf_med: max(min(1.0, hf_med * exp(-step * 24.0 / hf_tau_med_h) + pill_taken), inpatient)
+      hf_fluid: hf_fluid + step * hf_retain + hf_salt_kg * extra_salt + hf_drink_kg * max(0.0, relief_thirst) - step * hf_fluid * (hf_out + hf_out_med * hf_med * (1.0 + hf_known * (1.0 if hf_weigh_due < 0.6 else 0.0)))
+      hf_weight: hf_dry + hf_fluid
+  hf_needs:
+    description: "The needs grow and care sets them back."
+    priority: 33
+    condition: has_heart == 1
+    step_unit: hour
+    dynamics:
+      hf_weigh_due: hf_weigh_due - relief_weigh + step * hf_weigh_k * (1.0 - 0.7 * asleep) * (1.0 - inpatient)
+      hf_breath_due: hf_breath_due - relief_breath + step * hf_breath_k * speed_chest * (0.4 + min(2.5, hf_fluid)) * (1.0 + 0.3 * asleep) * (1.0 - inpatient)
+  hf_restless:
+    description: "Water in the lungs slows the recovery of sleep."
+    priority: 32
+    condition: has_heart == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * 0.4 * hf_breath_due * (1.0 + sleep_pressure)
+  hf_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    reference: chaudhry_2007
+    priority: 20
+    condition: has_heart == 1
+    step_unit: hour
+    dynamics:
+      heart_risk: heart_risk + (hf_risk_base + hf_risk_gain * (1.0 - 0.8 * inpatient) * (0.45 * max(0.0, pill_due - 0.45) / 0.55 + 0.15 * max(0.0, hf_weigh_due - 0.45) / 0.55 + 0.25 * max(0.0, hf_breath_due - 0.45) / 0.55 + 0.15 * min(2.0, max(0.0, hf_fluid - 1.0))) - heart_risk) * (1.0 - exp(-step / hf_risk_tau_h))
+  hf_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_heart == 1
+    dynamics:
+      weigh_level: 1.0 - hf_weigh_due
+      breath_level: 1.0 - hf_breath_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [heart_risk, weigh_level, breath_level, hf_weight]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_weigh, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_weigh, time_start: '17:00', value: 1, label: Care}
+        - {variable: relief_breath, time_start: '11:00', value: 1, label: Care}
+        - {variable: relief_breath, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_pill, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_pill, time_start: '17:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: chaudhry_2007
+    citation: "Chaudhry SI, Wang Y, Concato J, Gill TM, Krumholz HM. Patterns of weight change preceding hospitalization for heart failure. Circulation. 2007;116(14):1549-1554. PMID 17846286."
+    description: "In the week before hospital, a gain of 2 to 5, 5 to 10 and more than 10 pounds went with odds of 2.77, 4.46 and 7.65. Read as abstract."
+  - id: nhs_heart_failure
+    citation: "NHS. Heart failure. https://www.nhs.uk/conditions/heart-failure/. Read 2026-12-28."
+    description: "Weigh yourself regularly, since a build-up of fluid shows as sudden weight gain; when to get help."

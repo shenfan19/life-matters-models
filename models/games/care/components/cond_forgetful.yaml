@@ -1,0 +1,134 @@
+metadata:
+  name: cond_forgetful
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: fg_sundown, fg_sun_h, fg_alone_loss, fg_dry_loss, fg_tired_loss, fg_drop, fg_settle_k, fg_evening, fg_remind_k, fg_missed, fg_risk_base, fg_risk_gain, fg_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An older person whose memory is failing, clearer in the morning, more muddled toward the evening, who wants to go home while at home and forgets to eat and drink.
+    method: |
+      - The reading clarity is a level of the person, lower around six in the evening, after bad sleep, when thirsty and when nobody has kept company for long.
+      - The need settle, company without arguing, grows fastest late in the day. The need remind is a reminder to eat and drink; when it is long overdue hunger and thirst grow faster, since the meal on the table is forgotten.
+      - The risk forgetful_risk stands for going out alone, a fall or drying out. Above 0.6 the clarity drops sharply, and a sudden drop is what the NHS asks to have seen at once.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - The slow course of dementia over months and years is not modeled.
+      - How often sundowning occurs differs widely between studies, from 2 to 82 percent.
+      - Clarity is a scale of the game and not a test of memory.
+  ratings:
+    importance: 0.75 - one of the hardest long tasks of a family
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+variables:
+  has_forgetful: {type: parameter, value: 1, unit: dimensionless, description: 1 when the memory of the person is failing.}
+  speed_reorient: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
+  fg_clear: {type: parameter, value: 86.0, unit: '%', description: "Clarity on a good morning. A choice of the person."}
+  fg_sundown: {type: parameter, value: 14.0, unit: '%', description: "Loss of clarity at its worst hour of the evening. Hand-picked.", reference: [TODO:SOURCE, volicer_2001]}
+  fg_sun_h: {type: parameter, value: 18.0, unit: hour, description: "Hour of the worst muddle, late in the day. The exact hour is hand-picked.", reference: [TODO:SOURCE, boronat_2019]}
+  fg_alone_loss: {type: parameter, value: 14.0, unit: '%', description: "Loss when nobody has kept company for long. Hand-picked.", reference: [TODO:SOURCE, alz_sundown]}
+  fg_dry_loss: {type: parameter, value: 10.0, unit: '%', description: "Loss at a water deficit of 1. Hand-picked.", reference: TODO:SOURCE}
+  fg_tired_loss: {type: parameter, value: 8.0, unit: '%', description: "Loss at full sleepiness. Hand-picked.", reference: TODO:SOURCE}
+  fg_drop: {type: parameter, value: 35.0, unit: '%', description: "Loss when the risk is at 1. Hand-picked.", reference: [TODO:SOURCE, nhs_confusion]}
+  fg_settle_k: {type: parameter, value: 0.036, unit: 1/hour, description: "Rise of the need for company in the morning. Hand-picked.", reference: TODO:SOURCE}
+  fg_evening: {type: parameter, value: 2.0, unit: dimensionless, description: "Extra rise at the worst hour, as a multiple. Hand-picked.", reference: [TODO:SOURCE, boronat_2019]}
+  fg_remind_k: {type: parameter, value: 0.06, unit: 1/hour, description: "Rise of the need for a reminder while awake. Hand-picked.", reference: TODO:SOURCE}
+  fg_missed: {type: parameter, value: 0.5, unit: dimensionless, description: "Extra rise of hunger and thirst when reminders are long overdue, as a share of the normal rise. Hand-picked.", reference: TODO:SOURCE}
+  fg_risk_base: {type: parameter, value: 0.1, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  fg_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  fg_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  forgetful_risk: {type: state, value: 0.1, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_settle: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for company the game gave in the step."}
+  fg_settle_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much company is due, 1 long overdue."}
+  settle_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_remind: {type: input, value: 0, unit: fraction, description: "Rise of the level of the reminder need the game gave in the step."}
+  fg_remind_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much a reminder to eat and drink is due, 1 long overdue."}
+  remind_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  fg_sun: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "How far the evening muddle has set in."}
+  clarity: {type: state, value: 84.0, unit: '%', bounds: [0.0, 100.0], description: "Clarity of the hour, 100 fully clear."}
+equations:
+  fg_evening_now:
+    description: "The muddle of the evening, a bell around its worst hour."
+    reference: [volicer_2001, boronat_2019]
+    priority: 34
+    condition: has_forgetful == 1
+    dynamics:
+      fg_sun: exp(-((hour - fg_sun_h) / 2.5) * ((hour - fg_sun_h) / 2.5))
+  fg_needs:
+    description: "The needs grow, company fastest in the evening, and care sets them back."
+    reference: alz_sundown
+    priority: 33
+    condition: has_forgetful == 1
+    step_unit: hour
+    dynamics:
+      fg_settle_due: fg_settle_due - relief_settle + step * fg_settle_k * speed_reorient * (1.0 + fg_evening * fg_sun) * (1.0 - 0.7 * asleep) * (1.0 - 0.5 * inpatient)
+      fg_remind_due: fg_remind_due - relief_remind + step * fg_remind_k * (1.0 - 0.9 * asleep) * (1.0 - inpatient)
+  fg_missed_meals:
+    description: "Meals and drinks forgotten."
+    priority: 32.5
+    condition: has_forgetful == 1
+    step_unit: hour
+    dynamics:
+      satiety: satiety - step * k_hunger * fg_missed * max(0.0, fg_remind_due - 0.5) / 0.5 * (1.0 - asleep)
+      water_deficit: water_deficit + step * k_water_loss * fg_missed * max(0.0, fg_remind_due - 0.5) / 0.5 * (1.0 - asleep)
+  fg_clarity:
+    description: "Clarity follows the hour and the state of the person."
+    reference: [volicer_2001, nhs_confusion]
+    priority: 32
+    condition: has_forgetful == 1
+    step_unit: hour
+    dynamics:
+      clarity: clarity + (fg_clear - fg_sundown * fg_sun - fg_alone_loss * fg_settle_due - fg_dry_loss * water_deficit - fg_tired_loss * sleep_pressure - fg_drop * max(0.0, forgetful_risk - 0.6) / 0.4 - clarity) * (1.0 - exp(-step / 0.75))
+  fg_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    priority: 20
+    condition: has_forgetful == 1
+    step_unit: hour
+    dynamics:
+      forgetful_risk: forgetful_risk + (fg_risk_base + fg_risk_gain * (1.0 - 0.8 * inpatient) * (0.5 * max(0.0, fg_settle_due - 0.45) / 0.55 + 0.5 * max(0.0, fg_remind_due - 0.45) / 0.55) - forgetful_risk) * (1.0 - exp(-step / fg_risk_tau_h))
+  fg_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_forgetful == 1
+    dynamics:
+      settle_level: 1.0 - fg_settle_due
+      remind_level: 1.0 - fg_remind_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [forgetful_risk, settle_level, remind_level, clarity]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_settle, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_settle, time_start: '17:00', value: 1, label: Care}
+        - {variable: relief_remind, time_start: '11:00', value: 1, label: Care}
+        - {variable: relief_remind, time_start: '20:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: volicer_2001
+    citation: "Volicer L, Harper DG, Manning BC, Goldstein R, Satlin A. Sundowning and circadian rhythms in Alzheimer's disease. Am J Psychiatry. 2001;158(5):704-711. PMID 11329390."
+    description: "Restlessness late in the day together with a later daily rhythm of temperature. Read as abstract."
+  - id: boronat_2019
+    citation: "Boronat AC, Ferreira-Maia AP, Wang YP. Sundown syndrome in older persons: a scoping review. J Am Med Dir Assoc. 2019;20(6):664-671. PMID 31043358."
+    description: "The episode usually comes late in the day; reported frequency from 2 to 82 percent. Read as abstract."
+  - id: alz_sundown
+    citation: "Alzheimer's Society. Sundowning and dementia. https://www.alzheimers.org.uk/about-dementia/stages-and-symptoms/dementia-symptoms/sundowning. Read 2026-12-28."
+    description: "Distress late in the afternoon or in the evening, which may be a sign of an unmet need such as hunger, pain or the toilet."
+  - id: nhs_confusion
+    citation: "NHS. Confusion. https://www.nhs.uk/symptoms/confusion/. Read 2026-12-28."
+    description: "Sudden confusion needs medical help at once."

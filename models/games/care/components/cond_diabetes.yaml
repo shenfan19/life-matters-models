@@ -1,7 +1,12 @@
 metadata:
   name: cond_diabetes
-  version: '3'
+  version: '4'
   lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: The parameters of the risk have no literature source yet.
+      evidence: "Marked TODO:SOURCE: dm_risk_base, dm_risk_gain, dm_risk_tau_h, dm_risk_hgp."
+      next: Keep as hand-picked for the game, or compare with records of missed medicine.
   description:
     problem: A family member with type 2 diabetes. Meals push the blood glucose up, insulin sensitivity and medicine bring it back down. A carer can keep the medicine on time, check the glucose and help choose dinner.
     method: |
@@ -11,9 +16,12 @@ metadata:
       - The long-term strain dm_strain accumulates while the average stays above 150 and recovers slowly.
       - The wish to check the glucose dm_check_debt rises faster when the average is high and slower in sleep; a check, given as the rise of the level of the need, sets it back.
       - The carbohydrate of a step, dm_carbs_in, is the meal carbohydrate plus the change a choice of dish makes; a body that knows what was eaten replaces this equation.
+      - One dose is counted from the medicine given or from the company given while it was taken, in shared_pill.
+      - The risk diabetes_risk approaches a target made of overdue medicine, overdue checks and glucose far above the range the CDC names, with a time constant of two days. Above 0.5 the liver gives more glucose, so that the glucose itself climbs and thirst with it.
       - Every equation runs only while has_diabetes is 1, so the file can sit in the body of a person without diabetes.
     limitations: |
       - Insulin secretion has no dynamics of its own; a secretion defect and a loss of sensitivity are one parameter.
+      - The risk is an index of the game for how close a visit to hospital is, not a probability. Real decompensation usually has a trigger such as an infection.
       - There is no hypoglycaemia: the medicine does not push the glucose below 70.
       - Time runs on the scale of the game, not of real months and years; complications are the single index dm_strain.
   ratings:
@@ -26,6 +34,7 @@ metadata:
 
 imports:
   - ./day
+  - ./shared_pill
 
 variables:
   has_diabetes:
@@ -92,6 +101,30 @@ variables:
     type: parameter
     value: 0.05
     unit: 1/hour
+  dm_risk_base:
+    type: parameter
+    value: 0.1
+    unit: fraction
+    description: Risk with everything done. Hand-picked.
+    reference: TODO:SOURCE
+  dm_risk_gain:
+    type: parameter
+    value: 1.4
+    unit: fraction
+    description: Risk added when everything is left undone. Hand-picked.
+    reference: TODO:SOURCE
+  dm_risk_tau_h:
+    type: parameter
+    value: 48.0
+    unit: hour
+    description: Time constant of the risk. Hand-picked; decompensation without ketones evolves over days.
+    reference: [TODO:SOURCE, stoner_2005]
+  dm_risk_hgp:
+    type: parameter
+    value: 40.0
+    unit: mg/dL/hour
+    description: Extra glucose output per unit of risk above 0.5. Hand-picked.
+    reference: [TODO:SOURCE, stoner_2005]
   dm_carbs:
     type: input
     value: 0.0
@@ -127,7 +160,8 @@ variables:
     value: 140.0
     unit: mg/dL
     bounds: [70.0, 400.0]
-    description: Blood glucose.
+    description: "Blood glucose. Targets the CDC gives for many people are 80 to 130 mg/dL before a meal and under 180 two hours after its start."
+    reference: cdc_targets
   dm_med:
     type: state
     value: 0.5
@@ -152,6 +186,12 @@ variables:
     unit: fraction
     bounds: [0.0, 1.0]
     description: How much the person wants the glucose checked.
+  diabetes_risk:
+    type: state
+    value: 0.1
+    unit: fraction
+    bounds: [0.0, 1.0]
+    description: How close a visit to hospital is, 1 to go.
 
 equations:
   dm_carbs_eaten:
@@ -166,7 +206,7 @@ equations:
     condition: has_diabetes == 1
     step_unit: hour
     dynamics:
-      dm_med: dm_med * exp(-step / dm_tau_med_h) + medication_dose
+      dm_med: dm_med * exp(-step / dm_tau_med_h) + pill_taken
   dm_sensitivity:
     description: Sensitivity raised by the medicine effect.
     priority: 40.5
@@ -207,11 +247,34 @@ equations:
     condition: has_diabetes == 1
     dynamics:
       dm_check_debt: dm_check_debt - relief_sugar
+  dm_risk_dynamics:
+    description: "The risk approaches what overdue medicine, overdue checks and a very high glucose make of it."
+    reference: stoner_2005
+    priority: 20
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      diabetes_risk: diabetes_risk + (dm_risk_base + dm_risk_gain * (1.0 - 0.8 * inpatient) * (0.55 * max(0.0, pill_due - 0.55) / 0.45 + 0.35 * max(0.0, dm_check_debt - 0.6) / 0.4 + 0.1 * min(1.0, max(0.0, dm_glucose - 240.0) / 60.0)) - diabetes_risk) * (1.0 - exp(-step / dm_risk_tau_h))
+  dm_risk_glucose:
+    description: Above a risk of 0.5 the glucose climbs.
+    reference: stoner_2005
+    priority: 19
+    condition: has_diabetes == 1
+    step_unit: hour
+    dynamics:
+      dm_glucose: dm_glucose + step * dm_risk_hgp * max(0.0, diabetes_risk - 0.5)
+references:
+  - id: cdc_targets
+    citation: "Centers for Disease Control and Prevention. Treatment of diabetes. https://www.cdc.gov/diabetes/treatment/index.html. Read 2026-12-28."
+    description: "Usual targets of blood sugar, 80 to 130 mg/dL before a meal and under 180 mg/dL two hours after its start, to be set with a doctor."
+  - id: stoner_2005
+    citation: "Stoner GD. Hyperosmolar hyperglycemic state. American Family Physician. 2005;71(9):1723-1730. PMID 15887451."
+    description: "A review of the state of very high glucose and loss of water in type 2 diabetes. Used for its direction and for a course of days, not for the sizes. Read as abstract."
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [dm_glucose, dm_avg, dm_med, dm_strain, dm_check_debt]
+  output_variables: [dm_glucose, dm_avg, dm_med, dm_strain, dm_check_debt, diabetes_risk]
   plans:
     - id: regular_care
       regimens:

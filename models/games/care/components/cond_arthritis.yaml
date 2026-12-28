@@ -1,15 +1,24 @@
 metadata:
   name: cond_arthritis
-  version: '2'
+  version: '3'
   lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: The parameters of stiffness, of the pain reading and of the risk have no literature source yet.
+      evidence: "Marked TODO:SOURCE: ar_base10, ar_care10, ar_flare10, ar_stiff10, ar_move_k, ar_risk_base, ar_risk_gain, ar_risk_tau_h, ar_hot10."
+      next: Find a source for each, or keep as hand-picked.
   description:
     problem: A family member with arthritis. The joints hurt more on some days than others and are stiffer in the morning; a warm pack or a massage eases them for a while.
     method: |
       - The flare ar_flare rises and falls on a cycle of four days, set by the phase ar_phase, with no random numbers, so the same start gives the same rhythm.
       - Pain ar_pain rises faster in a flare and in the stiff morning hours from 5:00 to 9:00, slower when the joints are warm and in sleep; care for the joints, given as the rise of the level of the need, lowers it.
       - Warmth ar_warm rises by a warm pack or a massage and fades with a time constant of three hours.
+      - Stiffness is the need move, moving together; it grows with sitting and with pain, and moving sets it back. Exercise lowers the pain of a worn knee somewhat in trials.
+      - The reading joint_pain is on the common scale of 0 to 10. It has a part that stays, a part that heat and care take away and a part that follows the flare.
+      - The risk arthritis_risk stands for a joint that swells and gives way. Above 0.6 the pain jumps, as in a hot swollen joint, which needs a doctor at once.
       - Every equation runs only while has_arthritis is 1.
     limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability. An infected joint comes from germs and not from missed care; the model has no infection.
       - No weather and no amount of activity.
       - No inflammation markers.
   ratings:
@@ -32,6 +41,20 @@ variables:
   ar_tau_warm_h: {type: parameter, value: 3.0, unit: hour}
   warmth: {type: input, value: 0, unit: index, description: Warmth given to the joints in the step, a warm pack 1, a massage 0.7.}
   relief_joint: {type: input, value: 0, unit: fraction, description: Rise of the joint level the game gave in the step.}
+  ar_base10: {type: parameter, value: 1.5, unit: points, description: Pain that stays with full care. A choice of the person., reference: TODO:SOURCE}
+  ar_care10: {type: parameter, value: 3.5, unit: points, description: Pain that heat and care take away. Hand-picked., reference: [TODO:SOURCE, denegar_2010]}
+  ar_flare10: {type: parameter, value: 1.5, unit: points, description: Pain of a rough day over a good one. Hand-picked., reference: TODO:SOURCE}
+  ar_stiff10: {type: parameter, value: 1.5, unit: points, description: "Pain added by full stiffness. Hand-picked, near the 12 points of 100 that exercise takes away in trials.", reference: [TODO:SOURCE, fransen_2015]}
+  ar_hot10: {type: parameter, value: 2.0, unit: points, description: Pain added when the risk is at 1. Hand-picked., reference: [TODO:SOURCE, nhs_joint]}
+  ar_move_k: {type: parameter, value: 0.05, unit: 1/hour, description: Rise of stiffness while awake. Hand-picked., reference: TODO:SOURCE}
+  ar_risk_base: {type: parameter, value: 0.08, unit: fraction, description: Risk with everything done. Hand-picked., reference: TODO:SOURCE}
+  ar_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: Risk added when everything is left undone. Hand-picked., reference: TODO:SOURCE}
+  ar_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: Time constant of the risk. Hand-picked., reference: TODO:SOURCE}
+  relief_move: {type: input, value: 0, unit: fraction, description: Rise of the level of the need to move the game gave in the step.}
+  ar_move_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "Stiffness, how much moving is due."}
+  move_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of the need to move, 1 loose and 0 stiff."}
+  joint_pain: {type: state, value: 3.2, unit: points, bounds: [0.0, 10.0], description: "Joint pain on a scale of 0 to 10, 0 none and 10 the worst."}
+  arthritis_risk: {type: state, value: 0.08, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   ar_pain:
     type: state
     value: 0.2
@@ -60,7 +83,7 @@ simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [ar_pain, ar_flare, ar_warm]
+  output_variables: [ar_pain, ar_flare, ar_warm, move_level, joint_pain, arthritis_risk]
   plans:
     - id: regular_care
       regimens:
@@ -102,3 +125,42 @@ equations:
     step_unit: hour
     dynamics:
       ar_pain: ar_pain - relief_joint + step * ar_k * speed_joint * (1.0 + ar_flare_gain * ar_flare + ar_morning_gain * (1.0 if (hour >= 5.0 and hour < 9.0) else 0.0)) * (1.0 - ar_warm_cut * min(1.0, ar_warm)) * (1.0 - 0.7 * asleep)
+  ar_stiffness:
+    description: Stiffness grows with sitting and pain, and moving together sets it back.
+    reference: fransen_2015
+    priority: 38
+    condition: has_arthritis == 1
+    step_unit: hour
+    dynamics:
+      ar_move_due: ar_move_due - relief_move + step * ar_move_k * (0.8 + 0.4 * ar_pain) * (1.0 - 0.6 * asleep) * (1.0 - inpatient)
+  ar_reading:
+    description: The pain a person would name follows within an hour or so.
+    reference: [denegar_2010, fransen_2015]
+    priority: 37
+    condition: has_arthritis == 1
+    step_unit: hour
+    dynamics:
+      joint_pain: joint_pain + (ar_base10 + ar_care10 * ar_pain + ar_flare10 * ar_flare + ar_stiff10 * ar_move_due + ar_hot10 * max(0.0, arthritis_risk - 0.6) / 0.4 - joint_pain) * (1.0 - exp(-step / 1.0))
+  ar_risk_dynamics:
+    description: The risk approaches what pain and stiffness left alone make of it.
+    priority: 20
+    condition: has_arthritis == 1
+    step_unit: hour
+    dynamics:
+      arthritis_risk: arthritis_risk + (ar_risk_base + ar_risk_gain * (1.0 - 0.8 * inpatient) * (0.55 * max(0.0, ar_pain - 0.45) / 0.55 + 0.45 * max(0.0, ar_move_due - 0.45) / 0.55) - arthritis_risk) * (1.0 - exp(-step / ar_risk_tau_h))
+  ar_move_level:
+    description: The need to move as a level.
+    priority: -9000
+    condition: has_arthritis == 1
+    dynamics:
+      move_level: 1.0 - ar_move_due
+references:
+  - id: denegar_2010
+    citation: "Denegar CR, Dougherty DR, Friedman JE, et al. Preferences for heat, cold, or contrast in patients with knee osteoarthritis affect treatment response. Clin Interv Aging. 2010;5:199-206. PMID 20711439."
+    description: "Pain fell with heat, with cold and with both in turn, more with the kind a person preferred; 48 percent preferred heat. Read as abstract."
+  - id: fransen_2015
+    citation: "Fransen M, McConnell S, Harmer AR, et al. Exercise for osteoarthritis of the knee: a Cochrane systematic review. Br J Sports Med. 2015;49(24):1554-1557. PMID 26405113."
+    description: "Exercise lowered pain by 12 points on a scale of 100 right after the program. Read as abstract."
+  - id: nhs_joint
+    citation: "NHS. Joint pain. https://www.nhs.uk/symptoms/joint-pain/. Read 2026-12-28."
+    description: "Urgent advice for a painful joint with hot swollen skin or with a high temperature."

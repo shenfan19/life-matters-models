@@ -1,0 +1,77 @@
+metadata:
+  name: shared_pill
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: The rates are hand-picked for the cadence of the game.
+      evidence: "Marked TODO:SOURCE: pill_k, pill_sleep_factor, pill_seen, pill_pk_gain."
+      next: Keep as cadence choices, or replace by the timing of a stated schedule.
+  description:
+    problem: Keeping somebody company while the regular medicine is taken, shared by the long-term illnesses.
+    method: |
+      - The due pill_due rises while awake and is set back when the medicine is taken with somebody there; its level is what the game reads.
+      - A dose is counted once in a step, from either sign of it, the input medication_dose or a rise of the level given by relief_pill. No medicine is named and no amount is given; the unit is one dose of what the doctor ordered.
+      - The illnesses read pill_taken and keep the effect of the dose themselves.
+    limitations: |
+      - One regular dose a day, three in Parkinson's disease; several medicines or times a day are not told apart. The timing that matters in Parkinson's disease is in cond_parkinson.
+      - A second dose taken too early has no harm in this file; the model must not be read as advice on doses.
+  ratings:
+    importance: 0.75 - keeping medicine regular is the most common help at home
+    variable: 0.0 - cadence of the game
+    equation: 0.25 - linear accumulation with relief
+    simulation: 0.25 - one call a day
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - a cadence, not a measurement
+imports:
+  - ./day
+variables:
+  has_diabetes: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has diabetes.}
+  has_hypertension: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has high blood pressure.}
+  has_heart: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has chronic heart failure.}
+  has_parkinson: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has Parkinson's disease.}
+  speed_pill: {type: parameter, value: 1.0, unit: dimensionless, description: Rate multiplier of the person.}
+  pill_k: {type: parameter, value: 0.04, unit: 1/hour, description: "Rise of the due while awake, so that one dose lasts a waking day. Hand-picked.", reference: TODO:SOURCE}
+  pill_sleep_factor: {type: parameter, value: 0.3, unit: dimensionless, description: Share of the rise that goes on in sleep. Hand-picked., reference: TODO:SOURCE}
+  pill_seen: {type: parameter, value: 0.05, unit: fraction, description: Rise of the level in one step from which a dose is counted. Hand-picked., reference: TODO:SOURCE}
+  pill_pk_gain: {type: parameter, value: 2.0, unit: dimensionless, description: "Extra rise as a multiple in Parkinson's disease, where a dose lasts hours. Hand-picked for three doses a day.", reference: TODO:SOURCE}
+  medication_dose: {type: input, value: 0, unit: dose, description: Doses of the regular medicine taken in the step.}
+  relief_pill: {type: input, value: 0, unit: fraction, description: "Rise of the level of the medicine need the game gave in the step, somebody there while it was taken."}
+  pill_taken: {type: state, value: 0, unit: dose, bounds: [0.0, 5.0], description: Doses counted in the step.}
+  pill_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much the regular medicine is due, 1 overdue."}
+  pill_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of the medicine need, 1 taken and 0 long overdue."}
+equations:
+  pill_counted:
+    description: One dose is counted in a step from the dose given or from the care that went with it.
+    priority: 41.9
+    condition: has_diabetes + has_hypertension + has_heart + has_parkinson >= 1
+    dynamics:
+      pill_taken: max(medication_dose, (1.0 if relief_pill > pill_seen else 0.0))
+  pill_due_dynamics:
+    description: "The due rises, more slowly in sleep and not in hospital, and care sets it back."
+    priority: 37.5
+    condition: has_diabetes + has_hypertension + has_heart + has_parkinson >= 1
+    step_unit: hour
+    dynamics:
+      pill_due: pill_due - relief_pill + step * pill_k * speed_pill * (1.0 + pill_pk_gain * has_parkinson) * (1.0 - asleep * (1.0 - pill_sleep_factor)) * (1.0 - inpatient)
+  pill_level_now:
+    description: The due as a level.
+    priority: -9000
+    condition: has_diabetes + has_hypertension + has_heart + has_parkinson >= 1
+    dynamics:
+      pill_level: 1.0 - pill_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [pill_level, pill_taken]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_pill, time_start: '08:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}

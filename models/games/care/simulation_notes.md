@@ -41,6 +41,40 @@ Four-week runs at five-minute steps, values at the end of day 28:
 
 These runs show direction and order only. The figures cited in the component files have not had a second check, and several parameters have no source yet; both are listed under `metadata.todo` in each file.
 
+## Illnesses with needs, readings and a risk
+
+`care_body` version 7 adds eight illnesses, a viral fever, asthma, high blood pressure, heart failure, a failing memory, Parkinson's disease, the time after a stroke and COVID-19, and gives diabetes and arthritis the same form. With every switch of an illness at 0, the 31 outputs of version 6 kept the same values to the last bit at each of 8064 steps, four weeks with drinks, meals, care and time in hospital drawn at random, also with the weekly states on, with low spirits, nocturia and frequent stools, and with arthritis. With diabetes on, the glucose is the same only while the risk stays below 0.5; above it the glucose of version 7 climbs.
+
+Seven-day runs from seven in the morning at five-minute steps with the clock supplied. A need calls below a threshold between 0.4 and 0.55 by day and 0 to 0.35 at night, care comes half an hour later and sets the need to 1, and meals, other drinks and the toilet look after themselves. Six random orders of answered and missed calls were run for the column in the middle.
+
+| Illness | Person file | Highest risk, every call answered | Highest risk, half answered | Day the risk reaches 1, no call answered |
+| --- | --- | --- | --- | --- |
+| Viral fever | mild | 0.11 | 0.34 to 0.45 | 3.2 |
+| Viral fever | advanced | 0.20 | 0.53 to 0.68 | 2.1 |
+| Diabetes | mild | 0.14 | 0.44 to 0.86 | 3.2 |
+| Diabetes | advanced | 0.15 | 0.76 to 0.91 | 2.1 |
+| Asthma | mild | 0.12 | 0.34 to 0.56 | 3.8 |
+| Asthma | advanced | 0.13 | 0.51 to 0.98 | 2.7 |
+| High blood pressure | mild | 0.25 | 0.47 to 0.75 | 3.5 |
+| High blood pressure | advanced | 0.29 | 0.59 to 0.95 | 2.5 |
+| Heart failure | mild | 0.22 | 0.51 to 0.74 | 3.6 |
+| Heart failure | advanced | 0.49 | 0.70 to 0.93 | 3.0 |
+| Failing memory | mild | 0.19 | 0.39 to 0.64 | 3.3 |
+| Failing memory | advanced | 0.19 | 0.51 to 0.77 | 2.2 |
+| Parkinson's disease | mild | 0.18 | 0.42 to 0.58 | 3.6 |
+| Parkinson's disease | advanced | 0.23 | 0.59 to 0.81 | 2.3 |
+| After a stroke | mild | 0.20 | 0.35 to 0.56 | 3.3 |
+| After a stroke | advanced | 0.21 | 0.53 to 0.68 | 2.2 |
+| COVID-19 | mild | 0.26 | 0.43 to 0.56 | 3.3 |
+| COVID-19 | advanced | 0.55 | 0.76 to 0.96 | 2.4 |
+| Arthritis | mild | 0.17 | 0.52 to 0.81 | 3.1 |
+| Arthritis | advanced | 0.39 | 0.77 to 0.96 | 2.9 |
+
+- In the fever the temperature peaks near 38.8 °C in the mild file and 39.7 °C in the advanced one, highest in the evening, and is back under 37.5 °C on the fourth and the fifth day. Care does not shorten this; with no care at all the illness lingers.
+- In COVID-19 the oxygen saturation is lowest on the seventh and eighth day of the run, 94.8 percent in the mild file and 91.1 in the advanced one with every call answered.
+- With no care for a week, water adds 1.7 kg in the mild file of heart failure and 3.2 kg in the advanced one.
+- The risk is an index of the game. No size in this table was compared with patient data.
+
 ## Reading the glucose results
 
 The ADA's general target for many nonpregnant adults is a peak post-meal glucose below 180 mg/dL when measured 1–2 hours after a meal begins. This model sends meal carbohydrate directly into its single glucose compartment and has no absorption delay, so its immediate simulated peaks are not measurements at that clinical time point. The comparison is a rough scale check only; it does not validate the model clinically. See [ADA Standards of Care in Diabetes—2026, Glycemic Goals](https://diabetesjournals.org/care/article/49/Supplement_1/S132/163927/6-Glycemic-Goals-Hypoglycemia-and-Hyperglycemic).

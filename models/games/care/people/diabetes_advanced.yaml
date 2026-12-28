@@ -22,3 +22,7 @@ variables:
     type: state
     value: 165.0
     unit: mg/dL
+  dm_risk_gain:
+    type: parameter
+    value: 1.9
+    unit: fraction

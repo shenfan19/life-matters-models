@@ -1,0 +1,149 @@
+metadata:
+  name: cond_stroke
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: st_alone, st_tau_train_h, st_tired_loss, st_drop, st_low_k, st_rehab_k, st_turn_k, st_swallow_k, st_risk_base, st_risk_gain, st_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An older person at home some weeks after a stroke, past the dangerous days, who practices hand and leg, has to be turned and needs somebody there at meals.
+    method: |
+      - Ability st_ability climbs toward a ceiling of the person over weeks. Regular practice, whose habit st_train builds over days, makes the climb faster; without practice it goes on more slowly.
+      - The reading st_function is the ability of the hour, less when tired and when the risk is high.
+      - The need turn is a change of position, the need swallow is somebody there at meals and sitting up straight, the need rehab is practice together.
+      - Low spirits st_low rise when practice and company are left out and slow the habit of practice.
+      - The risk stroke_risk stands mostly for food in the lungs, then for sores and clots from lying still. A second stroke comes without warning and is not modeled.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - One number stands for hand, leg and speech.
+      - The pace is of walking in one study in hospital and may differ for the hand and for speech.
+      - What to eat, how thick to make drinks and which exercises to do are for the therapist to say.
+  ratings:
+    importance: 0.75 - months of care at home follow many strokes
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+variables:
+  has_stroke: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person is recovering from a stroke.}
+  speed_rehab: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
+  st_ceiling: {type: parameter, value: 90.0, unit: '%', description: "Ability the recovery approaches. A choice of the person."}
+  st_tau_d: {type: parameter, value: 26.0, unit: day, description: "Time constant of the recovery with regular practice, so that 95 percent is done in eleven weeks.", reference: jorgensen_1995}
+  st_alone: {type: parameter, value: 0.7, unit: dimensionless, description: "Share of the pace that is left without practice at home. Hand-picked; the gain from more exercise is small in the trials.", reference: [TODO:SOURCE, kwakkel_2004]}
+  st_tau_train_h: {type: parameter, value: 72.0, unit: hour, description: "Time constant of the habit of practice. Hand-picked.", reference: TODO:SOURCE}
+  st_tired_loss: {type: parameter, value: 8.0, unit: '%', description: "Loss of function at full sleepiness. Hand-picked.", reference: TODO:SOURCE}
+  st_drop: {type: parameter, value: 15.0, unit: '%', description: "Loss when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  st_low_k: {type: parameter, value: 0.006, unit: 1/hour, description: "Rise of low spirits when practice is long overdue. Hand-picked.", reference: [TODO:SOURCE, hackett_2014]}
+  st_rehab_k: {type: parameter, value: 0.045, unit: 1/hour, description: "Rise of the need to practice while awake. Hand-picked.", reference: TODO:SOURCE}
+  st_turn_k: {type: parameter, value: 0.045, unit: 1/hour, description: "Rise of the need for a change of position. Hand-picked for the calls of the game; people who cannot turn at all need it far more often.", reference: [TODO:SOURCE, nhs_pressure]}
+  st_swallow_k: {type: parameter, value: 0.05, unit: 1/hour, description: "Rise of the need for somebody at meals while awake. Hand-picked.", reference: TODO:SOURCE}
+  st_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  st_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  st_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  stroke_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_rehab: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to practice the game gave in the step."}
+  st_rehab_due: {type: state, value: 0.3, unit: fraction, bounds: [0.0, 1.0], description: "How much practice is due, 1 long overdue."}
+  rehab_level: {type: state, value: 0.7, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_turn: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to turn the game gave in the step."}
+  st_turn_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much a change of position is due, 1 long overdue."}
+  turn_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_swallow: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for somebody at meals the game gave in the step."}
+  st_swallow_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much somebody at meals is due, 1 long overdue."}
+  swallow_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  st_ability: {type: state, value: 60.0, unit: '%', bounds: [0.0, 100.0], description: "Ability recovered so far."}
+  st_train: {type: state, value: 0.7, unit: fraction, bounds: [0.0, 1.0], description: "Habit of practice."}
+  st_low: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "Low spirits after the stroke.", reference: hackett_2014}
+  st_function: {type: state, value: 58.0, unit: '%', bounds: [0.0, 100.0], description: "What the person can do alone this hour, 100 everything."}
+equations:
+  st_recovery:
+    description: "Ability climbs over weeks, faster with practice."
+    reference: [jorgensen_1995, kwakkel_2004]
+    priority: 34
+    condition: has_stroke == 1
+    step_unit: day
+    dynamics:
+      st_train: st_train + (max(0.0, 1.0 - 1.4 * max(0.0, st_rehab_due - 0.45) / 0.55) * (1.0 - 0.4 * st_low) - st_train) * (1.0 - exp(-step * 24.0 / st_tau_train_h))
+      st_ability: st_ability + (st_ceiling - st_ability) * (1.0 - exp(-step / st_tau_d)) * (st_alone + (1.0 - st_alone) * st_train)
+  st_spirits:
+    description: "Low spirits rise when practice is long overdue and lift slowly with it."
+    reference: hackett_2014
+    priority: 33.5
+    condition: has_stroke == 1
+    step_unit: hour
+    dynamics:
+      st_low: st_low + step * st_low_k * (2.0 * max(0.0, st_rehab_due - 0.45) / 0.55 - st_low)
+  st_now:
+    description: "What the person can do this hour."
+    priority: 33
+    condition: has_stroke == 1
+    step_unit: hour
+    dynamics:
+      st_function: st_function + (st_ability - st_tired_loss * sleep_pressure - st_drop * max(0.0, stroke_risk - 0.6) / 0.4 - st_function) * (1.0 - exp(-step / 0.75))
+  st_needs:
+    description: "The needs grow and care sets them back."
+    reference: [nhs_pressure, martino_2005]
+    priority: 32
+    condition: has_stroke == 1
+    step_unit: hour
+    dynamics:
+      st_rehab_due: st_rehab_due - relief_rehab + step * st_rehab_k * speed_rehab * (1.0 - 0.8 * asleep) * (1.0 - inpatient)
+      st_turn_due: st_turn_due - relief_turn + step * st_turn_k * (1.0 + 0.4 * (60.0 - st_function) / 60.0) * (1.0 - inpatient)
+      st_swallow_due: st_swallow_due - relief_swallow + step * st_swallow_k * (1.0 - 0.9 * asleep) * (1.0 - inpatient)
+  st_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    reference: martino_2005
+    priority: 20
+    condition: has_stroke == 1
+    step_unit: hour
+    dynamics:
+      stroke_risk: stroke_risk + (st_risk_base + st_risk_gain * (1.0 - 0.8 * inpatient) * (0.45 * max(0.0, st_swallow_due - 0.45) / 0.55 + 0.35 * max(0.0, st_turn_due - 0.45) / 0.55 + 0.2 * max(0.0, st_rehab_due - 0.45) / 0.55) - stroke_risk) * (1.0 - exp(-step / st_risk_tau_h))
+  st_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_stroke == 1
+    dynamics:
+      rehab_level: 1.0 - st_rehab_due
+      turn_level: 1.0 - st_turn_due
+      swallow_level: 1.0 - st_swallow_due
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [stroke_risk, rehab_level, turn_level, swallow_level, st_function]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_rehab, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_rehab, time_start: '17:00', value: 1, label: Care}
+        - {variable: relief_turn, time_start: '11:00', value: 1, label: Care}
+        - {variable: relief_turn, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_swallow, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_swallow, time_start: '17:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: jorgensen_1995
+    citation: "Jorgensen HS, Nakayama H, Raaschou HO, Olsen TS. Recovery of walking function in stroke patients: the Copenhagen Stroke Study. Arch Phys Med Rehabil. 1995;76(1):27-32. PMID 7811170."
+    description: "In 804 patients walking recovered within eleven weeks in 95 percent of those in whom it recovered. Read as abstract."
+  - id: kwakkel_2004
+    citation: "Kwakkel G, van Peppen R, Wagenaar RC, et al. Effects of augmented exercise therapy time after stroke: a meta-analysis. Stroke. 2004;35(11):2529-2539. PMID 15472114."
+    description: "More time of exercise brings a small gain in daily activities. Read as abstract."
+  - id: martino_2005
+    citation: "Martino R, Foley N, Bhogal S, et al. Dysphagia after stroke: incidence, diagnosis, and pulmonary complications. Stroke. 2005;36(12):2756-2763. PMID 16269630."
+    description: "Swallowing trouble in 37 to 78 percent, with 3.17 times the risk of pneumonia, 11.56 times with aspiration. Read as abstract."
+  - id: hackett_2014
+    citation: "Hackett ML, Pickles K. Part I: frequency of depression after stroke: an updated systematic review and meta-analysis of observational studies. Int J Stroke. 2014;9(8):1017-1025. PMID 25117911."
+    description: "Depression in 31 percent of people after a stroke. Read as abstract."
+  - id: nhs_pressure
+    citation: "NHS. Pressure ulcers. https://www.nhs.uk/conditions/pressure-sores/. Read 2026-12-28."
+    description: "Changing position regularly relieves the pressure; when to get help."
