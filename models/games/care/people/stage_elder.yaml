@@ -1,0 +1,18 @@
+metadata:
+  name: stage_elder
+  version: '1'
+  lm_format_version: '1.1'
+  description: An older person in Care for You, who tires a little sooner and gets less back from an hour of sleep.
+  todo:
+  - "TODO:SOURCE sizes of both changes are set for the game; only the direction, sleep that is shorter and lighter with age, follows https://www.nia.nih.gov/health/sleep/sleep-and-older-adults"
+imports:
+- games/care/care_body
+variables:
+  k_rest:
+    type: parameter
+    value: 0.056
+    unit: 1/hour
+  rest_recover:
+    type: parameter
+    value: 0.085
+    unit: 1/hour
