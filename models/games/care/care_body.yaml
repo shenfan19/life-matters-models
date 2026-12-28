@@ -1,7 +1,12 @@
 metadata:
   name: care_body
-  version: '5'
+  version: '6'
   lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: dm_urine_gain, sd_rest_gain."
+      next: Find a source for each, or say in its description that it is hand-picked.
   description:
     problem: The body of a family member in Care for You, stepped every five minutes of game time. Hunger, thirst, sleepiness, bathroom urgency, and the diabetes, arthritis and low-spirits channels join where one acts on another.
     method: |
@@ -11,10 +16,13 @@ metadata:
       - Pain spoils sleep: in sleep, sleep pressure falls more slowly in proportion to joint pain.
       - Low spirits tire: awake, sleep pressure rises faster in proportion to how low the spirits are.
       - Nocturia raises night-time bladder pressure; when urgency stays high during sleep it slows recovery. Frequent stools build pressure from meals and time awake. Both feed the one bathroom need in the game.
+      - Two switches, both 0 here, add states that change over days and weeks. has_week_body runs week_fluid, week_bladder, week_bowel and week_activity for a person looked after; has_week_sleep runs week_sleep for anybody, first of all the person who gives the care. With both at 0 every variable of version 5 keeps its values step by step.
+      - With has_week_body the toilet level follows the bladder of week_bladder, and the urgency index of cond_toileting for nocturia no longer acts on sleep. High glucose adds urine. With has_week_sleep, sleep debt makes sleepiness rise faster.
       - The outputs ending in _level are the levels of the needs of the game, 1 satisfied and 0 at the bottom; the other outputs are quantities of the body for curves.
       - The first plan, example_day, is a day with three meals, drinks and a night of sleep, for runs in the engine. The plan default only declares how the game writes its inputs; in play every meal and drink comes from the game.
     limitations: |
       - The couplings are chosen by direction and given hand-picked magnitudes, not calibrated on measurements.
+      - The states over days and weeks carry their own limits in their files. Four-week runs are listed in simulation_notes.md. The studies cited are mostly of healthy or young adults, and none of these states is calibrated on people cared for at home.
       - Mood and frailty stay with the game.
       - Urine and stool urgency are simplified pressure stores; the game gives one shared bathroom action and the model applies its relief to both active stores.
   ratings:
@@ -30,11 +38,16 @@ imports:
   - ./components/cond_arthritis
   - ./components/cond_depress
   - ./components/cond_toileting
+  - ./components/week_activity
+  - ./components/week_fluid
+  - ./components/week_bowel
+  - ./components/week_bladder
+  - ./components/week_sleep
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [hunger_level, thirst_level, rest_level, sugar_level, joint_level, lowmood_level, toilet_level, urine_pressure, stool_pressure, dm_glucose, dm_avg, sleep_debt, ar_flare]
+  output_variables: [hunger_level, thirst_level, rest_level, sugar_level, joint_level, lowmood_level, toilet_level, urine_pressure, stool_pressure, dm_glucose, dm_avg, sleep_debt, ar_flare, drinks_day, serum_osm, urine_rate, bladder_urge, toilet_call, night_wakes, toilet_visits, urine_losses, pad_wet, wet_hours, bowel_per_week, bowel_days_since, bowel_count, mv_avg, leg_strength, sd_debt, sleep_short_h, attention_nights]
   plans:
     - id: example_day
       regimens:
@@ -42,6 +55,7 @@ simulation:
         - {variable: hour, value: 12, delivery: level, label: The hour is not given in this example}
         - {variable: inpatient, value: 0, delivery: level, label: At home}
         - {variable: company_need, value: 0.3, delivery: level, label: Some longing for company}
+        - {variable: toilet_help, value: 1, delivery: level, label: Somebody at hand for the toilet}
         - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
         - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
         - {variable: relief_hunger, time_start: '18:30', time_end: '19:00', value: 0.9, label: Dinner}
@@ -57,6 +71,7 @@ simulation:
         - {variable: hour, value: 12, delivery: level, label: Noon unless the game gives the hour}
         - {variable: inpatient, value: 0, delivery: level, label: At home unless the game says otherwise}
         - {variable: company_need, value: 0.3, delivery: level, label: Longing for company unless the game gives it}
+        - {variable: toilet_help, value: 0, delivery: level, label: Nobody at hand for the toilet unless the game says so}
 variables:
   has_diabetes: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has diabetes.}
   has_arthritis: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has arthritis.}
@@ -65,6 +80,8 @@ variables:
   dm_k_thirst: {type: parameter, value: 0.02, unit: 1/hour, description: Extra water deficit per hour at 100 mg/dL of glucose above 180.}
   ar_sleep_cut: {type: parameter, value: 0.5, unit: dimensionless, description: Share of the recovery in sleep lost at full joint pain.}
   dp_rest_gain: {type: parameter, value: 0.5, unit: dimensionless, description: Extra rise of sleepiness at the lowest spirits, as a share of the normal rise.}
+  dm_urine_gain: {type: parameter, value: 30.0, unit: mL/h, description: Extra urine at 100 mg/dL of glucose above 180. The direction is textbook osmotic diuresis and the size is hand-picked., reference: TODO:SOURCE}
+  sd_rest_gain: {type: parameter, value: 1.0, unit: dimensionless, description: Extra rise of sleepiness awake at a sleep debt of 1 as a share of the normal rise. Hand-picked., reference: TODO:SOURCE}
   hunger_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the hunger need.}
   thirst_level: {type: state, value: 0.85, unit: fraction, bounds: [0.0, 1.0], description: Level of the thirst need.}
   rest_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the rest need.}
@@ -103,10 +120,23 @@ equations:
   nocturia_disturbs_sleep:
     description: High bladder pressure during sleep makes recovery slower until the person gets up to use the toilet.
     priority: 34.7
-    condition: has_nocturia == 1
+    condition: has_nocturia == 1 and has_week_body == 0
     step_unit: hour
     dynamics:
       sleep_pressure: sleep_pressure + step * asleep * ur_sleep_cut * max(0.0, urine_pressure - ur_sleep_threshold) / (1.0 - ur_sleep_threshold) + asleep * ur_wake_cost * relief_toilet
+  glucose_urine:
+    description: Glucose above 180 mg/dL adds urine.
+    priority: 39.15
+    condition: has_diabetes == 1 and has_week_body == 1
+    dynamics:
+      fl_extra_urine: dm_urine_gain * max(0.0, (dm_glucose - 180.0) / 100.0)
+  debt_tires:
+    description: Sleep debt makes the person tire faster while awake.
+    priority: 35.3
+    condition: has_week_sleep == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * (1.0 - asleep) * k_rest * speed_rest * sd_rest_gain * max(0.0, sd_smooth)
   levels:
     description: Quantities of the body as levels of the needs of the game.
     priority: -9000
@@ -118,6 +148,12 @@ equations:
       joint_level: 1.0 - ar_pain
       lowmood_level: 1.0 - dp_low
       toilet_level: 1.0 - max((urine_pressure if (has_nocturia == 1) else 0.0), (stool_pressure if (has_frequent_stool == 1) else 0.0))
+  toilet_level_week:
+    description: With the weekly states on, the bathroom need follows the bladder, together with stool urgency when that condition is present.
+    priority: -9001
+    condition: has_week_body == 1
+    dynamics:
+      toilet_level: 1.0 - max(bladder_urge, (stool_pressure if (has_frequent_stool == 1) else 0.0))
 optimization:
   method: nsga2
   start_date: '2026-01-01'

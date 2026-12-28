@@ -1,0 +1,108 @@
+metadata:
+  name: week_bladder
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: bl_capacity, bl_residual."
+      next: Find a source for each, or say in its description that it is hand-picked.
+    - type: quality
+      issue: The comparison with the cited studies has not been reviewed.
+      evidence: The four-week plans run and move in the expected direction (simulation_notes.md); no second check of the cited figures has been made.
+      next: Check each cited figure against its source, then remove this item.
+  description:
+    problem: When an older person needs the toilet, by day and by night, and what happens when nobody comes in time.
+    method: |
+      - Urine from week_fluid fills the bladder. Urge starts at 40 percent of the capacity and is complete when it is full; the person calls at 70 percent.
+      - A call made asleep counts as a night waking.
+      - With help at hand the call is answered in the same step; otherwise the bladder keeps filling, and urine is lost when it is full. The time left after a call therefore depends on how fast urine is being made.
+      - A visit written by the game as toilet relief empties the bladder whether or not the person had called.
+      - Stool held back lowers the capacity.
+      - After a loss the clothing stays wet until it is changed or a visit follows; the hours are counted.
+    limitations: |
+      - One deterministic threshold stands for sensation; infection, retention, prostate or pelvic floor disease, medicines and dementia are not modeled.
+      - Wet hours are a count of exposure. No skin wound is derived from them.
+      - Counts are of the model, not a prediction for a person.
+  ratings:
+    importance: 0.75 - night waking and urine loss decide how a night of home care goes
+    variable: 0.5 - thresholds and the effect of a full rectum from studies, capacity by hand
+    equation: 0.25 - self-built threshold model
+    simulation: 0.5 - night wakings and the night share of urine compared with definitions
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - frequency of loss not compared with data
+imports:
+  - ./day
+  - ./cond_toileting
+  - ./week_fluid
+  - ./week_bowel
+variables:
+  toilet_help: {type: input, value: 0, unit: dimensionless, bounds: [0.0, 1.0], description: "1 while somebody is at hand, or the person can go alone, so that a call is answered at once."}
+  pad_change: {type: input, value: 0, unit: count, bounds: [0.0, 100.0], description: Wet clothing or a pad was changed in the step.}
+  bl_capacity: {type: parameter, value: 350.0, unit: mL, description: "Bladder capacity of an older adult; 200 incontinent women of 55 and over had a mean of 377 mL.", reference: TODO:SOURCE}
+  bl_residual: {type: parameter, value: 20.0, unit: mL, description: Urine left after emptying., reference: TODO:SOURCE}
+  bl_first: {type: parameter, value: 0.4, unit: fraction, description: Filling at which urge begins., reference: wyndaele_1998}
+  bl_strong: {type: parameter, value: 0.7, unit: fraction, description: Filling at which the person calls., reference: wyndaele_1998}
+  bl_full_cut: {type: parameter, value: 0.26, unit: fraction, description: Fall of the capacity when much stool is held back., reference: panayi_2011}
+  bl_volume: {type: state, value: 60.0, unit: mL, bounds: [0.0, 2000.0], description: Urine in the bladder.}
+  bl_fill: {type: state, value: 0.17, unit: fraction, bounds: [0.0, 3.0], description: Filling as a share of the present capacity.}
+  bladder_urge: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Urge to pass urine, 0 none and 1 when it cannot be held."}
+  toilet_call: {type: state, value: 0.0, unit: dimensionless, bounds: [0.0, 1.0], description: 1 from the moment the person calls until the bladder is emptied or lost.}
+  night_wakes: {type: state, value: 0.0, unit: count, bounds: [0.0, 100000.0], description: Calls made asleep since the start.}
+  toilet_visits: {type: state, value: 0.0, unit: count, bounds: [0.0, 100000.0], description: Calls answered by help at hand since the start.}
+  urine_losses: {type: state, value: 0.0, unit: count, bounds: [0.0, 100000.0], description: Times the bladder was full before anybody came since the start.}
+  pad_wet: {type: state, value: 0.0, unit: dimensionless, bounds: [0.0, 1.0], description: 1 while the clothing or pad is wet.}
+  wet_hours: {type: state, value: 0.0, unit: hour, bounds: [0.0, 100000.0], description: Hours spent wet since the start.}
+equations:
+  week_bladder_fills:
+    description: Urine fills the bladder and a written visit empties it; the filling is a share of a capacity lowered by held stool.
+    reference: panayi_2011
+    priority: 26
+    condition: has_week_body == 1
+    step_unit: hour
+    dynamics:
+      bl_volume: max(min(bl_residual, bl_volume), bl_volume - bl_capacity * max(0.0, relief_toilet)) + step * urine_rate
+      bl_fill: bl_volume / (bl_capacity * (1.0 - bl_full_cut * bw_full))
+      pad_wet: '0.0 if (pad_change > 0.0 or relief_toilet > 0.0) else pad_wet'
+  week_call:
+    description: The person calls once the filling passes the strong desire to go; asleep this is a night waking.
+    reference: wyndaele_1998
+    priority: 25
+    condition: has_week_body == 1 and toilet_call < 0.5 and bl_fill >= bl_strong
+    dynamics:
+      toilet_call: '1.0'
+      night_wakes: night_wakes + (1.0 if asleep >= 0.5 else 0.0)
+  week_call_answered:
+    description: Help at hand brings the person to the toilet.
+    priority: 24
+    condition: has_week_body == 1 and toilet_call >= 0.5 and toilet_help >= 0.5
+    dynamics:
+      bl_volume: bl_residual
+      toilet_visits: toilet_visits + 1.0
+      pad_wet: '0.0'
+  week_urine_lost:
+    description: A full bladder empties by itself.
+    priority: 23
+    condition: has_week_body == 1 and bl_volume >= bl_capacity * (1.0 - bl_full_cut * bw_full)
+    dynamics:
+      bl_volume: bl_residual
+      urine_losses: urine_losses + 1.0
+      pad_wet: '1.0'
+  week_urge:
+    description: Urge follows the filling; an emptied bladder ends the call; wet hours are counted.
+    reference: wyndaele_1998
+    priority: 22
+    condition: has_week_body == 1
+    step_unit: hour
+    dynamics:
+      bl_fill: bl_volume / (bl_capacity * (1.0 - bl_full_cut * bw_full))
+      bladder_urge: min(1.0, max(0.0, (bl_fill - bl_first) / (1.0 - bl_first)))
+      toilet_call: 0.0 if bl_fill < bl_first else toilet_call
+      wet_hours: wet_hours + step * pad_wet
+references:
+  - id: wyndaele_1998
+    citation: "Wyndaele JJ. The normal pattern of perception of bladder filling during cystometry studied in 38 young healthy volunteers. J Urol. 1998;160(2):479-481. PMID 9679902."
+    description: "Sensations come in a fixed order. The averages of 40 percent of capacity for the first sensation and 70 percent for strong desire are from a book chapter that cites it, doi 10.1007/978-1-4939-1764-8_13, read as abstract."
+  - id: panayi_2011
+    citation: "Panayi DC, Khullar V, Digesu GA, et al. Rectal distension: the effect on bladder function. Neurourology and Urodynamics. 2011;30(3):344-347. doi 10.1002/nau.20944."
+    description: "In 30 women a filled rectal balloon lowered the volume at strong desire by 33 percent and the capacity by 26 percent. Read as abstract. In children the response went either way."

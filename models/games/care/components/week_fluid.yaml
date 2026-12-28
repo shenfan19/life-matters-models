@@ -1,0 +1,135 @@
+metadata:
+  name: week_fluid
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: fl_tau_gut_h, fl_tbw_l, fl_in_other, fl_out_other, fl_u_floor, fl_u_fast, fl_u_slow, fl_w_fast, fl_w_slow, fl_osm_ref, fl_mean_tau_d."
+      next: Find a source for each, or say in its description that it is hand-picked.
+    - type: quality
+      issue: The comparison with the cited studies has not been reviewed.
+      evidence: The four-week plans run and move in the expected direction (simulation_notes.md); no second check of the cited figures has been made.
+      next: Check each cited figure against its source, then remove this item.
+  description:
+    problem: Body water of an older person over days. What is drunk appears in the bladder hours later, and too little drink over several days shows in the blood.
+    method: |
+      - A drink is the thirst relief of the game times a volume. It waits in the gut and is absorbed with a short time constant.
+      - Food and metabolism give water and skin, lungs and stool lose water at steady rates.
+      - Urine rises with water above the normal amount and falls with a deficit toward the least the kidneys can make, so a drink is excreted over hours.
+      - With nocturia, part of the water pools in the legs during the day and returns while lying down, which moves urine into the night.
+      - Serum osmolality follows from the change of total body water at fixed solute.
+      - A slow running mean gives the drinks of a day.
+    limitations: |
+      - Salt, sweating in heat or fever, medicines that act on the kidneys, and heart or kidney disease are not modeled. A person told by a clinician to limit fluid is outside the model.
+      - The thirst of daily_needs is a game quantity and does not follow the deficit; blunted thirst in old age is not modeled as such.
+      - Osmolality here is a prediction from water alone and not a measurement.
+      - Deficits above about 3 L, five percent of body mass, are outside the range of the studies; without drinks the state runs to its bound in under two weeks and says nothing about survival.
+  ratings:
+    importance: 0.75 - low intake is common among older people who depend on others for drinks
+    variable: 0.5 - excretion, drinks and threshold from literature, steady water inputs and urine floor by hand
+    equation: 0.5 - water balance with a self-built urine curve
+    simulation: 0.5 - water load and one day without drinks compared with studies
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.5 - excretion of a load and one-day loss are of the measured size, low intake over weeks is not compared
+imports:
+  - ./day
+  - ./daily_needs
+  - ./cond_toileting
+variables:
+  fl_ml_per_relief: {type: parameter, value: 1000.0, unit: mL, description: "Volume of drinks that raises the thirst level by one, so a relief of 0.3 is 300 mL; the six drinks of the example day give 1.8 L.", reference: volkert_2022}
+  fl_tau_gut_h: {type: parameter, value: 0.3, unit: hour, description: Time constant of absorption from the gut., reference: TODO:SOURCE}
+  fl_tbw_l: {type: parameter, value: 30.0, unit: L, description: Total body water of an older adult of about 60 kg., reference: TODO:SOURCE}
+  fl_in_other: {type: parameter, value: 900.0, unit: mL/day, description: "Water from food, about 650 mL, and from metabolism, about 250 mL.", reference: TODO:SOURCE}
+  fl_out_other: {type: parameter, value: 950.0, unit: mL/day, description: "Water lost through skin, lungs and stool in a temperate room.", reference: TODO:SOURCE}
+  fl_u_floor: {type: parameter, value: 21.0, unit: mL/h, description: "Least urine at a large deficit, about 500 mL a day.", reference: TODO:SOURCE}
+  fl_u_fast: {type: parameter, value: 34.0, unit: mL/h, description: Part of the resting urine that goes with a small deficit., reference: TODO:SOURCE}
+  fl_u_slow: {type: parameter, value: 18.0, unit: mL/h, description: Part of the resting urine that goes only with a large deficit as older kidneys concentrate less., reference: TODO:SOURCE}
+  fl_w_fast: {type: parameter, value: 150.0, unit: mL, description: Deficit over which the first part falls to 37 percent., reference: TODO:SOURCE}
+  fl_w_slow: {type: parameter, value: 1200.0, unit: mL, description: Deficit over which the second part falls to 37 percent., reference: TODO:SOURCE}
+  fl_k_excrete: {type: parameter, value: 0.35, unit: 1/hour, description: "Rate at which water above the normal amount is excreted, between the 41 percent in two hours and the 93 percent in four hours reported in old adults.", reference: [crowe_1987, faull_1993]}
+  fl_pool_day: {type: parameter, value: 35.0, unit: mL/h, description: Water that pools in the legs while up with nocturia., reference: kiba_2016}
+  fl_pool_tau_h: {type: parameter, value: 3.0, unit: hour, description: Time constant of its return while lying down., reference: kiba_2016}
+  fl_osm_ref: {type: parameter, value: 289.0, unit: mOsm/kg, description: Serum osmolality at the normal amount of water., reference: TODO:SOURCE}
+  fl_mean_tau_d: {type: parameter, value: 2.0, unit: day, description: Time constant of the running mean of drinks., reference: TODO:SOURCE}
+  fl_gut: {type: state, value: 0.0, unit: mL, bounds: [0.0, 5000.0], description: Water drunk and not yet absorbed.}
+  fl_body: {type: state, value: 0.0, unit: mL, bounds: [-6000.0, 6000.0], description: Body water above or below the normal amount.}
+  fl_pool: {type: state, value: 0.0, unit: mL, bounds: [0.0, 3000.0], description: Water pooled in the legs.}
+  fl_extra_urine: {type: state, value: 0.0, unit: mL/h, bounds: [0.0, 300.0], description: "Urine added from outside this component, such as by high glucose."}
+  urine_rate: {type: state, value: 73.0, unit: mL/h, bounds: [0.0, 900.0], description: Rate at which urine enters the bladder.}
+  drinks_day: {type: state, value: 1800.0, unit: mL/day, bounds: [0.0, 10000.0], description: Running mean of the drinks of a day over about two days.}
+  serum_osm: {type: state, value: 289.0, unit: mOsm/kg, bounds: [240.0, 420.0], description: Serum osmolality predicted from body water; above 300 is the action threshold of the ESPEN guideline for low-intake dehydration., reference: volkert_2022}
+equations:
+  week_drink:
+    description: A drink enters the gut; its volume enters the running mean.
+    reference: volkert_2022
+    priority: 39.6
+    condition: has_week_body == 1
+    step_unit: hour
+    dynamics:
+      fl_gut: fl_gut + fl_ml_per_relief * max(0.0, relief_thirst)
+      drinks_day: drinks_day * exp(-step / (24.0 * fl_mean_tau_d)) + fl_ml_per_relief * max(0.0, relief_thirst) / fl_mean_tau_d
+  week_absorb:
+    description: Water is absorbed from the gut; food and metabolism add water, and skin, lungs and stool lose it.
+    priority: 39.5
+    condition: has_week_body == 1
+    step_unit: hour
+    dynamics:
+      fl_body: fl_body + fl_gut * (1.0 - exp(-step / fl_tau_gut_h)) + step * (fl_in_other - fl_out_other) / 24.0
+  week_gut_empties:
+    description: What was absorbed leaves the gut.
+    priority: 39.4
+    condition: has_week_body == 1
+    step_unit: hour
+    dynamics:
+      fl_gut: fl_gut * exp(-step / fl_tau_gut_h)
+  week_leg_pool_fills:
+    description: With nocturia, water pools in the legs while up.
+    reference: kiba_2016
+    priority: 39.3
+    condition: has_week_body == 1 and has_nocturia == 1 and asleep < 0.5
+    step_unit: hour
+    dynamics:
+      fl_pool: fl_pool + step * fl_pool_day
+      fl_body: fl_body - step * fl_pool_day
+  week_leg_pool_returns:
+    description: Lying down brings the pooled water back into the circulation.
+    reference: kiba_2016
+    priority: 39.2
+    condition: has_week_body == 1 and asleep >= 0.5
+    step_unit: hour
+    dynamics:
+      fl_body: fl_body + fl_pool * (1.0 - exp(-step / fl_pool_tau_h))
+      fl_pool: fl_pool * exp(-step / fl_pool_tau_h)
+  week_urine:
+    description: Urine rises in proportion to water above the normal amount and falls toward its least volume with a deficit.
+    reference: [crowe_1987, faull_1993]
+    priority: 39.1
+    condition: has_week_body == 1
+    dynamics:
+      urine_rate: fl_u_floor + fl_extra_urine + (fl_u_fast + fl_u_slow + fl_k_excrete * fl_body if fl_body > 0.0 else fl_u_fast * exp(fl_body / fl_w_fast) + fl_u_slow * exp(fl_body / fl_w_slow))
+  week_urine_leaves:
+    description: Urine leaves body water; osmolality follows from the change of total body water.
+    reference: volkert_2022
+    priority: 39.0
+    condition: has_week_body == 1
+    step_unit: hour
+    dynamics:
+      fl_body: fl_body - step * urine_rate
+      serum_osm: fl_osm_ref * fl_tbw_l / (fl_tbw_l + (fl_body + fl_pool) / 1000.0)
+references:
+  - id: volkert_2022
+    citation: "Volkert D, Beck AM, Cederholm T, et al. ESPEN practical guideline: Clinical nutrition and hydration in geriatrics. Clinical Nutrition. 2022;41(4):958-989. PMID 35306388."
+    description: "Older women should be offered at least 1.6 L and older men at least 2.0 L of drinks a day unless a clinical condition calls for another approach; serum osmolality above 300 mOsm/kg identifies low-intake dehydration."
+  - id: crowe_1987
+    citation: "Crowe MJ, Forsling ML, Rolls BJ, Phillips PA, Ledingham JG, Smith RF. Altered water excretion in healthy elderly men. Age and Ageing. 1987;16(5):285-293."
+    description: "Two hours after 20 mL/kg of water, six old men had excreted 41 percent of the load and young men all of it. Read as abstract."
+  - id: faull_1993
+    citation: "Faull CM, Holmes C, Baylis PH. Water balance in elderly people: is there a deficiency of vasopressin? Age and Ageing. 1993;22(2):114-120. PMID 8470557."
+    description: "With the same load the old excreted more slowly at the peak, yet 93 percent was out at four hours, as in the young. Read as abstract."
+  - id: shirreffs_2004
+    citation: "Shirreffs SM, Merson SJ, Fraser SM, Archer DT. The effects of fluid restriction on hydration status and subjective feelings in man. British Journal of Nutrition. 2004;91(6):951-958."
+    description: "Healthy adults lost 1.0, 1.8 and 2.7 percent of body mass after 13, 24 and 37 hours without drinks. Used to compare a run, not to set a value."
+  - id: kiba_2016
+    citation: "Kiba K, Hirayama A, Yoshikawa M, et al. The influence of change in body water distribution caused by changing position upon nocturia in older men. Hinyokika Kiyo. 2016;62(5):243-248. PMID 27320115."
+    description: "In 29 older men with nocturnal polyuria, leg fluid went with urine production before the first night void, r 0.57. A 2011 study, PMID 21316091, found no partial correlation. Direction only, disputed; the volumes here are hand-picked."

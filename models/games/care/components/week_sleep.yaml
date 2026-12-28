@@ -1,0 +1,82 @@
+metadata:
+  name: week_sleep
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: sd_smooth_d."
+      next: Find a source for each, or say in its description that it is hand-picked.
+    - type: quality
+      issue: The comparison with the cited studies has not been reviewed.
+      evidence: The four-week plans run and move in the expected direction (simulation_notes.md); no second check of the cited figures has been made.
+      next: Check each cited figure against its source, then remove this item.
+  description:
+    problem: What weeks of short or interrupted nights do to a person who looks after another, and why one long night does not undo it.
+    method: |
+      - Debt moves toward 1 while awake and toward a value below zero in restoring sleep, both with the same time constant of days. It balances at zero when the nightly need is met.
+      - Sleep restores fully only after it has run undisturbed for a while, so each waking costs its own length and about half an hour more.
+      - A smoothed debt removes the swing between morning and evening. It is read in two units, the nightly shortage it would settle at, and nights without sleep with the same loss of attention.
+      - Sleepiness itself stays in daily_needs and recovers within a night or two, so a person can feel rested before the debt is paid.
+    limitations: |
+      - The studies are of healthy young adults on fixed schedules; how much the work or care of a tired person suffers is not derived.
+      - The clock of the body, naps at odd hours, caffeine and differences between people are not modeled.
+      - The time constant of seven days and the half hour lost at each waking are hand-picked between studies.
+  ratings:
+    importance: 0.75 - broken nights are the common lot of people who give care at home
+    variable: 0.5 - need, scale and cost of waking bracketed by experiments, time constant by hand
+    equation: 0.5 - first-order debt after the idea of a published unified model, simplified
+    simulation: 0.75 - fourteen days at six and four hours, and recovery, compared with experiments
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.5 - dose and course match experiments in young adults, carers not compared
+imports:
+  - ./day
+variables:
+  sd_need_h: {type: parameter, value: 8.0, unit: hour, description: "Uninterrupted night that keeps the debt level; the estimate was 8.16 h, s.e. 0.73, with large differences between people.", reference: van_dongen_2003}
+  sd_settle_h: {type: parameter, value: 0.5, unit: hour, description: "Time constant with which sleep becomes fully restoring after it starts, and so the extra loss at each waking. Taking the experiment at face value would give 0.75.", reference: kahn_2014}
+  sd_tau_d: {type: parameter, value: 7.0, unit: day, description: Time constant of the debt. Hand-picked., reference: [rajdev_2013, kitamura_2016]}
+  sd_per_night: {type: parameter, value: 0.235, unit: fraction, description: Debt after fourteen nights of six hours in this model; the study found lapses equal to one night without sleep., reference: van_dongen_2003}
+  sd_smooth_d: {type: parameter, value: 1.0, unit: day, description: Time constant of the smoothing., reference: TODO:SOURCE}
+  sd_depth: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "How far sleep has settled since the last waking, 1 fully restoring."}
+  sd_restore: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: Restoring part of the present step.}
+  sd_debt: {type: state, value: 0.0, unit: fraction, bounds: [-0.3, 1.0], description: "Sleep debt; 0 when the need is met, 1 the limit of no sleep. Below zero after long sleep."}
+  sd_smooth: {type: state, value: 0.0, unit: fraction, bounds: [-0.3, 1.0], description: Debt without the swing of the day.}
+  sleep_short_h: {type: state, value: 0.0, unit: hour, bounds: [0.0, 8.0], description: "Nightly shortage of sleep at which the present debt would settle, in hours a night."}
+  attention_nights: {type: state, value: 0.0, unit: night, bounds: [0.0, 5.0], description: Loss of sustained attention as the number of nights without sleep that give the same number of lapses.}
+equations:
+  week_sleep_depth:
+    description: Sleep settles after it starts and waking resets it; the restoring part of a step is the mean over the step.
+    reference: kahn_2014
+    priority: 21
+    condition: has_week_sleep == 1
+    step_unit: hour
+    dynamics:
+      sd_restore: (1.0 - (1.0 - sd_depth) * sd_settle_h / step * (1.0 - exp(-step / sd_settle_h))) if asleep >= 0.5 else 0.0
+      sd_depth: (1.0 - (1.0 - sd_depth) * exp(-step / sd_settle_h)) if asleep >= 0.5 else 0.0
+  week_sleep_debt:
+    description: "Debt rises toward 1 in the time that does not restore and falls in the time that does; both rates balance over a day at the nightly need."
+    reference: [van_dongen_2003, rajdev_2013]
+    priority: 20
+    condition: has_week_sleep == 1
+    step_unit: day
+    dynamics:
+      sd_debt: sd_debt + step / sd_tau_d * (1.0 - sd_restore * 24.0 / (sd_need_h - sd_settle_h) - sd_debt)
+      sd_smooth: sd_smooth + (sd_debt - sd_smooth) * (1.0 - exp(-step / sd_smooth_d))
+      sleep_short_h: sd_need_h * max(0.0, sd_smooth)
+      attention_nights: max(0.0, sd_smooth) / sd_per_night
+references:
+  - id: van_dongen_2003
+    citation: "Van Dongen HPA, Maislin G, Mullington JM, Dinges DF. The cumulative cost of additional wakefulness. Sleep. 2003;26(2):117-126."
+    description: "Lapses of attention grew over fourteen days at six and at four hours in bed and reached the level of one and of two nights without sleep; sleepiness rose little. At eight hours they did not rise significantly. Full text read."
+  - id: kahn_2014
+    citation: "Kahn M, Fridenson S, Lerer R, Bar-Haim Y, Sadeh A. Effects of one night of induced night-wakings versus sleep restriction on sustained attention and mood: a pilot study. Sleep Medicine. 2014;15(7):825-832."
+    description: "In 61 young adults, four wakings of about 15 minutes in eight hours in bed did not differ from one night of four hours. A pilot, one night; no difference found is not proof of equality. Read as abstract."
+  - id: rajdev_2013
+    citation: "Rajdev P, Thorsley D, Rajaraman S, et al. A unified mathematical model to quantify performance impairment for both chronic sleep restriction and total sleep deprivation. J Theor Biol. 2013;331:66-77."
+    description: "A sleep debt from the history of sleep and wake, with recent days counting more, explains slow recovery. Only the idea is taken; its equations and constants were not available to copy."
+  - id: kitamura_2016
+    citation: "Kitamura S, Katayose Y, Nakazaki K, et al. Estimating individual optimal sleep duration and potential sleep debt. Scientific Reports. 2016;6:35812."
+    description: "With twelve hours in bed, a habitual shortage of one hour took four days to clear in young men. Full text read."
+  - id: ochab_2021
+    citation: "Ochab JK, Szwed J, Oleś K, et al. Observing changes in human functioning during induced sleep deficiency and recovery periods. PLoS ONE. 2021;16(9):e0255771."
+    description: "After ten days with about 30 percent less sleep, seven days of recovery restored mean reaction time only. Used to compare a run. Read as abstract."

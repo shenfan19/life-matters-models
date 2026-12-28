@@ -14,6 +14,33 @@ These seven-day, five-minute runs are synthetic checks of the Care for You model
 - In the frequent-stool plan, three bathroom visits per day kept stool pressure at mean 0.27 (maximum 0.81), ending at 0.27; missed visits drove it to mean 0.96 and the upper bound. The regular plan adds post-meal urgency and the time-awake buildup, so it produces repeated daytime toilet needs without forcing the index to stay saturated when help is available.
 - As a loose scale check only, the Australian Government describes usual bowel frequency as ranging from three times a week to three times a day, while healthdirect defines nocturia as waking more than once at night to urinate. The model schedules three stool-related visits daily and two nocturnal visits in its supported nocturia scenario; these are gameplay scenarios, not clinical calibration. [Australian Government bladder and bowel health](https://www.health.gov.au/topics/bladder-and-bowel/about-bladder-and-bowel-health/what-is-bladder-and-bowel-health?language=en), [healthdirect nocturia](https://www.healthdirect.gov.au/symptoms/frequent-urination).
 
+## States over days and weeks
+
+`care_body` version 6 adds two switches, `has_week_body` and `has_week_sleep`, both 0 by default. With both at 0, all 18 plans of the version 5 library that produce output gave the same values at every step for the outputs they share.
+
+Four-week runs at five-minute steps, values at the end of day 28:
+
+| Plan of `week_elder` | Serum osmolality, mOsm/kg | Night wakings, total | Urine losses, total | Bowel movements a week | Leg strength |
+| --- | --- | --- | --- | --- | --- |
+| good_care | 290 | 47 | 0 | 6.3 | 0.99 |
+| late_drinks | 288 | 82 | 0 | 6.3 | 0.99 |
+| low_drinks | 312 | 27 | 0 | 5.0 | 0.99 |
+| no_night_help | 290 | 54 | 29 | 6.3 | 0.99 |
+| no_walking | 290 | 54 | 0 | 3.8 | 0.74 |
+| low_and_still | 312 | 31 | 0 | 3.1 | 0.74 |
+
+| Plan of `week_carer` | Sleep debt |
+| --- | --- |
+| whole_nights | 0.04 |
+| woken_twice | 0.29 |
+| woken_then_whole | 0.07 |
+| woken_then_long | -0.11 |
+| weekend_catch_up | 0.18 |
+| six_hours | 0.29 |
+| four_hours | 0.54 |
+
+These runs show direction and order only. The figures cited in the component files have not had a second check, and several parameters have no source yet; both are listed under `metadata.todo` in each file.
+
 ## Reading the glucose results
 
 The ADA's general target for many nonpregnant adults is a peak post-meal glucose below 180 mg/dL when measured 1–2 hours after a meal begins. This model sends meal carbohydrate directly into its single glucose compartment and has no absorption delay, so its immediate simulated peaks are not measurements at that clinical time point. The comparison is a rough scale check only; it does not validate the model clinically. See [ADA Standards of Care in Diabetes—2026, Glycemic Goals](https://diabetesjournals.org/care/article/49/Supplement_1/S132/163927/6-Glycemic-Goals-Hypoglycemia-and-Hyperglycemic).

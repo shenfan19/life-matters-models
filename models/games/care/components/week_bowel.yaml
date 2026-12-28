@@ -1,0 +1,78 @@
+metadata:
+  name: week_bowel
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: bw_tau_d, bw_empty, bw_load_usual, bw_load_full."
+      next: Find a source for each, or say in its description that it is hand-picked.
+    - type: quality
+      issue: The comparison with the cited studies has not been reviewed.
+      evidence: The four-week plans run and move in the expected direction (simulation_notes.md); no second check of the cited figures has been made.
+      next: Check each cited figure against its source, then remove this item.
+  description:
+    problem: Bowel movements become fewer over days when an older person drinks little and hardly moves.
+    method: |
+      - The usual number of movements a day falls linearly with the mean daily drinks between 2.5 L and 0.5 L, and with inactivity.
+      - The current number follows that target over one to two days, on top of the running means of drinks and activity.
+      - A counter fills at the current number a day and a movement happens when it reaches one, which gives days since the last movement.
+      - Stool held back grows by one day of stool a day and is emptied in proportion to the number of movements.
+    limitations: |
+      - Diet, fiber, opioids, laxatives and other medicines are not modeled; after an operation medicines are often the larger cause.
+      - The effect of fluid comes from eight young men, and drinking more than usual has not been shown to help constipation.
+      - The size of the effect of inactivity is hand-picked; only its direction is from a study.
+      - Movements are deterministic and evenly spaced.
+  ratings:
+    importance: 0.5 - constipation is frequent in older people with little drink and movement
+    variable: 0.25 - one small trial for fluid, direction only for inactivity
+    equation: 0.25 - self-built
+    simulation: 0.5 - fluid restriction for a week compared with the trial used to set it
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - magnitude for older people not compared
+imports:
+  - ./day
+  - ./week_fluid
+  - ./week_activity
+variables:
+  bw_usual: {type: parameter, value: 1.0, unit: 1/day, description: Movements a day with ample drinks and activity., reference: klauser_1990}
+  bw_fluid_cut: {type: parameter, value: 0.29, unit: fraction, description: "Fall of the number between 2.5 L and 0.5 L of drinks a day, from 6.9 to 4.9 a week.", reference: klauser_1990}
+  bw_still_cut: {type: parameter, value: 0.4, unit: fraction, description: Fall of the number with no time on the feet. Direction from the study; the size is hand-picked., reference: iovino_2013}
+  bw_tau_d: {type: parameter, value: 1.5, unit: day, description: Time over which the number follows its causes., reference: TODO:SOURCE}
+  bw_empty: {type: parameter, value: 0.5, unit: fraction, description: Share of the held stool that leaves in one movement., reference: TODO:SOURCE}
+  bw_load_usual: {type: parameter, value: 2.2, unit: day, description: Stool held in the usual state., reference: TODO:SOURCE}
+  bw_load_full: {type: parameter, value: 4.7, unit: day, description: "Stool held at three movements a week, the frequency below which the Rome criteria count one sign of constipation.", reference: TODO:SOURCE}
+  bowel_per_week: {type: state, value: 6.3, unit: 1/week, bounds: [0.0, 40.0], description: Current number of bowel movements a week.}
+  bw_ready: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 2.0], description: Progress toward the next movement.}
+  bowel_days_since: {type: state, value: 0.0, unit: day, bounds: [0.0, 60.0], description: Days since the last bowel movement.}
+  bowel_count: {type: state, value: 0.0, unit: count, bounds: [0.0, 100000.0], description: Bowel movements since the start.}
+  bw_load: {type: state, value: 2.2, unit: day, bounds: [0.0, 30.0], description: "Stool held back, in days of production."}
+  bw_full: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "How far the held stool is from the usual amount toward the amount at three movements a week."}
+equations:
+  week_bowel_rate:
+    description: The number of movements follows drinks and activity over days; held stool grows and is emptied.
+    reference: [klauser_1990, iovino_2013]
+    priority: 28
+    condition: has_week_body == 1
+    step_unit: day
+    dynamics:
+      bowel_per_week: bowel_per_week + (7.0 * bw_usual * (1.0 - bw_fluid_cut * (2500.0 - min(2500.0, max(500.0, drinks_day))) / 2000.0) * (1.0 - bw_still_cut * mv_inactive) - bowel_per_week) * (1.0 - exp(-step / bw_tau_d))
+      bw_ready: bw_ready + step * bowel_per_week / 7.0
+      bowel_days_since: bowel_days_since + step
+      bw_load: bw_load + step * (1.0 - bw_empty * bowel_per_week / 7.0 * bw_load)
+      bw_full: min(1.0, max(0.0, (bw_load - bw_load_usual) / (bw_load_full - bw_load_usual)))
+  week_bowel_movement:
+    description: A movement happens when the counter is full.
+    priority: 27
+    condition: has_week_body == 1 and bw_ready >= 1.0
+    dynamics:
+      bw_ready: bw_ready - 1.0
+      bowel_days_since: '0.0'
+      bowel_count: bowel_count + 1.0
+references:
+  - id: klauser_1990
+    citation: "Klauser AG, Beck A, Schindlbeck NE, Müller-Lissner SA. Low fluid intake lowers stool output in healthy male volunteers. Z Gastroenterol. 1990;28(11):606-609. PMID 2288138."
+    description: "Eight men, median age 23, a week above 2.5 L and a week below 0.5 L of drinks a day: 6.9 against 4.9 movements a week. Read as abstract."
+  - id: iovino_2013
+    citation: "Iovino P, Chiarioni G, Bilancio G, et al. New onset of constipation during long-term physical inactivity: a proof-of-concept study on the immobility-induced bowel changes. PLoS ONE. 2013;8(8):e72608."
+    description: "Ten healthy men in bed for 35 days with unchanged water and diet: movements became fewer and six met Rome III criteria for constipation. Full text read; the counts are only in a figure."

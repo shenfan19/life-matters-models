@@ -1,0 +1,12 @@
+metadata:
+  name: week_elder
+  version: '1'
+  lm_format_version: '1.1'
+  description: A person looked after over weeks, with the states of body water, bladder, bowel and leg strength on.
+imports:
+- games/care/care_body
+variables:
+  has_week_body:
+    type: parameter
+    value: 1
+    unit: dimensionless

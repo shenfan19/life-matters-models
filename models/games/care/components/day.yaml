@@ -1,9 +1,19 @@
 metadata:
   name: day
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: The day around a family member in Care for You, written by the game every step. Imported by every component of the body.
 variables:
+  has_week_body:
+    type: parameter
+    value: 0
+    unit: dimensionless
+    description: 1 runs the stores of a person looked after that change over days and weeks, which are body water, bladder, bowel and leg strength.
+  has_week_sleep:
+    type: parameter
+    value: 0
+    unit: dimensionless
+    description: 1 runs the sleep debt that builds and recovers over days and weeks.
   asleep:
     type: input
     value: 0

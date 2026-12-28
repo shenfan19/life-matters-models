@@ -1,0 +1,118 @@
+metadata:
+  name: week_elder_sim
+  version: '1'
+  lm_format_version: '1.1'
+  description: |
+    Four weeks of a person looked after, by the care given. The plans differ in one thing each except the last:
+    - good_care: 1.8 L of drinks by day, 40 minutes on the feet, help day and night.
+    - late_drinks: the same drinks, two of them in the hour and a half before bed.
+    - low_drinks: 0.6 L of drinks.
+    - no_night_help: nobody comes at night.
+    - no_walking: no time on the feet.
+    - low_and_still: 0.6 L of drinks and no time on the feet.
+imports:
+  - games/care/people/week_elder
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-29'
+  step_size: {value: 5, unit: minute}
+  output_variables: [drinks_day, serum_osm, urine_rate, night_wakes, toilet_visits, urine_losses, wet_hours, bowel_per_week, bowel_days_since, bowel_count, mv_avg, leg_strength]
+  plans:
+    - id: good_care
+      regimens:
+        - {variable: asleep, time_start: '22:00', time_end: '06:00', value: 1, delivery: level, label: Night in bed}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:00', time_end: '18:30', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '07:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '10:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '12:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '15:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: walk_min, time_start: '10:30', value: 20, label: A walk with help}
+        - {variable: walk_min, time_start: '16:00', value: 20, label: A walk with help}
+        - {variable: toilet_help, value: 1, delivery: level, label: Somebody at hand day and night}
+        - {variable: pad_change, time_start: '06:30', value: 1, label: Morning change}
+    - id: late_drinks
+      regimens:
+        - {variable: asleep, time_start: '22:00', time_end: '06:00', value: 1, delivery: level, label: Night in bed}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:00', time_end: '18:30', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '07:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '12:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '15:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '18:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '20:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '21:45', value: 0.3, label: A drink}
+        - {variable: walk_min, time_start: '10:30', value: 20, label: A walk with help}
+        - {variable: walk_min, time_start: '16:00', value: 20, label: A walk with help}
+        - {variable: toilet_help, value: 1, delivery: level, label: Somebody at hand day and night}
+        - {variable: pad_change, time_start: '06:30', value: 1, label: Morning change}
+    - id: low_drinks
+      regimens:
+        - {variable: asleep, time_start: '22:00', time_end: '06:00', value: 1, delivery: level, label: Night in bed}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:00', time_end: '18:30', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '07:30', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '10:00', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '12:30', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '15:00', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '17:30', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.1, label: A drink}
+        - {variable: walk_min, time_start: '10:30', value: 20, label: A walk with help}
+        - {variable: walk_min, time_start: '16:00', value: 20, label: A walk with help}
+        - {variable: toilet_help, value: 1, delivery: level, label: Somebody at hand day and night}
+        - {variable: pad_change, time_start: '06:30', value: 1, label: Morning change}
+    - id: no_night_help
+      regimens:
+        - {variable: asleep, time_start: '22:00', time_end: '06:00', value: 1, delivery: level, label: Night in bed}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:00', time_end: '18:30', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '07:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '10:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '12:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '15:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: walk_min, time_start: '10:30', value: 20, label: A walk with help}
+        - {variable: walk_min, time_start: '16:00', value: 20, label: A walk with help}
+        - {variable: toilet_help, time_start: '06:00', time_end: '22:00', value: 1, delivery: level, label: Somebody at hand by day only}
+        - {variable: pad_change, time_start: '06:30', value: 1, label: Morning change}
+    - id: no_walking
+      regimens:
+        - {variable: asleep, time_start: '22:00', time_end: '06:00', value: 1, delivery: level, label: Night in bed}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:00', time_end: '18:30', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '07:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '10:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '12:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '15:00', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '17:30', value: 0.3, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.3, label: A drink}
+        - {variable: toilet_help, value: 1, delivery: level, label: Somebody at hand day and night}
+        - {variable: pad_change, time_start: '06:30', value: 1, label: Morning change}
+    - id: low_and_still
+      regimens:
+        - {variable: asleep, time_start: '22:00', time_end: '06:00', value: 1, delivery: level, label: Night in bed}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_hunger, time_start: '07:30', time_end: '08:00', value: 0.9, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', time_end: '12:30', value: 0.9, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:00', time_end: '18:30', value: 0.9, label: Dinner}
+        - {variable: relief_thirst, time_start: '07:30', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '10:00', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '12:30', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '15:00', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '17:30', value: 0.1, label: A drink}
+        - {variable: relief_thirst, time_start: '19:00', value: 0.1, label: A drink}
+        - {variable: toilet_help, value: 1, delivery: level, label: Somebody at hand day and night}
+        - {variable: pad_change, time_start: '06:30', value: 1, label: Morning change}

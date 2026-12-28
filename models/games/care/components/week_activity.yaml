@@ -1,0 +1,70 @@
+metadata:
+  name: week_activity
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: mv_tau_d, mu_floor."
+      next: Find a source for each, or say in its description that it is hand-picked.
+    - type: quality
+      issue: The comparison with the cited studies has not been reviewed.
+      evidence: The four-week plans run and move in the expected direction (simulation_notes.md); no second check of the cited figures has been made.
+      next: Check each cited figure against its source, then remove this item.
+  description:
+    problem: Leg strength of an older person who is on their feet very little for days, as after an operation.
+    method: |
+      - The minutes on the feet are kept as a running mean over about three days.
+      - Inactivity is 1 with no time on the feet and falls exponentially with the running mean.
+      - Strength falls toward a floor in proportion to inactivity and returns toward its starting value in proportion to activity.
+    limitations: |
+      - The loss is anchored to one bed-rest study of healthy older adults; people who are ill or injured can lose more.
+      - The dose of standing and walking that prevents the loss, the floor and the speed of return are chosen by hand.
+      - Strength is an output only. No fall, wound or admission is derived from it.
+  ratings:
+    importance: 0.5 - early time on the feet is a central part of care after an operation
+    variable: 0.5 - loss anchored to a bed-rest study, dose and recovery hand-picked
+    equation: 0.25 - first-order loss and return
+    simulation: 0.5 - ten days without walking compared with the bed-rest result
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.5 - the ten-day loss matches the study used to set it, the rest is not compared
+imports:
+  - ./day
+variables:
+  walk_min: {type: input, value: 0, unit: minute, bounds: [0.0, 1440.0], description: Minutes standing or walking in the step, helped or alone.}
+  mv_tau_d: {type: parameter, value: 3.0, unit: day, description: Time constant of the running mean of the minutes on the feet., reference: TODO:SOURCE}
+  mv_dose_min: {type: parameter, value: 10.0, unit: min/day, description: "Minutes a day at which inactivity has fallen to 37 percent. Hand-picked with 900 steps, roughly ten to fifteen minutes of slow walking, in mind.", reference: agmon_2017}
+  mu_loss: {type: parameter, value: 0.05, unit: 1/day, description: Rate at which strength approaches its floor with no time on the feet., reference: kortebein_2008}
+  mu_floor: {type: parameter, value: 0.6, unit: fraction, description: Strength that total inactivity approaches., reference: TODO:SOURCE}
+  mu_gain: {type: parameter, value: 0.036, unit: 1/day, description: "Rate of return to the starting strength when active, a time constant of four weeks.", reference: suetta_2009}
+  mv_avg: {type: state, value: 45.0, unit: min/day, bounds: [0.0, 1440.0], description: Running mean of the minutes on the feet.}
+  mv_inactive: {type: state, value: 0.01, unit: fraction, bounds: [0.0, 1.0], description: "Inactivity, 1 with no time on the feet."}
+  leg_strength: {type: state, value: 1.0, unit: fraction, bounds: [0.0, 1.0], description: Leg strength as a share of the strength at the start.}
+equations:
+  week_activity_mean:
+    description: The running mean follows the minutes on the feet; inactivity follows the mean.
+    reference: agmon_2017
+    priority: 30
+    condition: has_week_body == 1
+    step_unit: day
+    dynamics:
+      mv_avg: mv_avg * exp(-step / mv_tau_d) + walk_min / mv_tau_d
+      mv_inactive: exp(-mv_avg / mv_dose_min)
+  week_leg_strength:
+    description: Strength falls with inactivity and returns with activity.
+    reference: [kortebein_2008, suetta_2009]
+    priority: 29
+    condition: has_week_body == 1
+    step_unit: day
+    dynamics:
+      leg_strength: leg_strength - step * mu_loss * mv_inactive * max(0.0, leg_strength - mu_floor) + step * mu_gain * (1.0 - mv_inactive) * (1.0 - leg_strength)
+references:
+  - id: kortebein_2008
+    citation: "Kortebein P, Symons TB, Ferrando A, et al. Functional impact of 10 days of bed rest in healthy older adults. J Gerontol A. 2008;63(10):1076-1081. PMID 18948558."
+    description: "Healthy adults near 67 years lost 13.2 percent of isotonic knee extensor strength in ten days of bed rest and, as the paper reports of the same project, 16 percent of isokinetic strength. Read as abstract and extract."
+  - id: agmon_2017
+    citation: "Agmon M, Zisberg A, Gil E, et al. Association between 900 steps a day and functional decline in older hospitalized patients. JAMA Internal Medicine. 2017;177(2):272-274."
+    description: "In 177 older inpatients, fewer than 900 steps a day went with functional decline. An association with poor sensitivity in a later small study; read as a summary."
+  - id: suetta_2009
+    citation: "Suetta C, Hvid LG, Justesen L, et al. Effects of aging on human skeletal muscle after immobilization and retraining. J Appl Physiol. 2009;107(4):1172-1180."
+    description: "After two weeks of immobilization, four weeks of resistance retraining restored strength in old adults while muscle volume lagged. Ordinary walking is not retraining, so the rate here is a guess of the same order. Read as abstract."
