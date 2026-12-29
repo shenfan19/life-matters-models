@@ -1,0 +1,144 @@
+metadata:
+  name: cond_nerves
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: nv_full, nv_worry_loss, nv_noise_loss, nv_tired_loss, nv_rest_gain, nv_drop, nv_tau_rest_h, nv_worry_min, nv_tau_worry_h, nv_quiet_k, nv_talk_k, nv_sleep_cut, nv_tire, nv_able, nv_risk_base, nv_risk_gain, nv_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An adult who is worn out by small efforts, cannot relax, is bothered by noise and worries about it, which is called neurasthenia in ICD-10.
+    method: |
+      - The reading nv_energy is energy in percent of a good day. Worry, a home that gives no quiet and sleepiness lower it; a quiet rest gives some of it back for a few hours.
+      - The need quiet grows while awake, faster by day when the home is busy and when the person worries. The need talk is somebody who listens; worry nv_worry follows how long that is overdue.
+      - Worry slows the recovery of sleep and makes the person tire faster.
+      - The risk nerves_risk grows when both are left undone and when the energy is under 35 percent. Above 0.6 the energy falls further.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - Energy in percent is a scale of the game and not a questionnaire.
+      - ICD-10 lists neurasthenia; the American manual left it out, and it overlaps with depression, anxiety and pain. The model has none of these behind it.
+      - Long tiredness has many causes in the body that a doctor should look for.
+  ratings:
+    importance: 0.5 - a common complaint with little to see from outside
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_able
+variables:
+  has_nerves: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has neurasthenia.}
+  nv_full: {type: parameter, value: 82.0, unit: '%', description: "Energy with nothing in the way. A choice of the person. Hand-picked.", reference: TODO:SOURCE}
+  nv_worry_loss: {type: parameter, value: 16.0, unit: '%', description: "Energy lost at full worry. Hand-picked.", reference: [TODO:SOURCE, who_f48]}
+  nv_noise_loss: {type: parameter, value: 13.0, unit: '%', description: "Energy lost when quiet is long overdue. Hand-picked.", reference: TODO:SOURCE}
+  nv_tired_loss: {type: parameter, value: 16.0, unit: '%', description: "Energy lost at full sleepiness. Hand-picked.", reference: [TODO:SOURCE, who_f48]}
+  nv_rest_gain: {type: parameter, value: 7.0, unit: '%', description: "Energy a quiet rest gives back. Hand-picked.", reference: TODO:SOURCE}
+  nv_drop: {type: parameter, value: 8.0, unit: '%', description: "Energy lost when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  nv_tau_rest_h: {type: parameter, value: 4.0, unit: hour, description: "Time constant with which the effect of a rest fades. Hand-picked.", reference: TODO:SOURCE}
+  nv_worry_min: {type: parameter, value: 0.15, unit: fraction, description: "Worry that stays when somebody listens. Hand-picked.", reference: TODO:SOURCE}
+  nv_tau_worry_h: {type: parameter, value: 10.0, unit: hour, description: "Time constant with which worry follows. Hand-picked.", reference: TODO:SOURCE}
+  nv_quiet_k: {type: parameter, value: 0.06, unit: 1/hour, description: "Rise of the need for quiet. Hand-picked.", reference: TODO:SOURCE}
+  nv_talk_k: {type: parameter, value: 0.04, unit: 1/hour, description: "Rise of the need for somebody who listens. Hand-picked.", reference: [TODO:SOURCE, zheng_1997]}
+  nv_sleep_cut: {type: parameter, value: 0.35, unit: dimensionless, description: "Share of the recovery in sleep lost at full worry. Hand-picked.", reference: TODO:SOURCE}
+  nv_tire: {type: parameter, value: 0.4, unit: dimensionless, description: "Extra rise of sleepiness awake at full worry, as a share of the normal rise. Hand-picked.", reference: [TODO:SOURCE, who_f48]}
+  nv_able: {type: parameter, value: 0.45, unit: dimensionless, description: "Share of what the person usually does that is lost at an energy of 25 percent. Hand-picked.", reference: TODO:SOURCE}
+  nv_risk_base: {type: parameter, value: 0.09, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  nv_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  nv_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  nerves_risk: {type: state, value: 0.09, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_quiet: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for quiet the game gave in the step."}
+  nv_quiet_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much a quiet rest is due, 1 long overdue."}
+  quiet_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_talk: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for somebody who listens the game gave in the step."}
+  nv_talk_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much somebody who listens is due, 1 long overdue."}
+  talk_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  nv_rest: {type: state, value: 0.3, unit: fraction, bounds: [0.0, 1.0], description: "Effect of the last quiet rest."}
+  nv_worry: {type: state, value: 0.3, unit: fraction, bounds: [0.0, 1.0], description: "Worry, 1 at its worst."}
+  nv_energy: {type: state, value: 68.0, unit: '%', bounds: [0.0, 100.0], description: "Energy of the hour, 100 a good day before the illness."}
+equations:
+  nv_state:
+    description: "A rest fades within hours; worry follows how long nobody has listened."
+    reference: [who_f48, zheng_1997]
+    priority: 34
+    condition: has_nerves == 1
+    step_unit: hour
+    dynamics:
+      nv_rest: max(nv_rest * exp(-step / nv_tau_rest_h), max((1.0 if relief_quiet > 0.05 else 0.0), 0.5 * inpatient))
+      nv_worry: nv_worry + (nv_worry_min + (1.0 - nv_worry_min) * nv_talk_due * nv_talk_due - nv_worry) * (1.0 - exp(-step / nv_tau_worry_h))
+  nv_needs:
+    description: "The needs grow while awake and care sets them back."
+    priority: 33
+    condition: has_nerves == 1
+    step_unit: hour
+    dynamics:
+      nv_quiet_due: nv_quiet_due - relief_quiet + step * nv_quiet_k * (0.6 + 0.6 * nv_worry + (0.5 if (hour >= 8.0 and hour < 20.0) else 0.0)) * (1.0 - 0.85 * asleep) * (1.0 - inpatient)
+      nv_talk_due: nv_talk_due - relief_talk + step * nv_talk_k * (1.0 - 0.7 * asleep) * (1.0 - 0.5 * inpatient)
+  nv_reading:
+    description: "Energy follows the state of the hour."
+    reference: who_f48
+    priority: 32.5
+    condition: has_nerves == 1
+    step_unit: hour
+    dynamics:
+      nv_energy: nv_energy + (nv_full - nv_worry_loss * nv_worry - nv_noise_loss * nv_quiet_due - nv_tired_loss * sleep_pressure + nv_rest_gain * nv_rest - nv_drop * max(0.0, nerves_risk - 0.6) / 0.4 - nv_energy) * (1.0 - exp(-step / 0.75))
+  nv_restless:
+    description: "Worry slows the recovery of sleep and tires the day."
+    reference: who_f48
+    priority: 32
+    condition: has_nerves == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * nv_sleep_cut * nv_worry * (1.0 + sleep_pressure) + step * (1.0 - asleep) * k_rest * speed_rest * nv_tire * nv_worry
+  nv_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    priority: 20
+    condition: has_nerves == 1
+    step_unit: hour
+    dynamics:
+      nerves_risk: nerves_risk + (nv_risk_base + nv_risk_gain * (1.0 - 0.8 * inpatient) * (0.45 * max(0.0, nv_quiet_due - 0.45) / 0.55 + 0.45 * max(0.0, nv_talk_due - 0.45) / 0.55 + 0.1 * min(1.0, max(0.0, 35.0 - nv_energy) / 15.0)) - nerves_risk) * (1.0 - exp(-step / nv_risk_tau_h))
+  nv_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_nerves == 1
+    dynamics:
+      quiet_level: 1.0 - nv_quiet_due
+      talk_level: 1.0 - nv_talk_due
+  nv_able_now:
+    description: "Little energy takes from what the person can do."
+    priority: -9101
+    condition: has_nerves == 1
+    dynamics:
+      able: able * (1.0 - nv_able * min(1.0, max(0.0, 85.0 - nv_energy) / 60.0))
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [nv_energy, nv_worry, quiet_level, talk_level, able, nerves_risk]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_quiet, time_start: '10:00', value: 1, label: Care}
+        - {variable: relief_quiet, time_start: '15:00', value: 1, label: Care}
+        - {variable: relief_quiet, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_talk, time_start: '12:00', value: 1, label: Care}
+        - {variable: relief_talk, time_start: '19:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: who_f48
+    citation: "World Health Organization. ICD-10 Version:2019, F48.0 Neurasthenia. https://icd.who.int/browse10/2019/en#/F48.0. Read 2026-12-28."
+    description: "Fatigue after mental or slight bodily effort, inability to relax, worry about declining well-being, irritability and disturbed sleep."
+  - id: zheng_1997
+    citation: "Zheng YP, Lin KM, Takeuchi D, et al. An epidemiological study of neurasthenia in Chinese-Americans in Los Angeles. Compr Psychiatry. 1997;38(5):249-259. PMID 9298316."
+    description: "6.4 percent of 1747 people met the definition; those with neurasthenia alone had more stress and felt less support from others. Used for the direction of company that listens. Read as abstract."
+  - id: hickie_2002
+    citation: "Hickie I, Davenport T, Issakidis C, Andrews G. Neurasthenia: prevalence, disability and health care characteristics in the Australian community. Br J Psychiatry. 2002;181:56-61. PMID 12091264."
+    description: "Of the 13 percent with long and excessive fatigue one in nine met the definition, most of them together with other disorders. Used for the limits of the term. Read as abstract."

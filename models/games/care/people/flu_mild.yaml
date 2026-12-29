@@ -1,0 +1,15 @@
+metadata:
+  name: flu_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A child, an adult or an older person with influenza that goes its usual way, on the first day.'
+imports:
+- games/care/care_body
+variables:
+  has_flu: {type: parameter, value: 1, unit: dimensionless}
+  fu_len_h: {type: parameter, value: 72.0, unit: hour}
+  fu_rise: {type: parameter, value: 1.6, unit: °C}
+  fu_risk_gain: {type: parameter, value: 1.5, unit: fraction}
+  body_temp: {type: state, value: 38.2, unit: °C}
+  bt_sick: {type: state, value: 0.95, unit: fraction}
+  able: {type: state, value: 0.59, unit: fraction}

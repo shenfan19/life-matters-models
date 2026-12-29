@@ -1,0 +1,10 @@
+metadata:
+  name: migraine_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A teenager or an adult with migraine, with an attack every five days or so.'
+imports:
+- games/care/care_body
+variables:
+  has_migraine: {type: parameter, value: 1, unit: dimensionless}
+  mg_risk_gain: {type: parameter, value: 1.5, unit: fraction}

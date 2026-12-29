@@ -1,0 +1,15 @@
+metadata:
+  name: nerves_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An adult with neurasthenia who is worn out by small things.'
+imports:
+- games/care/care_body
+variables:
+  has_nerves: {type: parameter, value: 1, unit: dimensionless}
+  nv_full: {type: parameter, value: 70.0, unit: '%'}
+  nv_worry_min: {type: parameter, value: 0.3, unit: fraction}
+  nv_risk_gain: {type: parameter, value: 1.9, unit: fraction}
+  nv_worry: {type: state, value: 0.45, unit: fraction}
+  nv_energy: {type: state, value: 52.0, unit: '%'}
+  able: {type: state, value: 0.76, unit: fraction}

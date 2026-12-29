@@ -1,0 +1,147 @@
+metadata:
+  name: cond_back
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: bk_base10, bk_tight10, bk_sit10, bk_warm10, bk_walk10, bk_lock10, bk_tau_warm_h, bk_tau_walk_h, bk_heat_k, bk_sit_k, bk_sleep_cut, bk_able, bk_risk_base, bk_risk_gain, bk_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An adult or an older person with low back pain that is worse after sitting for long and better after walking and with heat.
+    method: |
+      - The reading bk_pain is on the scale of 0 to 10. It has a part of the episode that fades over weeks, a part of tight muscles that heat takes away and a part of sitting that walking takes away.
+      - The need heat, back_level, grows by day and slowly at night. The need stretch, stretch_level, is to get up and walk together; it grows while awake and faster the more the back hurts.
+      - Warmth and a walk also ease the pain directly for some hours.
+      - Pain slows the recovery of sleep.
+      - The risk back_risk grows when both are left undone. Above 0.6 the back locks and the pain jumps.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability. Low back pain is seldom a reason for hospital.
+      - The signs that need help at once, such as numbness around the seat or weakness in both legs, come from causes that no care at home prevents; they are not modeled.
+      - No lifting and no record of how long the person really sat; staying still is taken from the time since the last walk.
+  ratings:
+    importance: 0.5 - the most ordinary pain of working age
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_able
+variables:
+  has_back: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has low back pain.}
+  bk_base10: {type: parameter, value: 2.0, unit: points, description: "Pain of the episode with full care. A choice of the person. Hand-picked.", reference: TODO:SOURCE}
+  bk_tau_d: {type: parameter, value: 51.0, unit: day, description: "Time constant with which the episode fades, from 52 to 23 points of 100 within six weeks.", reference: costa_2012}
+  bk_tight10: {type: parameter, value: 2.2, unit: points, description: "Pain of tight muscles when heat is long overdue. Hand-picked.", reference: [TODO:SOURCE, french_2006]}
+  bk_sit10: {type: parameter, value: 2.8, unit: points, description: "Pain of having sat for long. Hand-picked.", reference: TODO:SOURCE}
+  bk_warm10: {type: parameter, value: 0.8, unit: points, description: "Pain warmth takes away at once. Hand-picked.", reference: [TODO:SOURCE, french_2006]}
+  bk_walk10: {type: parameter, value: 0.8, unit: points, description: "Pain a walk takes away for some hours. Hand-picked.", reference: [TODO:SOURCE, nhs_back]}
+  bk_lock10: {type: parameter, value: 1.5, unit: points, description: "Pain added when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  bk_tau_warm_h: {type: parameter, value: 4.0, unit: hour, description: "Time constant with which warmth fades. Hand-picked.", reference: TODO:SOURCE}
+  bk_tau_walk_h: {type: parameter, value: 4.0, unit: hour, description: "Time constant with which the effect of a walk fades. Hand-picked.", reference: TODO:SOURCE}
+  bk_heat_k: {type: parameter, value: 0.055, unit: 1/hour, description: "Rise of the need for heat. Hand-picked.", reference: TODO:SOURCE}
+  bk_sit_k: {type: parameter, value: 0.06, unit: 1/hour, description: "Rise of the need to walk while awake. Hand-picked.", reference: TODO:SOURCE}
+  bk_sleep_cut: {type: parameter, value: 0.45, unit: dimensionless, description: "Share of the recovery in sleep lost at a pain of 10. Hand-picked.", reference: TODO:SOURCE}
+  bk_able: {type: parameter, value: 0.6, unit: dimensionless, description: "Share of what the person usually does that is lost at a pain of 10. Hand-picked.", reference: TODO:SOURCE}
+  bk_risk_base: {type: parameter, value: 0.08, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  bk_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  bk_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  back_risk: {type: state, value: 0.08, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_back: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for heat the game gave in the step."}
+  bk_heat_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much heat is due, 1 long overdue."}
+  back_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_stretch: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to walk the game gave in the step."}
+  bk_sit_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How long the person has sat, how much a walk is due."}
+  stretch_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 loose and 0 stiff from sitting."}
+  bk_epis: {type: state, value: 1.0, unit: fraction, bounds: [0.0, 1.0], description: "How much of the episode is left."}
+  bk_warm: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Warmth in the back."}
+  bk_walk: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Effect of the last walk."}
+  bk_pain: {type: state, value: 3.2, unit: points, bounds: [0.0, 10.0], description: "Low back pain on a scale of 0 to 10, 0 none and 10 the worst."}
+equations:
+  bk_easing:
+    description: "The episode fades over weeks, warmth and a walk within hours."
+    reference: [costa_2012, french_2006]
+    priority: 34
+    condition: has_back == 1
+    step_unit: hour
+    dynamics:
+      bk_epis: bk_epis * exp(-step / (24.0 * bk_tau_d))
+      bk_warm: max(bk_warm * exp(-step / bk_tau_warm_h), (1.0 if relief_back > 0.05 else 0.0))
+      bk_walk: max(bk_walk * exp(-step / bk_tau_walk_h), (1.0 if relief_stretch > 0.05 else 0.0))
+  bk_needs:
+    description: "The needs grow, walking only while awake, and care sets them back."
+    reference: [nhs_back, pocovi_2024]
+    priority: 33
+    condition: has_back == 1
+    step_unit: hour
+    dynamics:
+      bk_heat_due: bk_heat_due - relief_back + step * bk_heat_k * (1.0 - 0.6 * asleep) * (1.0 - inpatient)
+      bk_sit_due: bk_sit_due - relief_stretch + step * bk_sit_k * (0.8 + 0.05 * bk_pain) * (1.0 - 0.8 * asleep) * (1.0 - inpatient)
+  bk_reading:
+    description: "The pain a person would name follows within an hour or so."
+    reference: [french_2006, costa_2012]
+    priority: 32.5
+    condition: has_back == 1
+    step_unit: hour
+    dynamics:
+      bk_pain: bk_pain + (max(0.0, bk_base10 * bk_epis + bk_tight10 * bk_heat_due + bk_sit10 * bk_sit_due - bk_warm10 * bk_warm - bk_walk10 * bk_walk) + bk_lock10 * max(0.0, back_risk - 0.6) / 0.4 - bk_pain) * (1.0 - exp(-step / 1.0))
+  bk_restless:
+    description: "Pain slows the recovery of sleep."
+    priority: 32
+    condition: has_back == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * bk_sleep_cut * bk_pain / 10.0 * (1.0 + sleep_pressure)
+  bk_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    priority: 20
+    condition: has_back == 1
+    step_unit: hour
+    dynamics:
+      back_risk: back_risk + (bk_risk_base + bk_risk_gain * (1.0 - 0.8 * inpatient) * (0.45 * max(0.0, bk_heat_due - 0.45) / 0.55 + 0.55 * max(0.0, bk_sit_due - 0.45) / 0.55) - back_risk) * (1.0 - exp(-step / bk_risk_tau_h))
+  bk_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_back == 1
+    dynamics:
+      back_level: 1.0 - bk_heat_due
+      stretch_level: 1.0 - bk_sit_due
+  bk_able_now:
+    description: "Pain takes from what the person can do."
+    priority: -9101
+    condition: has_back == 1
+    dynamics:
+      able: able * (1.0 - bk_able * bk_pain / 10.0)
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [bk_pain, back_level, stretch_level, able, back_risk]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_back, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_back, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_stretch, time_start: '10:00', value: 1, label: Care}
+        - {variable: relief_stretch, time_start: '17:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: nhs_back
+    citation: "NHS. Back pain. https://www.nhs.uk/conditions/back-pain/. Read 2026-12-28."
+    description: "Usually better within a few weeks; stay active, a heat pack for stiffness or spasms, walking; pain, tingling, weakness or numbness in both legs calls for an ambulance."
+  - id: french_2006
+    citation: "French SD, Cameron M, Walker BF, Reggars JW, Esterman AJ. Superficial heat or cold for low back pain. Cochrane Database Syst Rev. 2006;(1):CD004750. PMID 16437495."
+    description: "Heat wraps lowered pain by about 1 point of 5 after five days, and a heated blanket lowered acute pain by 32 points of 100 right after its use. Read as abstract."
+  - id: costa_2012
+    citation: "da C Menezes Costa L, Maher CG, Hancock MJ, McAuley JH, Herbert RD, Costa LO. The prognosis of acute and persistent low-back pain: a meta-analysis. CMAJ. 2012;184(11):E613-E624. PMID 22586331."
+    description: "Mean pain in acute cohorts 52 of 100 at the start and 23 at six weeks. Read as abstract."
+  - id: pocovi_2024
+    citation: "Pocovi NC, Lin CC, French SD, et al. Effectiveness and cost-effectiveness of an individualised, progressive walking and education intervention for the prevention of low back pain recurrence in Australia (WalkBack): a randomised controlled trial. Lancet. 2024;404(10448):134-144. PMID 38908392."
+    description: "Walking with education lowered the hazard of a new episode to 0.72 in people who had recovered. Used for the direction of walking. Read as abstract."

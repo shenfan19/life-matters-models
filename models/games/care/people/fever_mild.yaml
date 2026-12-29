@@ -1,6 +1,6 @@
 metadata:
   name: fever_mild
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: 'A child of about four to eight years with a mild viral fever that goes on the third or fourth day, early on the first day.'
 imports:
@@ -13,3 +13,4 @@ variables:
   fv_risk_gain: {type: parameter, value: 1.5, unit: fraction}
   body_temp: {type: state, value: 37.7, unit: °C}
   bt_sick: {type: state, value: 0.95, unit: fraction}
+  able: {type: state, value: 0.73, unit: fraction}

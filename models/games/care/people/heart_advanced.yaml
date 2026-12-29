@@ -1,6 +1,6 @@
 metadata:
   name: heart_advanced
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: 'An older person with severe heart failure, breathless at rest on bad days.'
 imports:
@@ -13,3 +13,4 @@ variables:
   hf_fluid: {type: state, value: 1.6, unit: kg}
   hf_weight: {type: state, value: 63.6, unit: kg}
   heart_risk: {type: state, value: 0.35, unit: fraction}
+  able: {type: state, value: 0.75, unit: fraction}

@@ -1,6 +1,6 @@
 metadata:
   name: arthritis_mild
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: 'Mild arthritis: pain builds more slowly and flares less.'
 imports:
@@ -21,3 +21,4 @@ variables:
   ar_base10: {type: parameter, value: 0.8, unit: points}
   ar_care10: {type: parameter, value: 3.0, unit: points}
   joint_pain: {type: state, value: 2.4, unit: points}
+  able: {type: state, value: 0.86, unit: fraction}

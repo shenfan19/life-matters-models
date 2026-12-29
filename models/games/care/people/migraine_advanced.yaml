@@ -1,0 +1,14 @@
+metadata:
+  name: migraine_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A teenager or an adult with frequent and severe migraine, with an attack about to start.'
+imports:
+- games/care/care_body
+variables:
+  has_migraine: {type: parameter, value: 1, unit: dimensionless}
+  mg_every_h: {type: parameter, value: 56.0, unit: hour}
+  mg_len_h: {type: parameter, value: 18.0, unit: hour}
+  mg_peak10: {type: parameter, value: 8.5, unit: points}
+  mg_risk_gain: {type: parameter, value: 1.85, unit: fraction}
+  mg_load: {type: state, value: 0.95, unit: fraction}

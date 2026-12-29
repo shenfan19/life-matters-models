@@ -1,11 +1,11 @@
 metadata:
   name: cond_parkinson
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: pk_tau_h, pk_rise_h, pk_half, pk_night_loss, pk_tired_loss, pk_drop, pk_time_k, pk_steady_k, pk_risk_base, pk_risk_gain, pk_risk_tau_h."
+      evidence: "Marked TODO:SOURCE: pk_tau_h, pk_rise_h, pk_half, pk_night_loss, pk_tired_loss, pk_drop, pk_time_k, pk_steady_k, pk_risk_base, pk_risk_gain, pk_risk_tau_h, pk_able."
       next: Find a source for each, or keep as hand-picked for the cadence of the game.
   description:
     problem: An older person with Parkinson's disease, who moves well while the medicine works, slows down as it wears off, starts with difficulty and falls easily.
@@ -30,6 +30,7 @@ imports:
   - ./day
   - ./daily_needs
   - ./shared_pill
+  - ./shared_able
 variables:
   has_parkinson: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has Parkinson's disease.}
   speed_tremor: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
@@ -46,6 +47,7 @@ variables:
   pk_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
   pk_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
   pk_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  pk_able: {type: parameter, value: 0.85, unit: dimensionless, description: "Share of what the person usually does that is lost when the person cannot move. Hand-picked.", reference: TODO:SOURCE}
   parkinson_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   relief_ontime: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for the dose at its hour the game gave in the step."}
   pk_time_due: {type: state, value: 0.35, unit: fraction, bounds: [0.0, 1.0], description: "How much the next dose is due, 1 long overdue."}
@@ -100,6 +102,12 @@ equations:
     dynamics:
       ontime_level: 1.0 - pk_time_due
       steady_level: 1.0 - pk_steady_due
+  pk_able_now:
+    description: Slow movement takes from what the person can do.
+    priority: -9101
+    condition: has_parkinson == 1
+    dynamics:
+      able: able * (1.0 - pk_able * (100.0 - pk_mobility) / 100.0)
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

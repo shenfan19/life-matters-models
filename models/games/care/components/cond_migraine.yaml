@@ -1,0 +1,179 @@
+metadata:
+  name: cond_migraine
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: mg_every_h, mg_trigger, mg_len_h, mg_alone, mg_dark_help, mg_peak10, mg_med_cut, mg_dark_cut, mg_tau_med_h, mg_tau_dark_h, mg_linger, mg_attack_k, mg_dark_k, mg_glare_k, mg_ease, mg_sleep_cut, mg_able, mg_risk_base, mg_risk_gain, mg_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: A teenager or an adult with migraine, well between attacks and unable to do much in one, who needs a dark room, medicine and water in time.
+    method: |
+      - The load mg_load climbs with the days and faster with late meals, tiredness and no rest from light. At 1 an attack starts and the load returns to 0. There are no random numbers, so the same days give the same attacks.
+      - An attack has a share left, mg_left, that runs down from 1. It runs at its full speed under medicine and more slowly in a dark room only or with no help, so an attack left alone lasts several times as long.
+      - The reading mg_pain rises within the first part of the attack and falls in the last; medicine and the dark lower it for some hours. Between attacks it is 0.
+      - The need attack is medicine with water. It grows only in an attack and goes by itself after one. The need dark is to lie down behind closed curtains; it grows fast in an attack and slowly on bright days between them.
+      - The risk migraine_risk grows with pain that nobody eases. Above 0.6 the attack drags on, as one that lasts beyond three days.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - One to three attacks in a week of play are far more than usual. In the general population the mean is about one a month; a person with more than one a week should see a doctor.
+      - Medicine for pain on more than two days a week can itself bring more headaches; the model does not count the days and names no medicine.
+      - No aura, no nausea as a state of its own and no monthly cycle.
+  ratings:
+    importance: 0.5 - common, and hidden between the attacks
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_able
+variables:
+  has_migraine: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has migraine.}
+  mg_every_h: {type: parameter, value: 120.0, unit: hour, description: "Time from the end of one attack to the next with nothing in the way. A choice of the person for the span of the game. Hand-picked.", reference: [TODO:SOURCE, dahlof_2001]}
+  mg_trigger: {type: parameter, value: 0.6, unit: dimensionless, description: "How much faster the load climbs with every trigger at its worst. Hand-picked.", reference: [TODO:SOURCE, wober_2010]}
+  mg_len_h: {type: parameter, value: 9.0, unit: hour, description: "Length of an attack with medicine working throughout. Hand-picked; the mean attack was 19 hours in one population.", reference: [TODO:SOURCE, dahlof_2001]}
+  mg_alone: {type: parameter, value: 0.35, unit: dimensionless, description: "Speed of an attack nobody eases, as a share of the speed under medicine. Hand-picked so that it stays within the 4 to 72 hours of an untreated attack.", reference: [TODO:SOURCE, ichd3]}
+  mg_dark_help: {type: parameter, value: 0.3, unit: dimensionless, description: "Part of the speed of medicine that a dark room alone gives. Hand-picked.", reference: [TODO:SOURCE, nhs_migraine]}
+  mg_peak10: {type: parameter, value: 6.0, unit: points, description: "Pain at the height of an attack nobody eases. A choice of the person; moderate or severe by definition.", reference: [TODO:SOURCE, ichd3]}
+  mg_med_cut: {type: parameter, value: 0.45, unit: dimensionless, description: "Share of the pain medicine takes away at its best. Hand-picked; about half of people have relief within two hours.", reference: [TODO:SOURCE, rabbie_2010]}
+  mg_dark_cut: {type: parameter, value: 0.15, unit: dimensionless, description: "Share of the pain a dark room takes away. Hand-picked.", reference: [TODO:SOURCE, nhs_migraine]}
+  mg_tau_med_h: {type: parameter, value: 7.0, unit: hour, description: "Time constant with which medicine wears off. Hand-picked.", reference: TODO:SOURCE}
+  mg_tau_dark_h: {type: parameter, value: 4.0, unit: hour, description: "Time constant with which the rest in the dark wears off. Hand-picked.", reference: TODO:SOURCE}
+  mg_linger: {type: parameter, value: 0.5, unit: dimensionless, description: "Share by which an attack slows when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  mg_attack_k: {type: parameter, value: 0.17, unit: 1/hour, description: "Rise of the need for medicine and water at a pain of 6. Hand-picked.", reference: TODO:SOURCE}
+  mg_dark_k: {type: parameter, value: 0.13, unit: 1/hour, description: "Rise of the need for the dark at a pain of 6. Hand-picked.", reference: TODO:SOURCE}
+  mg_glare_k: {type: parameter, value: 0.03, unit: 1/hour, description: "Rise of the need for the dark on a day without pain. Hand-picked.", reference: TODO:SOURCE}
+  mg_ease: {type: parameter, value: 0.12, unit: 1/hour, description: "Rate at which the need for medicine goes by itself after an attack. Hand-picked.", reference: TODO:SOURCE}
+  mg_sleep_cut: {type: parameter, value: 0.5, unit: dimensionless, description: "Share of the recovery in sleep lost at a pain of 10. Hand-picked.", reference: TODO:SOURCE}
+  mg_able: {type: parameter, value: 0.75, unit: dimensionless, description: "Share of what the person usually does that is lost at a pain of 8. Hand-picked.", reference: TODO:SOURCE}
+  mg_risk_base: {type: parameter, value: 0.08, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  mg_risk_gain: {type: parameter, value: 1.5, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  mg_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  migraine_risk: {type: state, value: 0.08, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_dark: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for the dark the game gave in the step."}
+  mg_dark_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much lying down in the dark is due, 1 long overdue."}
+  dark_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_attack: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for medicine and water the game gave in the step."}
+  mg_attack_due: {type: state, value: 0.05, unit: fraction, bounds: [0.0, 1.0], description: "How much medicine and water are due in an attack, 1 long overdue."}
+  attack_level: {type: state, value: 0.95, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  mg_load: {type: state, value: 0.85, unit: fraction, bounds: [0.0, 1.0], description: "How near the next attack is, 1 when it starts."}
+  mg_left: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Share of the attack still to come, 0 between attacks."}
+  mg_med: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Medicine still working."}
+  mg_dark: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Rest in the dark still working."}
+  mg_pain: {type: state, value: 0.0, unit: points, bounds: [0.0, 10.0], description: "Headache on a scale of 0 to 10, 0 none and 10 the worst."}
+equations:
+  mg_easing:
+    description: "Medicine and the dark work for some hours."
+    reference: [rabbie_2010, nhs_migraine]
+    priority: 34
+    condition: has_migraine == 1
+    step_unit: hour
+    dynamics:
+      mg_med: max(mg_med * exp(-step / mg_tau_med_h), max((1.0 if relief_attack > 0.05 else 0.0), inpatient))
+      mg_dark: max(mg_dark * exp(-step / mg_tau_dark_h), (1.0 if relief_dark > 0.05 else 0.0))
+  mg_attack_runs:
+    description: "An attack runs its course, faster with medicine."
+    reference: [ichd3, dahlof_2001]
+    priority: 33.9
+    condition: has_migraine == 1 and mg_left > 0
+    step_unit: hour
+    dynamics:
+      mg_left: mg_left - step / mg_len_h * (mg_alone + (1.0 - mg_alone) * max(mg_med, mg_dark_help * mg_dark)) * (1.0 - mg_linger * max(0.0, migraine_risk - 0.6) / 0.4)
+  mg_between:
+    description: "Between attacks the load climbs, faster with a late meal, tiredness and glare."
+    reference: wober_2010
+    priority: 33.8
+    condition: has_migraine == 1 and mg_left <= 0
+    step_unit: hour
+    dynamics:
+      mg_load: mg_load + step / mg_every_h * (1.0 + mg_trigger * (0.4 * min(1.0, max(0.0, 0.4 - satiety) / 0.4) + 0.3 * max(0.0, sleep_pressure - 0.7) / 0.3 + 0.3 * max(0.0, mg_dark_due - 0.45) / 0.55))
+  mg_start:
+    description: "At a full load an attack starts."
+    priority: 33.7
+    condition: has_migraine == 1 and mg_load >= 1
+    dynamics:
+      mg_left: '1.0'
+      mg_load: '0.0'
+  mg_reading:
+    description: "The pain rises in the first part of the attack and falls in the last."
+    reference: [ichd3, rabbie_2010]
+    priority: 33.5
+    condition: has_migraine == 1
+    step_unit: hour
+    dynamics:
+      mg_pain: mg_pain + (mg_peak10 * min(1.0, (1.0 - mg_left) / 0.12) * min(1.0, mg_left / 0.25) * (1.0 - mg_med_cut * mg_med) * (1.0 - mg_dark_cut * mg_dark) - mg_pain) * (1.0 - exp(-step / 0.7))
+  mg_needs:
+    description: "The needs grow with the pain and care sets them back."
+    reference: nhs_migraine
+    priority: 33
+    condition: has_migraine == 1
+    step_unit: hour
+    dynamics:
+      mg_dark_due: mg_dark_due - relief_dark + step * (mg_glare_k * (1.0 - asleep) + mg_dark_k * mg_pain / 6.0 * (1.0 - 0.5 * asleep)) * (1.0 - inpatient)
+      mg_attack_due: mg_attack_due - relief_attack + step * mg_attack_k * mg_pain / 6.0 * (1.0 - 0.4 * asleep) * (1.0 - inpatient) - step * mg_ease * max(0.0, 1.0 - mg_pain) * mg_attack_due
+  mg_restless:
+    description: "Pain slows the recovery of sleep."
+    priority: 32
+    condition: has_migraine == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * mg_sleep_cut * mg_pain / 10.0 * (1.0 + sleep_pressure)
+  mg_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    reference: nhs_migraine
+    priority: 20
+    condition: has_migraine == 1
+    step_unit: hour
+    dynamics:
+      migraine_risk: migraine_risk + (mg_risk_base + mg_risk_gain * (1.0 - 0.8 * inpatient) * (0.45 * max(0.0, mg_attack_due - 0.45) / 0.55 + 0.4 * max(0.0, mg_dark_due - 0.45) / 0.55 + 0.15 * min(1.0, max(0.0, mg_pain - 5.0) / 3.0)) - migraine_risk) * (1.0 - exp(-step / mg_risk_tau_h))
+  mg_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_migraine == 1
+    dynamics:
+      dark_level: 1.0 - mg_dark_due
+      attack_level: 1.0 - mg_attack_due
+  mg_able_now:
+    description: "An attack takes most of what the person can do."
+    priority: -9101
+    condition: has_migraine == 1
+    dynamics:
+      able: able * (1.0 - mg_able * min(1.0, mg_pain / 8.0))
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [mg_pain, mg_left, dark_level, attack_level, able, migraine_risk]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_dark, time_start: '13:00', value: 1, label: Care}
+        - {variable: relief_dark, time_start: '19:00', value: 1, label: Care}
+        - {variable: relief_attack, time_start: '10:00', value: 1, label: Medicine at hand on every day because the plan does not know the attack; it acts only in one}
+        - {variable: relief_attack, time_start: '20:00', value: 1, label: Medicine at hand on every day because the plan does not know the attack; it acts only in one}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: ichd3
+    citation: "Headache Classification Committee of the International Headache Society. ICHD-3, 1.1 Migraine without aura. https://ichd-3.org/1-migraine/1-1-migraine-without-aura/. Read 2026-12-28."
+    description: "Attacks of 4 to 72 hours when untreated or unsuccessfully treated, of moderate or severe pain, made worse by routine activity, with nausea or with light and sound hard to bear."
+  - id: nhs_migraine
+    citation: "NHS. Migraine. https://www.nhs.uk/conditions/migraine/. Read 2026-12-28."
+    description: "Attacks of 4 hours to 3 days, for some several times a week; lie down in a darkened room; painkillers on no more than 2 days a week; see a doctor for more than one attack a week or one beyond 72 hours."
+  - id: dahlof_2001
+    citation: "Dahlöf C, Linde M. One-year prevalence of migraine in Sweden: a population-based study in adults. Cephalalgia. 2001;21(6):664-671. PMID 11531898."
+    description: "Among people with migraine the mean was 1.3 attacks a month and 19 hours an attack. Read as abstract."
+  - id: wober_2010
+    citation: "Wöber C, Wöber-Bingöl C. Triggers of migraine and tension-type headache. Handb Clin Neurol. 2010;97:161-172. PMID 20816418."
+    description: "At least some evidence for light, noise, stress, sleeping problems and tiredness as triggers, and for skipped meals in some patients; poor evidence for many others. Used for direction. Read as abstract."
+  - id: rabbie_2010
+    citation: "Rabbie R, Derry S, Moore RA, McQuay HJ. Ibuprofen with or without an antiemetic for acute migraine headaches in adults. Cochrane Database Syst Rev. 2010;(10):CD008039. PMID 20927770."
+    description: "Relief within two hours in 57 percent against 25 percent with placebo. Used for the order of size of the effect of a medicine. Read as abstract."

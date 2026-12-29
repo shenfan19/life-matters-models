@@ -1,11 +1,11 @@
 metadata:
   name: care_body
-  version: '7'
+  version: '8'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: dm_urine_gain, sd_rest_gain."
+      evidence: "Marked TODO:SOURCE: dm_urine_gain, sd_rest_gain, ls_pull."
       next: Find a source for each, or say in its description that it is hand-picked.
   description:
     problem: The body of a family member in Care for You, stepped every five minutes of game time. Hunger, thirst, sleepiness, bathroom urgency, and the channels of the illnesses join where one acts on another.
@@ -17,17 +17,20 @@ metadata:
       - Low spirits tire: awake, sleep pressure rises faster in proportion to how low the spirits are.
       - Nocturia raises night-time bladder pressure; when urgency stays high during sleep it slows recovery. Frequent stools build pressure from meals and time awake. Both feed the one bathroom need in the game.
       - Two switches, both 0 here, add states that change over days and weeks. has_week_body runs week_fluid, week_bladder, week_bowel and week_activity for a person looked after; has_week_sleep runs week_sleep for anybody, first of all the person who gives the care. With both at 0 every variable of version 5 keeps its values step by step.
-      - The illnesses share what they have in common. shared_pill holds the regular medicine of diabetes, high blood pressure, heart failure and Parkinson's disease; shared_temperature holds the temperature, the extra thirst and the wish for company of a viral fever and COVID-19.
+      - The illnesses share what they have in common. shared_pill holds the regular medicine of diabetes, high blood pressure, heart failure and Parkinson's disease; shared_temperature holds the temperature, the extra thirst, the wish for company and the need to look in of a viral fever, influenza and COVID-19; of two infections in one person the higher fever counts.
       - Each illness gives two or three needs as levels, one or two readings in real units or percent, and a risk from 0 to 1 whose name ends in _risk. Above about 0.6 the risk shows in the readings or in the behavior of the person.
       - Fever takes more water and breaks sleep, water in the lungs breaks sleep, COVID-19 tires, a failing memory leaves meals and drinks forgotten, and a poor night lowers clarity, mobility and what a person can do after a stroke.
-      - With every switch of an illness at 0 the outputs of version 6 keep their values step by step, as listed in simulation_notes.md.
+      - Influenza, a broken leg, low blood sugar, insomnia, neurasthenia, migraine and low back pain have the same form. A cough, pain, worry and nights awake slow the recovery of sleep; a short night, worry and weakness make the person tire faster.
+      - A person with diabetes who is prone to low blood sugar has one glucose, and the fall acts on dm_glucose.
+      - The output able is how much of what the person usually does is possible now, from 0.3 to 1. shared_able sets it to 1 and every illness multiplies it by what it leaves.
+      - With every switch of an illness at 0 the outputs of version 6 keep their values step by step, and with the seven switches new in version 8 at 0 so do all outputs of version 7, as listed in simulation_notes.md.
       - With has_week_body the toilet level follows the bladder of week_bladder, and the urgency index of cond_toileting for nocturia no longer acts on sleep. High glucose adds urine. With has_week_sleep, sleep debt makes sleepiness rise faster.
       - The outputs ending in _level are the levels of the needs of the game, 1 satisfied and 0 at the bottom; the other outputs are quantities of the body for curves.
       - The first plan, example_day, is a day with three meals, drinks and a night of sleep, for runs in the engine. The plan default only declares how the game writes its inputs; in play every meal and drink comes from the game.
     limitations: |
       - The couplings are chosen by direction and given hand-picked magnitudes, not calibrated on measurements.
       - The states over days and weeks carry their own limits in their files. Four-week runs are listed in simulation_notes.md. The studies cited are mostly of healthy or young adults, and none of these states is calibrated on people cared for at home.
-      - Two illnesses in one person mostly add up side by side; medicines that act on each other are not modeled.
+      - Illnesses in one person mostly add up side by side; medicines that act on each other are not modeled. A broken leg, a sore back and a migraine each keep their own pain.
       - Mood and frailty stay with the game.
       - Urine and stool urgency are simplified pressure stores; the game gives one shared bathroom action and the model applies its relief to both active stores.
   ratings:
@@ -45,6 +48,7 @@ imports:
   - ./components/cond_toileting
   - ./components/shared_pill
   - ./components/shared_temperature
+  - ./components/shared_able
   - ./components/cond_fever
   - ./components/cond_asthma
   - ./components/cond_hypertension
@@ -53,6 +57,13 @@ imports:
   - ./components/cond_parkinson
   - ./components/cond_stroke
   - ./components/cond_covid
+  - ./components/cond_flu
+  - ./components/cond_fracture
+  - ./components/cond_lowsugar
+  - ./components/cond_insomnia
+  - ./components/cond_nerves
+  - ./components/cond_migraine
+  - ./components/cond_back
   - ./components/week_activity
   - ./components/week_fluid
   - ./components/week_bowel
@@ -62,7 +73,7 @@ simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [hunger_level, thirst_level, rest_level, sugar_level, joint_level, lowmood_level, toilet_level, urine_pressure, stool_pressure, dm_glucose, dm_avg, sleep_debt, ar_flare, drinks_day, serum_osm, urine_rate, bladder_urge, toilet_call, night_wakes, toilet_visits, urine_losses, pad_wet, wet_hours, bowel_per_week, bowel_days_since, bowel_count, mv_avg, leg_strength, sd_debt, sleep_short_h, attention_nights, pill_level, diabetes_risk, body_temp, temp_level, comfort_level, fever_risk, breath_ease, control_level, breath_level, asthma_risk, bp_systolic, check_level, calm_level, hypertension_risk, joint_pain, move_level, arthritis_risk, hf_weight, weigh_level, heart_risk, clarity, settle_level, remind_level, forgetful_risk, pk_mobility, ontime_level, steady_level, parkinson_risk, st_function, rehab_level, turn_level, swallow_level, stroke_risk, spo2, oxygen_level, covid_risk]
+  output_variables: [hunger_level, thirst_level, rest_level, sugar_level, joint_level, lowmood_level, toilet_level, urine_pressure, stool_pressure, dm_glucose, dm_avg, sleep_debt, ar_flare, drinks_day, serum_osm, urine_rate, bladder_urge, toilet_call, night_wakes, toilet_visits, urine_losses, pad_wet, wet_hours, bowel_per_week, bowel_days_since, bowel_count, mv_avg, leg_strength, sd_debt, sleep_short_h, attention_nights, pill_level, diabetes_risk, body_temp, temp_level, comfort_level, fever_risk, breath_ease, control_level, breath_level, asthma_risk, bp_systolic, check_level, calm_level, hypertension_risk, joint_pain, move_level, arthritis_risk, hf_weight, weigh_level, heart_risk, clarity, settle_level, remind_level, forgetful_risk, pk_mobility, ontime_level, steady_level, parkinson_risk, st_function, rehab_level, turn_level, swallow_level, stroke_risk, spo2, oxygen_level, covid_risk, able, flu_risk, fx_pain, prop_level, lift_level, fracture_risk, ls_glucose, snack_level, dizzy_level, lowsugar_risk, in_hours, wind_level, light_level, insomnia_risk, nv_energy, quiet_level, talk_level, nerves_risk, mg_pain, dark_level, attack_level, migraine_risk, bk_pain, back_level, stretch_level, back_risk]
   plans:
     - id: example_day
       regimens:
@@ -99,12 +110,20 @@ variables:
   has_parkinson: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has Parkinson's disease.}
   has_stroke: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person is recovering from a stroke.}
   has_covid: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has COVID-19.}
+  has_flu: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has influenza.}
+  has_fracture: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has a broken leg in a cast.}
+  has_lowsugar: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person is prone to low blood sugar.}
+  has_insomnia: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person sleeps badly as a condition.}
+  has_nerves: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has neurasthenia.}
+  has_migraine: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has migraine.}
+  has_back: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has low back pain.}
   carb_per_satiety: {type: parameter, value: 65.0, unit: g, description: Carbohydrate of a meal that raises fullness by one, a meal of 0.9 about 60 g.}
   dm_k_thirst: {type: parameter, value: 0.02, unit: 1/hour, description: Extra water deficit per hour at 100 mg/dL of glucose above 180.}
   ar_sleep_cut: {type: parameter, value: 0.5, unit: dimensionless, description: Share of the recovery in sleep lost at full joint pain.}
   dp_rest_gain: {type: parameter, value: 0.5, unit: dimensionless, description: Extra rise of sleepiness at the lowest spirits, as a share of the normal rise.}
   dm_urine_gain: {type: parameter, value: 30.0, unit: mL/h, description: Extra urine at 100 mg/dL of glucose above 180. The direction is textbook osmotic diuresis and the size is hand-picked., reference: TODO:SOURCE}
   sd_rest_gain: {type: parameter, value: 1.0, unit: dimensionless, description: Extra rise of sleepiness awake at a sleep debt of 1 as a share of the normal rise. Hand-picked., reference: TODO:SOURCE}
+  ls_pull: {type: parameter, value: 6.0, unit: 1/hour, description: Rate with which a fall to low blood sugar acts on the glucose of a person who has diabetes. Hand-picked., reference: TODO:SOURCE}
   hunger_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the hunger need.}
   thirst_level: {type: state, value: 0.85, unit: fraction, bounds: [0.0, 1.0], description: Level of the thirst need.}
   rest_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: Level of the rest need.}
@@ -153,6 +172,20 @@ equations:
     condition: has_diabetes == 1 and has_week_body == 1
     dynamics:
       fl_extra_urine: dm_urine_gain * max(0.0, (dm_glucose - 180.0) / 100.0)
+  low_sugar_diabetes:
+    description: In a person with diabetes who is prone to low blood sugar the fall acts on the one glucose there is.
+    priority: 33.4
+    condition: has_diabetes == 1 and has_lowsugar == 1
+    step_unit: hour
+    dynamics:
+      dm_glucose: dm_glucose - (dm_glucose - ls_floor) * (1.0 - exp(-step * ls_pull * ls_low))
+      ls_glucose: dm_glucose
+  one_glucose:
+    description: Both readings are the glucose at the end of the step.
+    priority: 18.5
+    condition: has_diabetes == 1 and has_lowsugar == 1
+    dynamics:
+      ls_glucose: dm_glucose
   debt_tires:
     description: Sleep debt makes the person tire faster while awake.
     priority: 35.3

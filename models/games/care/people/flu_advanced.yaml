@@ -1,0 +1,15 @@
+metadata:
+  name: flu_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A child, an adult or an older person with a hard influenza, a high fever into the fourth day, on the first day.'
+imports:
+- games/care/care_body
+variables:
+  has_flu: {type: parameter, value: 1, unit: dimensionless}
+  fu_len_h: {type: parameter, value: 92.0, unit: hour}
+  fu_rise: {type: parameter, value: 2.3, unit: °C}
+  fu_risk_gain: {type: parameter, value: 1.8, unit: fraction}
+  body_temp: {type: state, value: 38.8, unit: °C}
+  bt_sick: {type: state, value: 0.95, unit: fraction}
+  able: {type: state, value: 0.52, unit: fraction}

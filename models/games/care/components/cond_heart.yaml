@@ -1,11 +1,11 @@
 metadata:
   name: cond_heart
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: hf_retain, hf_out, hf_out_med, hf_known, hf_salt_kg, hf_drink_kg, hf_tau_med_h, hf_weigh_k, hf_breath_k, hf_risk_base, hf_risk_gain, hf_risk_tau_h."
+      evidence: "Marked TODO:SOURCE: hf_retain, hf_out, hf_out_med, hf_known, hf_salt_kg, hf_drink_kg, hf_tau_med_h, hf_weigh_k, hf_breath_k, hf_risk_base, hf_risk_gain, hf_risk_tau_h, hf_able."
       next: Find a source for each, or keep as hand-picked for the cadence of the game.
   description:
     problem: An older person with chronic heart failure. The heart is too weak to clear the water the body holds back; it shows on the scale, in the legs and in the breath at night.
@@ -30,6 +30,7 @@ imports:
   - ./day
   - ./daily_needs
   - ./shared_pill
+  - ./shared_able
 variables:
   has_heart: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has chronic heart failure.}
   speed_chest: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
@@ -47,6 +48,7 @@ variables:
   hf_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
   hf_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
   hf_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  hf_able: {type: parameter, value: 0.5, unit: dimensionless, description: "Share of what the person usually does that is lost with four kilograms of extra water and nobody helping. Hand-picked.", reference: TODO:SOURCE}
   heart_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   relief_weigh: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to weigh the game gave in the step."}
   hf_weigh_due: {type: state, value: 0.3, unit: fraction, bounds: [0.0, 1.0], description: "How much weighing is due, 1 long overdue."}
@@ -98,6 +100,12 @@ equations:
     dynamics:
       weigh_level: 1.0 - hf_weigh_due
       breath_level: 1.0 - hf_breath_due
+  hf_able_now:
+    description: A weak heart and water in the body take from what the person can do.
+    priority: -9101
+    condition: has_heart == 1
+    dynamics:
+      able: able * (1.0 - hf_able * min(1.0, 0.25 + 0.35 * hf_breath_due + 0.1 * hf_fluid))
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

@@ -1,11 +1,11 @@
 metadata:
   name: cond_forgetful
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: fg_sundown, fg_sun_h, fg_alone_loss, fg_dry_loss, fg_tired_loss, fg_drop, fg_settle_k, fg_evening, fg_remind_k, fg_missed, fg_risk_base, fg_risk_gain, fg_risk_tau_h."
+      evidence: "Marked TODO:SOURCE: fg_sundown, fg_sun_h, fg_alone_loss, fg_dry_loss, fg_tired_loss, fg_drop, fg_settle_k, fg_evening, fg_remind_k, fg_missed, fg_risk_base, fg_risk_gain, fg_risk_tau_h, fg_able."
       next: Find a source for each, or keep as hand-picked for the cadence of the game.
   description:
     problem: An older person whose memory is failing, clearer in the morning, more muddled toward the evening, who wants to go home while at home and forgets to eat and drink.
@@ -28,6 +28,7 @@ metadata:
 imports:
   - ./day
   - ./daily_needs
+  - ./shared_able
 variables:
   has_forgetful: {type: parameter, value: 1, unit: dimensionless, description: 1 when the memory of the person is failing.}
   speed_reorient: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
@@ -45,6 +46,7 @@ variables:
   fg_risk_base: {type: parameter, value: 0.1, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
   fg_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
   fg_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  fg_able: {type: parameter, value: 0.7, unit: dimensionless, description: "Share of what the person usually does that is lost with no clarity left. Hand-picked.", reference: TODO:SOURCE}
   forgetful_risk: {type: state, value: 0.1, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   relief_settle: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for company the game gave in the step."}
   fg_settle_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much company is due, 1 long overdue."}
@@ -101,6 +103,12 @@ equations:
     dynamics:
       settle_level: 1.0 - fg_settle_due
       remind_level: 1.0 - fg_remind_due
+  fg_able_now:
+    description: A muddled hour takes from what the person can do.
+    priority: -9101
+    condition: has_forgetful == 1
+    dynamics:
+      able: able * (1.0 - fg_able * (100.0 - clarity) / 100.0)
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

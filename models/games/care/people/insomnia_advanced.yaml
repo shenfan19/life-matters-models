@@ -1,0 +1,15 @@
+metadata:
+  name: insomnia_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A person who has slept badly for months and lies awake for most of the night.'
+imports:
+- games/care/care_body
+variables:
+  has_insomnia: {type: parameter, value: 1, unit: dimensionless}
+  in_base: {type: parameter, value: 0.8, unit: fraction}
+  in_risk_gain: {type: parameter, value: 1.6, unit: fraction}
+  in_tense: {type: state, value: 0.7, unit: fraction}
+  in_wake: {type: state, value: 0.58, unit: fraction}
+  in_hours: {type: state, value: 4.0, unit: hour}
+  able: {type: state, value: 0.78, unit: fraction}

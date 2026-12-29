@@ -1,17 +1,17 @@
 metadata:
   name: cond_fever
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: fv_onset_h, fv_fade_h, fv_rise, fv_swing, fv_linger, tp_k, tp_rest, tp_ease, fv_risk_base, fv_risk_gain, fv_risk_tau_h, fv_drowsy."
+      evidence: "Marked TODO:SOURCE: fv_onset_h, fv_fade_h, fv_rise, fv_swing, fv_linger, fv_risk_base, fv_risk_gain, fv_risk_tau_h, fv_drowsy, fv_able."
       next: Find a source for the course of the temperature, or keep as hand-picked.
   description:
     problem: A child of about four to eight years with an ordinary viral fever that goes by itself in three to four days, and what looking after the child does and does not change.
     method: |
       - The illness comes up within hours, stays for days and fades around fv_len_h. Its rise and its evening swing go to shared_temperature, so the fever is lower in the morning and back in the evening and at night.
-      - The need temp is to look in on the child, meaning to take the temperature, dry the sweat and change damp clothes. It falls faster the higher the fever. It shows how things stand and does not lower the fever.
+      - The need temp of shared_temperature is to look in on the child. It shows how things stand and does not lower the fever.
       - Drinks lower the water deficit of daily_needs, which a fever makes grow faster; company lowers the wish for comfort.
       - The risk fever_risk approaches a target made of what is left undone, thirst first, with a time constant of three days. Above 0.6 the illness lingers and the child grows drowsy, which are signs to act on.
     limitations: |
@@ -29,26 +29,21 @@ imports:
   - ./day
   - ./daily_needs
   - ./shared_temperature
+  - ./shared_able
 variables:
   has_fever: {type: parameter, value: 1, unit: dimensionless, description: 1 when the child has a viral fever.}
-  speed_temp: {type: parameter, value: 1.0, unit: dimensionless, description: Rate multiplier of the person.}
   fv_len_h: {type: parameter, value: 84.0, unit: hour, description: "Time from the start at which half of the fever is gone, within the 1 to 4 days given for children.", reference: nhs_fever_children}
   fv_onset_h: {type: parameter, value: 6.0, unit: hour, description: Time constant with which the fever comes up. Hand-picked., reference: TODO:SOURCE}
   fv_fade_h: {type: parameter, value: 8.0, unit: hour, description: How gradually the fever goes. Hand-picked., reference: TODO:SOURCE}
   fv_rise: {type: parameter, value: 1.6, unit: °C, description: Mean rise of the temperature at the height of the illness. Hand-picked., reference: TODO:SOURCE}
   fv_swing: {type: parameter, value: 0.6, unit: °C, description: "Extra half swing between morning and evening. Hand-picked.", reference: TODO:SOURCE}
   fv_linger: {type: parameter, value: 0.7, unit: dimensionless, description: "Share by which the course slows when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
-  tp_k: {type: parameter, value: 0.055, unit: 1/hour, description: Rise of the wish to look in on the child at one degree of fever. Hand-picked for two to three times a day., reference: TODO:SOURCE}
-  tp_rest: {type: parameter, value: 0.3, unit: dimensionless, description: Part of that rise that stays while the illness lasts even without fever. Hand-picked., reference: TODO:SOURCE}
-  tp_ease: {type: parameter, value: 0.04, unit: 1/hour, description: Rate at which the wish to look in fades by itself once the illness is over. Hand-picked., reference: TODO:SOURCE}
   fv_risk_base: {type: parameter, value: 0.08, unit: fraction, description: Risk with everything done. Hand-picked., reference: TODO:SOURCE}
   fv_risk_gain: {type: parameter, value: 1.6, unit: fraction, description: Risk added when everything is left undone. Hand-picked., reference: TODO:SOURCE}
   fv_risk_tau_h: {type: parameter, value: 72.0, unit: hour, description: Time constant of the risk. Hand-picked., reference: TODO:SOURCE}
+  fv_able: {type: parameter, value: 0.5, unit: dimensionless, description: "Share of what the person usually does that is lost at the height of a high fever. Hand-picked.", reference: TODO:SOURCE}
   fv_drowsy: {type: parameter, value: 2.0, unit: dimensionless, description: "Extra rise of sleepiness awake when the risk is at 1, as a share of the normal rise. Hand-picked; a child hard to wake is a sign to call for help.", reference: [TODO:SOURCE, nhs_fever_children]}
-  relief_temp: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to look in the game gave in the step, by taking the temperature, drying the sweat and changing damp clothes."}
   fv_h: {type: state, value: 18.0, unit: hour, bounds: [0.0, 2000.0], description: Hours of illness so far.}
-  temp_due: {type: state, value: 0.35, unit: fraction, bounds: [0.0, 1.0], description: How much the child needs somebody to look in.}
-  temp_level: {type: state, value: 0.65, unit: fraction, bounds: [0.0, 1.0], description: "Level of the need to look in, 1 just done and 0 long forgotten."}
   fever_risk: {type: state, value: 0.08, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
 equations:
   fever_course:
@@ -67,13 +62,6 @@ equations:
     dynamics:
       bt_up: max(bt_up, fv_rise * bt_sick)
       bt_swing: max(bt_swing, fv_swing * bt_sick)
-  fever_look_in:
-    description: "The need to look in grows with the fever, more slowly in sleep, and is set back by doing it."
-    priority: 33.8
-    condition: has_fever == 1
-    step_unit: hour
-    dynamics:
-      temp_due: temp_due - relief_temp + step * tp_k * speed_temp * (tp_rest * bt_sick + max(0.0, body_temp - 37.0)) * (1.0 - 0.3 * asleep) * (1.0 - inpatient) - step * tp_ease * (1.0 - bt_sick) * temp_due
   fever_risk_dynamics:
     description: "The risk approaches what thirst, a forgotten child and a very high temperature make of it."
     priority: 20
@@ -88,12 +76,12 @@ equations:
     step_unit: hour
     dynamics:
       sleep_pressure: sleep_pressure + step * (1.0 - asleep) * k_rest * speed_rest * fv_drowsy * max(0.0, fever_risk - 0.6) / 0.4
-  fever_level_now:
-    description: The need as a level.
-    priority: -9000
+  fv_able_now:
+    description: A fever takes from what the child can do.
+    priority: -9101
     condition: has_fever == 1
     dynamics:
-      temp_level: 1.0 - temp_due
+      able: able * (1.0 - fv_able * min(1.0, 0.3 * bt_sick + 0.7 * min(1.0, max(0.0, body_temp - 37.0) / 2.0)))
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

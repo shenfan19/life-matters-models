@@ -75,6 +75,54 @@ Seven-day runs from seven in the morning at five-minute steps with the clock sup
 - With no care for a week, water adds 1.7 kg in the mild file of heart failure and 3.2 kg in the advanced one.
 - The risk is an index of the game. No size in this table was compared with patient data.
 
+## Seven more illnesses and what a person can still do
+
+`care_body` version 8 adds influenza, a broken leg in a cast, low blood sugar, insomnia, neurasthenia, migraine and low back pain, each with needs, a reading and a risk, and one output for the whole body, `able`, the share of the usual that the person can do, from 0.3 to 1. All seventeen illnesses that have a risk act on `able`, and their losses multiply. With the seven new switches at 0, the 67 outputs of version 7 kept the same values to the last bit at each of 4032 steps, two weeks with drinks, meals, care and time in hospital drawn at random. This was run twice for each of 35 cases, among them every person file of version 7, the weekly states, nocturia and frequent stools, and several illnesses together.
+
+Seven-day runs set up as in the section above. The last column is the lowest `able` with every call answered.
+
+| Illness | Person file | Highest risk, every call answered | Highest risk, half answered | Day the risk reaches 1, no call answered | Calls a day, every call answered | Lowest `able` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Influenza | mild | 0.16 | 0.38 to 0.50 | 2.8 | 4.3 | 0.49 |
+| Influenza | advanced | 0.20 | 0.57 to 0.76 | 2.1 | 5.7 | 0.40 |
+| Broken leg | mild | 0.17 | 0.33 to 0.51 | 3.5 | 3.7 | 0.56 |
+| Broken leg | advanced | 0.19 | 0.42 to 0.65 | 2.3 | 4.0 | 0.45 |
+| Low blood sugar | mild | 0.15 | 0.25 to 0.40 | 3.8 | 1.9 | 0.70 |
+| Low blood sugar | advanced | 0.14 | 0.37 to 0.61 | 2.8 | 2.7 | 0.50 |
+| Insomnia | mild | 0.13 | 0.37 to 0.58 | 3.8 | 2.6 | 0.89 |
+| Insomnia | advanced | 0.20 | 0.63 to 0.81 | 2.6 | 2.7 | 0.78 |
+| Neurasthenia | mild | 0.18 | 0.50 to 0.68 | 3.6 | 2.9 | 0.80 |
+| Neurasthenia | advanced | 0.21 | 0.67 to 0.88 | 2.3 | 3.0 | 0.69 |
+| Migraine | mild | 0.14 | 0.23 to 0.48 | not reached, highest 0.85 | 1.4 | 0.44 |
+| Migraine | advanced | 0.26 | 0.58 to 0.73 | 2.1 | 2.1 | 0.30 |
+| Low back pain | mild | 0.14 | 0.56 to 0.71 | 3.7 | 3.0 | 0.70 |
+| Low back pain | advanced | 0.15 | 0.68 to 0.89 | 2.6 | 3.1 | 0.62 |
+
+The lowest `able` of the ten illnesses of version 7, every call answered:
+
+| Illness | mild | advanced |
+| --- | --- | --- |
+| Viral fever | 0.54 | 0.50 |
+| Diabetes | 1.00 | 0.98 |
+| Asthma | 0.82 | 0.72 |
+| High blood pressure | 1.00 | 0.97 |
+| Heart failure | 0.70 | 0.65 |
+| Failing memory | 0.72 | 0.52 |
+| Parkinson's disease | 0.54 | 0.36 |
+| After a stroke | 0.64 | 0.38 |
+| COVID-19 | 0.64 | 0.61 |
+| Arthritis | 0.72 | 0.55 |
+
+- In influenza the temperature peaks at 39.1 °C in the mild file and 39.8 °C in the advanced one and is back under 37.5 °C at the end of the third and the fourth day. The weakness lasts longer: at the end of the week it is still at 0.37 of its start in the mild file.
+- With a broken leg the pain falls from 3.9 of 10 on the first day to 1.3 on the seventh in the mild file, and from 7.1 to 2.6 in the advanced one.
+- With low blood sugar the glucose stays between 62 and 92 mg/dL in the mild file and between 48 and 92 in the advanced one; with no call answered it falls to 43 and 42.
+- In insomnia the night grows from 5.5 to 6.3 hours in the mild file and from 4.0 to 4.9 in the advanced one; with no call answered it falls to 3.0 in both.
+- In neurasthenia the energy stays between 58 and 79 percent in the mild file and between 44 and 63 in the advanced one; with no call answered it falls to 30 and 18.
+- In migraine there are two attacks in the week. With every call answered they last about 15 hours in the mild file and 26 to 28 in the advanced one; with none answered, 23 to 25 and 50 to 66. The mild file has an attack about every five to six days, more often than most people with migraine have one.
+- Low back pain stays between 1.5 and 5.1 of 10 in the mild file and between 2.0 and 6.3 in the advanced one.
+- Every pair with at least one new illness, fifteen sets of three, all seven new ones and all seventeen were run for a week in both person files with every call, half and none answered, 648 runs. Every state stayed finite and within its bounds. Fever, influenza and COVID-19 share one body temperature, which did not pass 40.0 °C.
+- The sizes of the losses in `able` and the rates of the needs and of the risks have no source; `metadata.todo` in each file lists them.
+
 ## Reading the glucose results
 
 The ADA's general target for many nonpregnant adults is a peak post-meal glucose below 180 mg/dL when measured 1–2 hours after a meal begins. This model sends meal carbohydrate directly into its single glucose compartment and has no absorption delay, so its immediate simulated peaks are not measurements at that clinical time point. The comparison is a rough scale check only; it does not validate the model clinically. See [ADA Standards of Care in Diabetes—2026, Glycemic Goals](https://diabetesjournals.org/care/article/49/Supplement_1/S132/163927/6-Glycemic-Goals-Hypoglycemia-and-Hyperglycemic).

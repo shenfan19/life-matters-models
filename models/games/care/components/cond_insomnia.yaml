@@ -1,0 +1,166 @@
+metadata:
+  name: cond_insomnia
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: in_base, in_calm_cut, in_sun_cut, in_alone, in_spiral, in_tau_calm_h, in_tau_sun_h, in_tau_tense_h, in_wake_min, in_wake_gain, in_wind_k, in_light_k, in_sleep_cut, in_tire, in_able, in_risk_base, in_risk_gain, in_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: A teenager, an adult or an older person who lies awake for much of the night, worries about it and is tired by day. A calm end of the day and daylight help over days, not at once.
+    method: |
+      - Tension in_tense is raised by evenings without rest, by days without daylight and by a short night, and is lowered by winding down and by daylight, whose effects fade over hours and a day.
+      - The share of the night spent awake in_wake follows the tension. The hours slept are added up through the night, and the reading in_hours takes the sum when the person gets up in the morning.
+      - The need wind grows by day and fastest in the evening; the need light grows only between 7 and 18 o'clock while awake.
+      - Time awake at night slows the recovery of sleep, and a short night makes the person tire faster the next day.
+      - The risk insomnia_risk grows with evenings and days left alone and with nights under five hours.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability. Insomnia by itself is seldom a reason for hospital.
+      - The time in bed is the one the game gives; going to bed later to sleep more soundly, a part of the usual therapy, is not modeled.
+      - No sleeping pill, no naps, no apnea and no low spirits behind the bad nights.
+      - In a run with a fixed clock the reading updates only when the hour given lies between 5 and 14.
+  ratings:
+    importance: 0.5 - bad sleep is common and wears on a whole home
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_able
+variables:
+  has_insomnia: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person sleeps badly as a condition.}
+  in_base: {type: parameter, value: 0.55, unit: fraction, description: "Tension with neither help nor neglect. A choice of the person. Hand-picked.", reference: [TODO:SOURCE, kalmbach_2018]}
+  in_calm_cut: {type: parameter, value: 0.3, unit: fraction, description: "Tension winding down takes away at its best. Hand-picked.", reference: [TODO:SOURCE, haghayegh_2019]}
+  in_sun_cut: {type: parameter, value: 0.2, unit: fraction, description: "Tension daylight takes away at its best. Hand-picked; the trials give a small to medium effect.", reference: [TODO:SOURCE, van_maanen_2016]}
+  in_alone: {type: parameter, value: 0.35, unit: fraction, description: "Tension added when both needs are long overdue. Hand-picked.", reference: TODO:SOURCE}
+  in_spiral: {type: parameter, value: 0.15, unit: fraction, description: "Tension added by a night four hours short of seven. Hand-picked.", reference: [TODO:SOURCE, kalmbach_2018]}
+  in_tau_calm_h: {type: parameter, value: 9.0, unit: hour, description: "Time constant with which the effect of winding down fades. Hand-picked.", reference: TODO:SOURCE}
+  in_tau_sun_h: {type: parameter, value: 22.0, unit: hour, description: "Time constant with which the effect of daylight fades. Hand-picked.", reference: TODO:SOURCE}
+  in_tau_tense_h: {type: parameter, value: 10.0, unit: hour, description: "Time constant with which tension follows. Hand-picked.", reference: TODO:SOURCE}
+  in_wake_min: {type: parameter, value: 0.22, unit: fraction, description: "Share of the time in bed awake without tension. Hand-picked.", reference: TODO:SOURCE}
+  in_wake_gain: {type: parameter, value: 0.48, unit: fraction, description: "Share added at full tension. Hand-picked so that nights run from about three to seven hours.", reference: TODO:SOURCE}
+  in_need_h: {type: parameter, value: 7.0, unit: hour, description: "Hours of sleep an adult needs at least, 7 to 9.", reference: nhs_insomnia}
+  in_wind_k: {type: parameter, value: 0.035, unit: 1/hour, description: "Rise of the need to wind down by day; it doubles after 17 o'clock. Hand-picked.", reference: TODO:SOURCE}
+  in_light_k: {type: parameter, value: 0.075, unit: 1/hour, description: "Rise of the need for daylight between 7 and 18 o'clock. Hand-picked.", reference: TODO:SOURCE}
+  in_sleep_cut: {type: parameter, value: 0.35, unit: dimensionless, description: "Share of the recovery in sleep lost when awake all night. Hand-picked.", reference: TODO:SOURCE}
+  in_tire: {type: parameter, value: 0.5, unit: dimensionless, description: "Extra rise of sleepiness awake after a night four hours short, as a share of the normal rise. Hand-picked.", reference: [TODO:SOURCE, nhs_insomnia]}
+  in_able: {type: parameter, value: 0.3, unit: dimensionless, description: "Share of what the person usually does that is lost after a night four hours short. Hand-picked.", reference: TODO:SOURCE}
+  in_risk_base: {type: parameter, value: 0.1, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  in_risk_gain: {type: parameter, value: 1.35, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  in_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  insomnia_risk: {type: state, value: 0.1, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_wind: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to wind down the game gave in the step."}
+  in_wind_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much a calm end of the day is due, 1 long overdue."}
+  wind_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_light: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for daylight the game gave in the step."}
+  in_light_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much daylight is due, 1 long overdue."}
+  light_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  in_calm: {type: state, value: 0.4, unit: fraction, bounds: [0.0, 1.0], description: "Effect of having wound down."}
+  in_sun: {type: state, value: 0.4, unit: fraction, bounds: [0.0, 1.0], description: "Effect of daylight."}
+  in_tense: {type: state, value: 0.45, unit: fraction, bounds: [0.0, 1.0], description: "Tension that keeps the person awake, 1 wide awake."}
+  in_wake: {type: state, value: 0.45, unit: fraction, bounds: [0.0, 1.0], description: "Share of the time in bed spent awake."}
+  in_tonight: {type: state, value: 0.0, unit: hour, bounds: [0.0, 16.0], description: "Hours slept so far this night."}
+  in_hours: {type: state, value: 5.5, unit: hour, bounds: [0.0, 16.0], description: "Hours slept last night, set when the person gets up."}
+equations:
+  in_effects:
+    description: "Winding down and daylight work for a while."
+    reference: [haghayegh_2019, van_maanen_2016]
+    priority: 34.5
+    condition: has_insomnia == 1
+    step_unit: hour
+    dynamics:
+      in_calm: max(in_calm * exp(-step / in_tau_calm_h), max((1.0 if relief_wind > 0.05 else 0.0), 0.6 * inpatient))
+      in_sun: max(in_sun * exp(-step / in_tau_sun_h), (1.0 if relief_light > 0.05 else 0.0))
+  in_tension:
+    description: "Tension approaches what the evening, the daylight and the last night make of it."
+    reference: kalmbach_2018
+    priority: 34
+    condition: has_insomnia == 1
+    step_unit: hour
+    dynamics:
+      in_tense: in_tense + (in_base - in_calm_cut * in_calm - in_sun_cut * in_sun + in_alone * (0.6 * max(0.0, in_wind_due - 0.45) / 0.55 + 0.4 * max(0.0, in_light_due - 0.45) / 0.55) + in_spiral * max(0.0, in_need_h - in_hours) / 4.0 - in_tense) * (1.0 - exp(-step / in_tau_tense_h))
+      in_wake: in_wake_min + in_wake_gain * in_tense
+  in_night:
+    description: "Sleep adds up through the night."
+    priority: 33.8
+    condition: has_insomnia == 1
+    step_unit: hour
+    dynamics:
+      in_tonight: in_tonight + step * asleep * (1.0 - in_wake)
+  in_morning:
+    description: "Getting up in the morning closes the night."
+    priority: 33.7
+    condition: has_insomnia == 1 and asleep == 0 and hour >= 5.0 and hour < 14.0 and in_tonight > 0.5
+    dynamics:
+      in_hours: in_tonight
+      in_tonight: '0.0'
+  in_needs:
+    description: "The needs grow by the hour of the day and care sets them back."
+    reference: [nhs_insomnia, van_maanen_2016]
+    priority: 33
+    condition: has_insomnia == 1
+    step_unit: hour
+    dynamics:
+      in_wind_due: in_wind_due - relief_wind + step * in_wind_k * ((1.0 - asleep) * (2.0 if hour >= 17.0 else 1.0) + 0.5 * asleep * in_wake) * (1.0 - inpatient)
+      in_light_due: in_light_due - relief_light + step * in_light_k * (1.0 - asleep) * (1.0 if (hour >= 7.0 and hour < 18.0) else 0.0) * (1.0 - inpatient)
+  in_unrested:
+    description: "Time awake at night slows the recovery of sleep, and a short night tires the next day."
+    reference: nhs_insomnia
+    priority: 32
+    condition: has_insomnia == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * in_sleep_cut * in_wake * (1.0 + sleep_pressure) + step * (1.0 - asleep) * k_rest * speed_rest * in_tire * min(1.0, max(0.0, in_need_h - in_hours) / 4.0)
+  in_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    priority: 20
+    condition: has_insomnia == 1
+    step_unit: hour
+    dynamics:
+      insomnia_risk: insomnia_risk + (in_risk_base + in_risk_gain * (1.0 - 0.8 * inpatient) * (0.45 * max(0.0, in_wind_due - 0.45) / 0.55 + 0.35 * max(0.0, in_light_due - 0.45) / 0.55 + 0.2 * min(1.0, max(0.0, 5.0 - in_hours) / 2.0)) - insomnia_risk) * (1.0 - exp(-step / in_risk_tau_h))
+  in_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_insomnia == 1
+    dynamics:
+      wind_level: 1.0 - in_wind_due
+      light_level: 1.0 - in_light_due
+  in_able_now:
+    description: "A short night takes from what the person can do."
+    priority: -9101
+    condition: has_insomnia == 1
+    dynamics:
+      able: able * (1.0 - in_able * min(1.0, max(0.0, in_need_h - in_hours) / 4.0))
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [in_hours, in_tense, wind_level, light_level, able, insomnia_risk]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_wind, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_light, time_start: '10:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: nhs_insomnia
+    citation: "NHS. Insomnia. https://www.nhs.uk/conditions/insomnia/. Read 2026-12-28."
+    description: "Adults need 7 to 9 hours; tired and irritable by day; relax for at least an hour before bed; a dark and quiet bedroom."
+  - id: kalmbach_2018
+    citation: "Kalmbach DA, Cuamatzi-Castelan AS, Tonnu CV, et al. Hyperarousal and sleep reactivity in insomnia: current insights. Nat Sci Sleep. 2018;10:193-201. PMID 30046255."
+    description: "Over-active systems and worry keep a sensitive sleeper awake under stress, and the two feed each other. Used for direction. Read as abstract."
+  - id: van_maanen_2016
+    citation: "van Maanen A, Meijer AM, van der Heijden KB, Oort FJ. The effects of light therapy on sleep problems: a systematic review and meta-analysis. Sleep Med Rev. 2016;29:52-62. PMID 26606319."
+    description: "Light therapy helped insomnia with an effect size of 0.47. Bright lamps in trials, not a walk outside. Read as abstract."
+  - id: haghayegh_2019
+    citation: "Haghayegh S, Khoshnevis S, Smolensky MH, Diller KR, Castriotta RJ. Before-bedtime passive body heating by warm shower or bath to improve sleep: a systematic review and meta-analysis. Sleep Med Rev. 2019;46:124-135. PMID 31102877."
+    description: "A warm shower or bath one to two hours before bed shortened the time to fall asleep and improved sleep efficiency. Used for direction. Read as abstract."

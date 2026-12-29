@@ -1,0 +1,153 @@
+metadata:
+  name: cond_lowsugar
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: ls_usual, ls_floor, ls_full, ls_fast, ls_noon, ls_noon_h, ls_snack_cut, ls_tau_snack_h, ls_feed, ls_drop, ls_snack_k, ls_dizzy_k, ls_able, ls_risk_base, ls_risk_gain, ls_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: A teenager or an adult whose blood sugar falls low when a meal is late and in the middle of the afternoon, with shaking, sweat and dizziness, and is well again soon after eating.
+    method: |
+      - The share ls_low says how far the glucose has fallen from its usual value toward a floor. It grows as fullness, the satiety of daily_needs, runs down, has a bell in the middle of the afternoon, and is cut by a snack for some hours.
+      - The reading ls_glucose follows within a quarter of an hour, in step with the advice to check again after 10 to 15 minutes. For a person who has diabetes as well, care_body lets the fall act on the glucose of the diabetes and gives that as the reading.
+      - The need snack is something to eat, and grows faster the lower the glucose; it feeds a little as well. The need dizzy is an arm to sit down and rest, and grows when the glucose is low; resting does not raise the glucose.
+      - The risk lowsugar_risk grows when both are left undone and with a glucose under 60 mg/dL. Above 0.6 the glucose falls further.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - Low blood sugar is rare in people without diabetes. The cause is not modeled, and a doctor should look for it.
+      - No insulin and no counter-regulation; the body usually brings the glucose back by itself, which a low share that stays does not show.
+      - The fall in the afternoon is a fixed hour of the day because the game does not say when the person was active.
+  ratings:
+    importance: 0.5 - an uncommon state with a clear thing to do
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_able
+variables:
+  has_lowsugar: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person is prone to low blood sugar.}
+  ls_usual: {type: parameter, value: 92.0, unit: mg/dL, description: "Usual glucose of the person between meals. Hand-picked within the ordinary range.", reference: TODO:SOURCE}
+  ls_floor: {type: parameter, value: 42.0, unit: mg/dL, description: "Glucose toward which it falls. Hand-picked below the 54 mg/dL that marks a serious low.", reference: [TODO:SOURCE, ihsg_2017]}
+  ls_full: {type: parameter, value: 0.85, unit: fraction, description: "Fullness under which the glucose starts to fall. Hand-picked.", reference: TODO:SOURCE}
+  ls_fast: {type: parameter, value: 0.8, unit: dimensionless, description: "Share of the way to the floor on an empty stomach. Hand-picked; skipped and late meals are among the causes.", reference: [TODO:SOURCE, nhs_low]}
+  ls_noon: {type: parameter, value: 0.35, unit: dimensionless, description: "Share added in the middle of the afternoon. Hand-picked.", reference: TODO:SOURCE}
+  ls_noon_h: {type: parameter, value: 15.5, unit: hour, description: "Hour of the afternoon low, some hours after lunch. Hand-picked.", reference: [TODO:SOURCE, brun_2000]}
+  ls_snack_cut: {type: parameter, value: 0.8, unit: dimensionless, description: "Share of the fall a snack takes away. Hand-picked.", reference: [TODO:SOURCE, niddk_low]}
+  ls_tau_snack_h: {type: parameter, value: 3.5, unit: hour, description: "Time constant with which the effect of a snack is gone. Hand-picked.", reference: TODO:SOURCE}
+  ls_feed: {type: parameter, value: 0.12, unit: fraction, description: "Fullness a snack adds. Hand-picked.", reference: TODO:SOURCE}
+  ls_tau_h: {type: parameter, value: 0.25, unit: hour, description: "Time constant with which the glucose follows, for the 10 to 15 minutes after which it is checked again.", reference: nhs_low}
+  ls_drop: {type: parameter, value: 0.35, unit: dimensionless, description: "Share added when the risk is at 1. Hand-picked.", reference: TODO:SOURCE}
+  ls_snack_k: {type: parameter, value: 0.055, unit: 1/hour, description: "Rise of the need for something to eat. Hand-picked.", reference: TODO:SOURCE}
+  ls_dizzy_k: {type: parameter, value: 0.03, unit: 1/hour, description: "Rise of the need to be helped to sit down. Hand-picked.", reference: TODO:SOURCE}
+  ls_able: {type: parameter, value: 0.5, unit: dimensionless, description: "Share of what the person usually does that is lost at a glucose of 50 mg/dL. Hand-picked.", reference: TODO:SOURCE}
+  ls_risk_base: {type: parameter, value: 0.08, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  ls_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  ls_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  lowsugar_risk: {type: state, value: 0.08, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  relief_snack: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need for something to eat the game gave in the step."}
+  ls_snack_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much something to eat is due, 1 long overdue."}
+  snack_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  relief_dizzy: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to be helped to sit down the game gave in the step."}
+  ls_dizzy_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: "How much an arm to sit down is due, 1 long overdue."}
+  dizzy_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of that need, 1 just done and 0 long overdue."}
+  ls_snack: {type: state, value: 0.3, unit: fraction, bounds: [0.0, 1.0], description: "Effect of the last snack."}
+  ls_low: {type: state, value: 0.1, unit: fraction, bounds: [0.0, 1.0], description: "How far the glucose has fallen from its usual value toward the floor."}
+  ls_glucose: {type: state, value: 87.0, unit: mg/dL, bounds: [20.0, 500.0], description: "Blood glucose. Below 70 mg/dL is low and below 54 a serious low."}
+equations:
+  ls_eat:
+    description: "A snack works for some hours and feeds a little."
+    reference: niddk_low
+    priority: 37
+    condition: has_lowsugar == 1
+    step_unit: hour
+    dynamics:
+      ls_snack: max(ls_snack * exp(-step / ls_tau_snack_h), (1.0 if relief_snack > 0.05 else 0.0))
+      satiety: satiety + ls_feed * min(1.0, max(0.0, relief_snack))
+  ls_falling:
+    description: "The fall with an empty stomach and in the afternoon, less what a snack takes away."
+    reference: [nhs_low, brun_2000]
+    priority: 34
+    condition: has_lowsugar == 1
+    dynamics:
+      ls_low: min(1.0, (ls_fast * max(0.0, ls_full - satiety) / ls_full + ls_noon * exp(-((hour - ls_noon_h) / 1.5) * ((hour - ls_noon_h) / 1.5))) * (1.0 - ls_snack_cut * ls_snack) + ls_drop * max(0.0, lowsugar_risk - 0.6) / 0.4) * (1.0 - 0.8 * inpatient)
+  ls_reading:
+    description: "The glucose of a person without diabetes."
+    reference: [nhs_low, medline_low]
+    priority: 33.5
+    condition: has_lowsugar == 1
+    step_unit: hour
+    dynamics:
+      ls_glucose: ls_glucose + (ls_usual - ls_low * (ls_usual - ls_floor) - ls_glucose) * (1.0 - exp(-step / ls_tau_h))
+  ls_needs:
+    description: "The needs grow faster the lower the glucose, and care sets them back."
+    reference: nhs_low
+    priority: 33
+    condition: has_lowsugar == 1
+    step_unit: hour
+    dynamics:
+      ls_snack_due: ls_snack_due - relief_snack + step * ls_snack_k * (0.6 + min(2.0, max(0.0, 88.0 - ls_glucose) / 20.0)) * (1.0 - 0.6 * asleep) * (1.0 - inpatient)
+      ls_dizzy_due: ls_dizzy_due - relief_dizzy + step * ls_dizzy_k * (0.6 + min(3.0, max(0.0, 78.0 - ls_glucose) / 8.0)) * (1.0 - 0.6 * asleep) * (1.0 - inpatient)
+  ls_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    priority: 20
+    condition: has_lowsugar == 1
+    step_unit: hour
+    dynamics:
+      lowsugar_risk: lowsugar_risk + (ls_risk_base + ls_risk_gain * (1.0 - 0.8 * inpatient) * (0.5 * max(0.0, ls_snack_due - 0.45) / 0.55 + 0.35 * max(0.0, ls_dizzy_due - 0.45) / 0.55 + 0.15 * min(1.0, max(0.0, 60.0 - ls_glucose) / 10.0)) - lowsugar_risk) * (1.0 - exp(-step / ls_risk_tau_h))
+  ls_levels:
+    description: "The needs as levels."
+    priority: -9000
+    condition: has_lowsugar == 1
+    dynamics:
+      snack_level: 1.0 - ls_snack_due
+      dizzy_level: 1.0 - ls_dizzy_due
+  ls_able_now:
+    description: "A low glucose takes from what the person can do."
+    priority: -9101
+    condition: has_lowsugar == 1
+    dynamics:
+      able: able * (1.0 - ls_able * min(1.0, max(0.0, 80.0 - ls_glucose) / 30.0))
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [ls_glucose, snack_level, dizzy_level, able, lowsugar_risk]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_snack, time_start: '10:00', value: 1, label: Care}
+        - {variable: relief_snack, time_start: '15:00', value: 1, label: Care}
+        - {variable: relief_snack, time_start: '20:30', value: 1, label: Care}
+        - {variable: relief_dizzy, time_start: '11:00', value: 1, label: Care}
+        - {variable: relief_dizzy, time_start: '16:00', value: 1, label: Care}
+        - {variable: relief_hunger, time_start: '07:30', value: 1, label: Breakfast}
+        - {variable: relief_hunger, time_start: '12:00', value: 1, label: Lunch}
+        - {variable: relief_hunger, time_start: '18:30', value: 1, label: Dinner}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: nhs_low
+    citation: "NHS. Low blood sugar (hypoglycaemia). https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/. Read 2026-12-28."
+    description: "Below 4 mmol/L is low, about 72 mg/dL; something sugary, then a check after 10 to 15 minutes; do not skip or delay meals; rare in people without diabetes."
+  - id: medline_low
+    citation: "MedlinePlus Medical Encyclopedia. Low blood sugar. https://medlineplus.gov/ency/article/000386.htm. Read 2026-12-28."
+    description: "Below 70 mg/dL is low; unclear thinking and seizures may come below 54 mg/dL."
+  - id: niddk_low
+    citation: "National Institute of Diabetes and Digestive and Kidney Diseases. Low blood glucose (hypoglycemia). https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/low-blood-glucose-hypoglycemia. Read 2026-12-28."
+    description: "15 to 20 grams of carbohydrate at once, a check after 15 minutes, and a snack when the next meal is more than an hour away."
+  - id: ihsg_2017
+    citation: "International Hypoglycaemia Study Group. Glucose concentrations of less than 3.0 mmol/L (54 mg/dL) should be reported in clinical trials. Diabetes Care. 2017;40(1):155-157. PMID 27872155."
+    description: "The title gives the level of 54 mg/dL, below which a low is counted in trials. Read as title only; PubMed has no abstract."
+  - id: brun_2000
+    citation: "Brun JF, Fedou C, Mercier J. Postprandial reactive hypoglycemia. Diabetes Metab. 2000;26(5):337-351. PMID 11119013."
+    description: "Low glucose under 3.3 mmol/L with symptoms after meals in people without diabetes; diet is the main treatment. Used for direction. Read as abstract."

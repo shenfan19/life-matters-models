@@ -1,6 +1,6 @@
 metadata:
   name: heart_mild
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: 'An older person with mild heart failure, breathless on the stairs.'
 imports:
@@ -8,3 +8,4 @@ imports:
 variables:
   has_heart: {type: parameter, value: 1, unit: dimensionless}
   hf_risk_gain: {type: parameter, value: 1.4, unit: fraction}
+  able: {type: state, value: 0.79, unit: fraction}

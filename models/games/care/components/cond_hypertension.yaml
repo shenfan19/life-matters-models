@@ -1,11 +1,11 @@
 metadata:
   name: cond_hypertension
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: ht_tau_med_h, ht_tau_salt_h, ht_tau_walk_h, ht_day_amp, ht_tense_gain, ht_surge, ht_check_k, ht_calm_k, ht_risk_base, ht_risk_gain, ht_risk_tau_h."
+      evidence: "Marked TODO:SOURCE: ht_tau_med_h, ht_tau_salt_h, ht_tau_walk_h, ht_day_amp, ht_tense_gain, ht_surge, ht_check_k, ht_calm_k, ht_risk_base, ht_risk_gain, ht_risk_tau_h, ht_able."
       next: Find a source for each, or keep as hand-picked for the cadence of the game.
   description:
     problem: An older person with high blood pressure, who feels nothing on most days and so forgets the medicine, the cuff and the walk.
@@ -28,6 +28,7 @@ metadata:
 imports:
   - ./day
   - ./shared_pill
+  - ./shared_able
 variables:
   has_hypertension: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has high blood pressure.}
   speed_bp: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
@@ -47,6 +48,7 @@ variables:
   ht_risk_base: {type: parameter, value: 0.1, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
   ht_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
   ht_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  ht_able: {type: parameter, value: 0.12, unit: dimensionless, description: "Share of what the person usually does that is lost at a systolic pressure of 200 mmHg. Hand-picked.", reference: TODO:SOURCE}
   hypertension_risk: {type: state, value: 0.1, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   relief_check: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to take the pressure the game gave in the step."}
   ht_check_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much taking the pressure is due, 1 long overdue."}
@@ -99,6 +101,12 @@ equations:
     dynamics:
       check_level: 1.0 - ht_check_due
       calm_level: 1.0 - ht_calm_due
+  ht_able_now:
+    description: Only a high pressure takes from what the person can do.
+    priority: -9101
+    condition: has_hypertension == 1
+    dynamics:
+      able: able * (1.0 - ht_able * min(1.0, max(0.0, bp_systolic - 160.0) / 40.0))
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

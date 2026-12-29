@@ -1,0 +1,15 @@
+metadata:
+  name: back_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An adult or an older person whose lower back hurts through the day and at night.'
+imports:
+- games/care/care_body
+variables:
+  has_back: {type: parameter, value: 1, unit: dimensionless}
+  bk_base10: {type: parameter, value: 2.9, unit: points}
+  bk_tight10: {type: parameter, value: 2.4, unit: points}
+  bk_sit10: {type: parameter, value: 3.0, unit: points}
+  bk_risk_gain: {type: parameter, value: 1.55, unit: fraction}
+  bk_pain: {type: state, value: 4.4, unit: points}
+  able: {type: state, value: 0.74, unit: fraction}

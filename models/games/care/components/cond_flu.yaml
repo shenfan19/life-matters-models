@@ -1,0 +1,131 @@
+metadata:
+  name: cond_flu
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: fu_fade_h, fu_rise, fu_swing, fu_linger, fu_tire, fu_sleep_cut, fu_able, fu_risk_base, fu_risk_gain, fu_risk_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: A child, an adult or an older person with influenza at home. A high fever comes up within hours and goes after three to four days; cough and weakness stay for a week or longer.
+    method: |
+      - The hours of illness fu_h run on. The fever goes to shared_temperature, which also holds the wish for company and the need to look in; a person who has another infection as well keeps the higher fever of the two.
+      - Weakness and cough fu_weak stand at their worst while the fever lasts and fade over the days that follow. They make the person tire faster and break the sleep.
+      - Drinks lower the water deficit of daily_needs, which the fever makes grow faster. Looking in and drinks do not lower the fever.
+      - The risk flu_risk grows with thirst, with nobody looking in and with nobody near, and a little with a temperature above 39.5 °C. Above 0.6 the fever lingers.
+    limitations: |
+      - The risk is an index of the game for how close a visit to hospital is, not a probability.
+      - One curve of time for all ages; children often run a higher fever, and older people may have little fever and be gravely ill.
+      - No antiviral medicine, no vaccine and no spread to others.
+      - Pneumonia, the usual reason for hospital, is not modeled as a process of its own.
+  ratings:
+    importance: 0.75 - a common illness of every age that puts a family out for a week
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order needs and effects
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction plausible, magnitude not calibrated
+imports:
+  - ./day
+  - ./daily_needs
+  - ./shared_temperature
+  - ./shared_able
+variables:
+  has_flu: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has influenza.}
+  fu_len_h: {type: parameter, value: 80.0, unit: hour, description: "Time from the start at which half of the fever is gone, within the 3 to 4 days in which it usually goes.", reference: medline_flu}
+  fu_onset_h: {type: parameter, value: 3.0, unit: hour, description: "Time constant with which the fever comes up, for symptoms that appear within a few hours.", reference: nhs_flu}
+  fu_fade_h: {type: parameter, value: 7.0, unit: hour, description: "How gradually the fever goes. Hand-picked.", reference: TODO:SOURCE}
+  fu_rise: {type: parameter, value: 1.9, unit: °C, description: "Mean rise of the temperature at the height of the illness. Hand-picked.", reference: TODO:SOURCE}
+  fu_swing: {type: parameter, value: 0.5, unit: °C, description: "Extra half swing between morning and evening. Hand-picked.", reference: TODO:SOURCE}
+  fu_linger: {type: parameter, value: 0.6, unit: dimensionless, description: "Share by which the course slows when the risk is at 1. Hand-picked; the fever may last up to eight days.", reference: [TODO:SOURCE, medline_flu]}
+  fu_tau_weak_h: {type: parameter, value: 140.0, unit: hour, description: "Time constant with which cough and weakness fade after the fever, so that a quarter to a third is left 7 to 14 days after the start.", reference: medline_flu}
+  fu_tire: {type: parameter, value: 0.5, unit: dimensionless, description: "Extra rise of sleepiness awake at full weakness, as a share of the normal rise. Hand-picked.", reference: TODO:SOURCE}
+  fu_sleep_cut: {type: parameter, value: 0.25, unit: dimensionless, description: "Share of the recovery in sleep lost to cough at full weakness. Hand-picked.", reference: TODO:SOURCE}
+  fu_able: {type: parameter, value: 0.6, unit: dimensionless, description: "Share of what the person usually does that is lost at the height of the illness. Hand-picked.", reference: TODO:SOURCE}
+  fu_risk_base: {type: parameter, value: 0.1, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  fu_risk_gain: {type: parameter, value: 1.6, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
+  fu_risk_tau_h: {type: parameter, value: 66.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  flu_risk: {type: state, value: 0.1, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
+  fu_h: {type: state, value: 16.0, unit: hour, bounds: [0.0, 3000.0], description: "Hours of illness so far."}
+  fu_sick: {type: state, value: 0.95, unit: fraction, bounds: [0.0, 1.0], description: "How much of the fever phase is there, 1 in full and 0 over."}
+  fu_weak: {type: state, value: 1.0, unit: fraction, bounds: [0.0, 1.0], description: "Weakness and cough, 1 at their worst."}
+equations:
+  fu_course:
+    description: "The course goes on with time and lingers when the risk is above 0.6; weakness follows it down slowly."
+    reference: [medline_flu, nhs_flu, carrat_2008]
+    priority: 34.25
+    condition: has_flu == 1
+    step_unit: hour
+    dynamics:
+      fu_h: fu_h + step * (1.0 - fu_linger * max(0.0, flu_risk - 0.6) / 0.4)
+      fu_sick: (1.0 - exp(-fu_h / fu_onset_h)) / (1.0 + exp(min(50.0, (fu_h - fu_len_h) / fu_fade_h)))
+      fu_weak: max(fu_sick, fu_weak * exp(-step / fu_tau_weak_h))
+      bt_sick: max(bt_sick, fu_sick)
+  fu_fever_rise:
+    description: "The rise and the evening swing of the fever; of two infections the higher counts."
+    priority: 34.2
+    condition: has_flu == 1
+    dynamics:
+      bt_up: max(bt_up, fu_rise * fu_sick)
+      bt_swing: max(bt_swing, fu_swing * fu_sick)
+  fu_restless:
+    description: "Cough slows the recovery of sleep."
+    reference: nhs_flu
+    priority: 32
+    condition: has_flu == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * asleep * rest_recover * fu_sleep_cut * fu_weak * (1.0 + sleep_pressure)
+  fu_tiring:
+    description: "Weakness makes the person tire faster while awake."
+    reference: medline_flu
+    priority: 32.5
+    condition: has_flu == 1
+    step_unit: hour
+    dynamics:
+      sleep_pressure: sleep_pressure + step * (1.0 - asleep) * k_rest * speed_rest * fu_tire * fu_weak
+  fu_risk_dynamics:
+    description: "The risk approaches what is left undone and the state of the illness make of it."
+    priority: 20
+    condition: has_flu == 1
+    step_unit: hour
+    dynamics:
+      flu_risk: flu_risk + (fu_risk_base + fu_risk_gain * (1.0 - 0.8 * inpatient) * (0.4 * max(0.0, water_deficit - 0.45) / 0.55 + 0.35 * max(0.0, temp_due - 0.45) / 0.55 + 0.25 * max(0.0, comfort_due - 0.45) / 0.55) + 0.15 * min(1.0, max(0.0, body_temp - 39.5)) - flu_risk) * (1.0 - exp(-step / fu_risk_tau_h))
+  fu_able_now:
+    description: "Fever and weakness take from what the person can do."
+    priority: -9101
+    condition: has_flu == 1
+    dynamics:
+      able: able * (1.0 - fu_able * min(1.0, 0.45 * fu_weak + 0.55 * min(1.0, max(0.0, body_temp - 37.0) / 2.8)))
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [body_temp, temp_level, thirst_level, comfort_level, fu_weak, able, flu_risk]
+  plans:
+    - id: regular_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: relief_temp, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_temp, time_start: '17:00', value: 1, label: Care}
+        - {variable: relief_comfort, time_start: '20:00', value: 1, label: Care}
+        - {variable: relief_thirst, time_start: '08:00', value: 1, label: Care}
+        - {variable: relief_thirst, time_start: '12:00', value: 1, label: Care}
+        - {variable: relief_thirst, time_start: '16:00', value: 1, label: Care}
+        - {variable: relief_thirst, time_start: '20:00', value: 1, label: Care}
+    - id: no_care
+      regimens:
+        - {variable: asleep, time_start: '21:00', time_end: '07:00', value: 1, delivery: level, label: Night sleep}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: medline_flu
+    citation: "MedlinePlus Medical Encyclopedia. Flu. https://medlineplus.gov/ency/article/000080.htm. Read 2026-12-28."
+    description: "The fever usually goes away in 3 to 4 days but may last up to 8; other symptoms get better in 7 to 14 days, and the cough and tired feeling may last for weeks."
+  - id: nhs_flu
+    citation: "NHS. Flu. https://www.nhs.uk/conditions/flu/. Read 2026-12-28."
+    description: "Symptoms appear within a few hours and include a sudden high temperature, exhaustion, a dry cough and difficulty sleeping; rest and plenty of water; when to call for help."
+  - id: carrat_2008
+    citation: "Carrat F, Vergu E, Ferguson NM, et al. Time lines of infection and disease in human influenza: a review of volunteer challenge studies. Am J Epidemiol. 2008;167(7):775-785. PMID 18230677."
+    description: "In healthy volunteers the symptom scores rose on the first day after infection and peaked on the third. Used for the shape of a steep start. Read as abstract."

@@ -1,11 +1,11 @@
 metadata:
   name: cond_asthma
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: as_base, as_night, as_play, as_cut, as_tau_protect_h, as_dose_gain, as_quick_cut, as_flare_gain, as_ctrl_k, as_breath_k, as_risk_base, as_risk_gain, as_risk_tau_h."
+      evidence: "Marked TODO:SOURCE: as_base, as_night, as_play, as_cut, as_tau_protect_h, as_dose_gain, as_quick_cut, as_flare_gain, as_ctrl_k, as_breath_k, as_risk_base, as_risk_gain, as_risk_tau_h, as_able."
       next: Find a source for each, or keep as hand-picked for the cadence of the game.
   description:
     problem: A child of about four to eight years with asthma, who runs like the others on most days and is short of breath at night, after running and when the regular inhaler is forgotten.
@@ -28,6 +28,7 @@ metadata:
     confidence: 0.25 - direction plausible, magnitude not calibrated
 imports:
   - ./day
+  - ./shared_able
 variables:
   has_asthma: {type: parameter, value: 1, unit: dimensionless, description: 1 when the child has asthma.}
   speed_control: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
@@ -45,6 +46,7 @@ variables:
   as_risk_base: {type: parameter, value: 0.08, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
   as_risk_gain: {type: parameter, value: 1.5, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
   as_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  as_able: {type: parameter, value: 0.6, unit: dimensionless, description: "Share of what the person usually does that is lost when the ease of the breath is down to 40 percent. Hand-picked.", reference: TODO:SOURCE}
   asthma_risk: {type: state, value: 0.08, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   relief_control: {type: input, value: 0, unit: fraction, description: "Rise of the level of the regular inhaler need the game gave in the step."}
   as_ctrl_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much the regular inhaler is due, 1 long overdue."}
@@ -103,6 +105,12 @@ equations:
     dynamics:
       control_level: 1.0 - as_ctrl_due
       breath_level: 1.0 - as_breath_due
+  as_able_now:
+    description: Tight breath takes from what the child can do.
+    priority: -9101
+    condition: has_asthma == 1
+    dynamics:
+      able: able * (1.0 - as_able * min(1.0, (100.0 - breath_ease) / 60.0))
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

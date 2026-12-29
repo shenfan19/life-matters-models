@@ -1,6 +1,6 @@
 metadata:
   name: arthritis_advanced
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: 'Advanced arthritis: pain builds faster and flares more.'
 imports:
@@ -18,3 +18,4 @@ variables:
     type: parameter
     value: 1.6
     unit: dimensionless
+  able: {type: state, value: 0.81, unit: fraction}

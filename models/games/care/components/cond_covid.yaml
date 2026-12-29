@@ -1,11 +1,11 @@
 metadata:
   name: cond_covid
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: cv_fever_h, cv_fever, cv_swing, cv_tire, cv_worse, cv_look_k, cv_dip_risk, cv_risk_base, cv_risk_gain, cv_risk_tau_h."
+      evidence: "Marked TODO:SOURCE: cv_fever_h, cv_fever, cv_swing, cv_tire, cv_worse, cv_look_k, cv_dip_risk, cv_risk_base, cv_risk_gain, cv_risk_tau_h, cv_able."
       next: Find a source for each, or keep as hand-picked for the cadence of the game.
   description:
     problem: An adult or an older person with COVID-19 at home. Fever, cough and weakness come first; around the second week the blood oxygen may fall; tiredness stays for weeks.
@@ -31,6 +31,7 @@ imports:
   - ./day
   - ./daily_needs
   - ./shared_temperature
+  - ./shared_able
 variables:
   has_covid: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has COVID-19.}
   speed_oxygen: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
@@ -49,6 +50,7 @@ variables:
   cv_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
   cv_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
   cv_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  cv_able: {type: parameter, value: 0.55, unit: dimensionless, description: "Share of what the person usually does that is lost with a high fever, full weakness and a saturation of 90 percent. Hand-picked.", reference: TODO:SOURCE}
   covid_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   relief_oxygen: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to look in the game gave in the step."}
   cv_look_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "How much looking in with the oximeter is due, 1 long overdue."}
@@ -113,6 +115,12 @@ equations:
     condition: has_covid == 1
     dynamics:
       oxygen_level: 1.0 - cv_look_due
+  cv_able_now:
+    description: Weakness, fever and little oxygen take from what the person can do.
+    priority: -9101
+    condition: has_covid == 1
+    dynamics:
+      able: able * (1.0 - cv_able * min(1.0, 0.45 * cv_weak + 0.35 * min(1.0, max(0.0, body_temp - 37.0) / 2.0) + 0.2 * min(1.0, max(0.0, 95.0 - spo2) / 5.0)))
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

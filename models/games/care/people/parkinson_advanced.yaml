@@ -1,6 +1,6 @@
 metadata:
   name: parkinson_advanced
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: 'An older person in the later years of Parkinson''s disease, with a dose that wears off sooner.'
 imports:
@@ -12,3 +12,4 @@ variables:
   pk_tau_h: {type: parameter, value: 3.5, unit: hour}
   pk_risk_gain: {type: parameter, value: 1.6, unit: fraction}
   pk_mobility: {type: state, value: 55.0, unit: '%'}
+  able: {type: state, value: 0.62, unit: fraction}

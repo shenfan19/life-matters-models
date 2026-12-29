@@ -1,0 +1,18 @@
+metadata:
+  name: fracture_advanced
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'A person with a bad break of the leg in a cast, one day after it happened.'
+imports:
+- games/care/care_body
+variables:
+  has_fracture: {type: parameter, value: 1, unit: dimensionless}
+  fx_hurt10: {type: parameter, value: 6.0, unit: points}
+  fx_press10: {type: parameter, value: 3.2, unit: points}
+  fx_tau_fresh_h: {type: parameter, value: 120.0, unit: hour}
+  fx_risk_gain: {type: parameter, value: 1.65, unit: fraction}
+  fx_h: {type: state, value: 26.0, unit: hour}
+  fx_fresh: {type: state, value: 0.8, unit: fraction}
+  fx_swell: {type: state, value: 0.55, unit: fraction}
+  fx_pain: {type: state, value: 6.8, unit: points}
+  able: {type: state, value: 0.46, unit: fraction}

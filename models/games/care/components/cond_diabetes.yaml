@@ -1,11 +1,11 @@
 metadata:
   name: cond_diabetes
-  version: '4'
+  version: '5'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: The parameters of the risk have no literature source yet.
-      evidence: "Marked TODO:SOURCE: dm_risk_base, dm_risk_gain, dm_risk_tau_h, dm_risk_hgp."
+      evidence: "Marked TODO:SOURCE: dm_risk_base, dm_risk_gain, dm_risk_tau_h, dm_risk_hgp, dm_able, dm_least, dm_least_low."
       next: Keep as hand-picked for the game, or compare with records of missed medicine.
   description:
     problem: A family member with type 2 diabetes. Meals push the blood glucose up, insulin sensitivity and medicine bring it back down. A carer can keep the medicine on time, check the glucose and help choose dinner.
@@ -35,6 +35,7 @@ metadata:
 imports:
   - ./day
   - ./shared_pill
+  - ./shared_able
 
 variables:
   has_diabetes:
@@ -125,6 +126,29 @@ variables:
     unit: mg/dL/hour
     description: Extra glucose output per unit of risk above 0.5. Hand-picked.
     reference: [TODO:SOURCE, stoner_2005]
+  has_lowsugar:
+    type: parameter
+    value: 0
+    unit: dimensionless
+    description: 1 when the person is prone to low blood sugar as well.
+  dm_least:
+    type: parameter
+    value: 70.0
+    unit: mg/dL
+    description: Lowest glucose of a person who has no lows. Hand-picked at the usual limit of a low glucose.
+    reference: TODO:SOURCE
+  dm_least_low:
+    type: parameter
+    value: 40.0
+    unit: mg/dL
+    description: Lowest glucose of a person who is prone to lows. Hand-picked.
+    reference: TODO:SOURCE
+  dm_able:
+    type: parameter
+    value: 0.12
+    unit: dimensionless
+    description: Share of what the person usually does that is lost at a glucose of 300 mg/dL. Hand-picked.
+    reference: TODO:SOURCE
   dm_carbs:
     type: input
     value: 0.0
@@ -159,7 +183,7 @@ variables:
     type: state
     value: 140.0
     unit: mg/dL
-    bounds: [70.0, 400.0]
+    bounds: [40.0, 400.0]
     description: "Blood glucose. Targets the CDC gives for many people are 80 to 130 mg/dL before a meal and under 180 two hours after its start."
     reference: cdc_targets
   dm_med:
@@ -219,7 +243,7 @@ equations:
     condition: has_diabetes == 1
     step_unit: hour
     dynamics:
-      dm_glucose: dm_glucose + dm_k_carb * dm_carbs_in + step * (dm_hgp - dm_k_clear * dm_sens_eff * (dm_glucose - dm_g0))
+      dm_glucose: max(dm_least_low if has_lowsugar == 1 else dm_least, dm_glucose + dm_k_carb * dm_carbs_in + step * (dm_hgp - dm_k_clear * dm_sens_eff * (dm_glucose - dm_g0)))
   dm_avg_dynamics:
     description: Average glucose of the last three days.
     priority: 39
@@ -263,6 +287,12 @@ equations:
     step_unit: hour
     dynamics:
       dm_glucose: dm_glucose + step * dm_risk_hgp * max(0.0, diabetes_risk - 0.5)
+  dm_able_now:
+    description: Only a high glucose takes from what the person can do.
+    priority: -9101
+    condition: has_diabetes == 1
+    dynamics:
+      able: able * (1.0 - dm_able * min(1.0, max(0.0, dm_glucose - 180.0) / 120.0))
 references:
   - id: cdc_targets
     citation: "Centers for Disease Control and Prevention. Treatment of diabetes. https://www.cdc.gov/diabetes/treatment/index.html. Read 2026-12-28."

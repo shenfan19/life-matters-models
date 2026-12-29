@@ -1,11 +1,11 @@
 metadata:
   name: cond_arthritis
-  version: '3'
+  version: '4'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: The parameters of stiffness, of the pain reading and of the risk have no literature source yet.
-      evidence: "Marked TODO:SOURCE: ar_base10, ar_care10, ar_flare10, ar_stiff10, ar_move_k, ar_risk_base, ar_risk_gain, ar_risk_tau_h, ar_hot10."
+      evidence: "Marked TODO:SOURCE: ar_base10, ar_care10, ar_flare10, ar_stiff10, ar_move_k, ar_risk_base, ar_risk_gain, ar_risk_tau_h, ar_hot10, ar_able."
       next: Find a source for each, or keep as hand-picked.
   description:
     problem: A family member with arthritis. The joints hurt more on some days than others and are stiffer in the morning; a warm pack or a massage eases them for a while.
@@ -30,6 +30,7 @@ metadata:
     confidence: 0.25 - direction plausible, magnitude not calibrated
 imports:
   - ./day
+  - ./shared_able
 variables:
   has_arthritis: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person has arthritis.}
   speed_joint: {type: parameter, value: 1.0, unit: dimensionless}
@@ -50,6 +51,7 @@ variables:
   ar_risk_base: {type: parameter, value: 0.08, unit: fraction, description: Risk with everything done. Hand-picked., reference: TODO:SOURCE}
   ar_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: Risk added when everything is left undone. Hand-picked., reference: TODO:SOURCE}
   ar_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: Time constant of the risk. Hand-picked., reference: TODO:SOURCE}
+  ar_able: {type: parameter, value: 0.6, unit: dimensionless, description: "Share of what the person usually does that is lost at a pain of 10. Hand-picked.", reference: TODO:SOURCE}
   relief_move: {type: input, value: 0, unit: fraction, description: Rise of the level of the need to move the game gave in the step.}
   ar_move_due: {type: state, value: 0.25, unit: fraction, bounds: [0.0, 1.0], description: "Stiffness, how much moving is due."}
   move_level: {type: state, value: 0.75, unit: fraction, bounds: [0.0, 1.0], description: "Level of the need to move, 1 loose and 0 stiff."}
@@ -154,6 +156,12 @@ equations:
     condition: has_arthritis == 1
     dynamics:
       move_level: 1.0 - ar_move_due
+  ar_able_now:
+    description: Pain takes from what the person can do.
+    priority: -9101
+    condition: has_arthritis == 1
+    dynamics:
+      able: able * (1.0 - ar_able * joint_pain / 10.0)
 references:
   - id: denegar_2010
     citation: "Denegar CR, Dougherty DR, Friedman JE, et al. Preferences for heat, cold, or contrast in patients with knee osteoarthritis affect treatment response. Clin Interv Aging. 2010;5:199-206. PMID 20711439."

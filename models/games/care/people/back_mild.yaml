@@ -1,0 +1,11 @@
+metadata:
+  name: back_mild
+  version: '1'
+  lm_format_version: '1.1'
+  description: 'An adult or an older person with a sore lower back.'
+imports:
+- games/care/care_body
+variables:
+  has_back: {type: parameter, value: 1, unit: dimensionless}
+  bk_risk_gain: {type: parameter, value: 1.25, unit: fraction}
+  able: {type: state, value: 0.81, unit: fraction}

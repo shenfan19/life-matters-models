@@ -1,19 +1,20 @@
 metadata:
   name: shared_temperature
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: bt_tau_h, bt_swing_peak_h, bt_drop, bt_tau_med_h, cf_k, cf_base, cf_sleep_cut, cf_ease."
+      evidence: "Marked TODO:SOURCE: bt_tau_h, bt_swing_peak_h, bt_drop, bt_tau_med_h, cf_k, cf_base, cf_sleep_cut, cf_ease, tp_k, tp_rest, tp_ease."
       next: Find a source for each, or keep as hand-picked.
   description:
-    problem: Body temperature through the day and in a fever, the extra water a fever takes, and the wish to have somebody near, shared by the infections.
+    problem: Body temperature through the day and in a fever, the extra water a fever takes, the wish to have somebody near and the need to be looked in on, shared by the infections.
     method: |
       - A normal day swings half a degree, lowest in the early morning and highest in the late afternoon.
       - An illness adds a rise and a wider daily swing with its peak in the evening, so a fever that has nearly gone in the morning comes back at night. Each illness writes its rise into bt_up and bt_swing, and how much of it is left into bt_sick.
       - A dose given with the input fever_dose lowers a raised temperature for some hours and never below the normal one. It does not change the course of the illness. Nothing else a carer does lowers the temperature.
       - A temperature above normal makes the water deficit grow faster.
+      - The need temp, for a viral fever and for influenza, is to look in on the ill person, meaning to take the temperature, dry the sweat and change damp clothes. It falls faster the higher the fever. It shows how things stand and does not lower the fever. A person with both has one such need.
       - The wish for comfort comfort_due grows with the fever; discomfort slows the recovery of sleep.
     limitations: |
       - The normal course was measured in adults of 18 to 40 years by mouth. Children and old people differ, and so do other places of measurement.
@@ -32,6 +33,7 @@ imports:
 variables:
   has_fever: {type: parameter, value: 0, unit: dimensionless, description: 1 when the child has a viral fever.}
   has_covid: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has COVID-19.}
+  has_flu: {type: parameter, value: 0, unit: dimensionless, description: 1 when the person has influenza.}
   bt_base: {type: parameter, value: 36.8, unit: °C, description: Mean temperature of the day., reference: mackowiak_1992}
   bt_day_amp: {type: parameter, value: 0.25, unit: °C, description: "Half of the daily swing of 0.5 °C.", reference: mackowiak_1992}
   bt_day_peak_h: {type: parameter, value: 17.0, unit: hour, description: "Hour of the highest normal temperature, 4 to 6 in the afternoon.", reference: mackowiak_1992}
@@ -46,18 +48,25 @@ variables:
   cf_ease: {type: parameter, value: 0.04, unit: 1/hour, description: Rate at which the wish for comfort fades by itself once the illness is over. Hand-picked., reference: TODO:SOURCE}
   fever_dose: {type: input, value: 0, unit: dose, description: "One dose of a medicine against fever, as its leaflet or a doctor says, given in the step."}
   relief_comfort: {type: input, value: 0, unit: fraction, description: "Rise of the comfort level the game gave in the step, by staying near."}
+  speed_temp: {type: parameter, value: 1.0, unit: dimensionless, description: Rate multiplier of the person.}
+  tp_k: {type: parameter, value: 0.055, unit: 1/hour, description: Rise of the wish to look in on the ill person at one degree of fever. Hand-picked for two to three times a day., reference: TODO:SOURCE}
+  tp_rest: {type: parameter, value: 0.3, unit: dimensionless, description: Part of that rise that stays while the illness lasts even without fever. Hand-picked., reference: TODO:SOURCE}
+  tp_ease: {type: parameter, value: 0.04, unit: 1/hour, description: Rate at which the wish to look in fades by itself once the illness is over. Hand-picked., reference: TODO:SOURCE}
+  relief_temp: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to look in the game gave in the step, by taking the temperature, drying the sweat and changing damp clothes."}
   bt_up: {type: state, value: 0.0, unit: °C, bounds: [0.0, 4.0], description: Rise the illness asks for now.}
   bt_swing: {type: state, value: 0.0, unit: °C, bounds: [0.0, 1.5], description: Extra half swing of the day the illness asks for now.}
   bt_sick: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "How much of the illness is still there, 1 in full and 0 over."}
   bt_med: {type: state, value: 0.0, unit: index, bounds: [0.0, 1.0], description: Effect of the last dose against fever.}
   body_temp: {type: state, value: 36.8, unit: °C, bounds: [35.0, 42.0], description: "Body temperature. The NHS counts 38 °C or more as a high temperature in a child.", reference: nhs_fever_children}
+  temp_due: {type: state, value: 0.35, unit: fraction, bounds: [0.0, 1.0], description: How much the ill person needs somebody to look in.}
+  temp_level: {type: state, value: 0.65, unit: fraction, bounds: [0.0, 1.0], description: "Level of the need to look in, 1 just done and 0 long forgotten."}
   comfort_due: {type: state, value: 0.2, unit: fraction, bounds: [0.0, 1.0], description: How much the ill person wants somebody near.}
   comfort_level: {type: state, value: 0.8, unit: fraction, bounds: [0.0, 1.0], description: "Level of the need for comfort, 1 at ease and 0 wretched."}
 equations:
   temp_reset:
     description: The rise asked for is set anew in every step.
     priority: 34.3
-    condition: has_fever + has_covid >= 1
+    condition: has_fever + has_covid + has_flu >= 1
     dynamics:
       bt_up: '0.0'
       bt_swing: '0.0'
@@ -66,7 +75,7 @@ equations:
     description: The effect of a dose fades and a new one renews it.
     reference: perrott_2004
     priority: 34.1
-    condition: has_fever + has_covid >= 1
+    condition: has_fever + has_covid + has_flu >= 1
     step_unit: hour
     dynamics:
       bt_med: max(bt_med * exp(-step / bt_tau_med_h), min(1.0, fever_dose))
@@ -74,7 +83,7 @@ equations:
     description: "The temperature follows the hour of the day, the illness and the dose."
     reference: mackowiak_1992
     priority: 34
-    condition: has_fever + has_covid >= 1
+    condition: has_fever + has_covid + has_flu >= 1
     step_unit: hour
     dynamics:
       body_temp: body_temp + (bt_base + bt_day_amp * cos(6.2832 * (hour - bt_day_peak_h) / 24.0) + max(0.0, bt_up + bt_swing * cos(6.2832 * (hour - bt_swing_peak_h) / 24.0) - bt_drop * bt_med) - body_temp) * (1.0 - exp(-step / bt_tau_h))
@@ -82,30 +91,43 @@ equations:
     description: A fever takes more water.
     reference: [utmb_fluids, reithner_1981]
     priority: 39.4
-    condition: has_fever + has_covid >= 1
+    condition: has_fever + has_covid + has_flu >= 1
     step_unit: hour
     dynamics:
       water_deficit: water_deficit + step * k_water_loss * speed_thirst * bt_water_gain * max(0.0, body_temp - 37.0) * (1.0 - asleep * (1.0 - water_sleep_factor)) * (1.0 - 0.75 * inpatient)
+  temp_look_in:
+    description: "The need to look in grows with the fever, more slowly in sleep, and is set back by doing it."
+    priority: 33.8
+    condition: has_fever + has_flu >= 1
+    step_unit: hour
+    dynamics:
+      temp_due: temp_due - relief_temp + step * tp_k * speed_temp * (tp_rest * bt_sick + max(0.0, body_temp - 37.0)) * (1.0 - 0.3 * asleep) * (1.0 - inpatient) - step * tp_ease * (1.0 - bt_sick) * temp_due
   comfort_dynamics:
     description: "The wish for comfort grows with the fever, half as fast in sleep, and company sets it back."
     priority: 33.5
-    condition: has_fever + has_covid >= 1
+    condition: has_fever + has_covid + has_flu >= 1
     step_unit: hour
     dynamics:
       comfort_due: comfort_due - relief_comfort + step * cf_k * (cf_base * bt_sick + max(0.0, body_temp - 37.0)) * (1.0 - 0.5 * asleep) * (1.0 - 0.75 * inpatient) - step * cf_ease * (1.0 - bt_sick) * comfort_due
   comfort_sleep:
     description: Discomfort slows the recovery of sleep.
     priority: 33.4
-    condition: has_fever + has_covid >= 1
+    condition: has_fever + has_covid + has_flu >= 1
     step_unit: hour
     dynamics:
       sleep_pressure: sleep_pressure + step * asleep * rest_recover * cf_sleep_cut * comfort_due * (1.0 + sleep_pressure)
   comfort_level_now:
     description: The wish as a level.
     priority: -9000
-    condition: has_fever + has_covid >= 1
+    condition: has_fever + has_covid + has_flu >= 1
     dynamics:
       comfort_level: 1.0 - comfort_due
+  temp_level_now:
+    description: The need as a level.
+    priority: -9000
+    condition: has_fever + has_flu >= 1
+    dynamics:
+      temp_level: 1.0 - temp_due
 references:
   - id: mackowiak_1992
     citation: "Mackowiak PA, Wasserman SS, Levine MM. A critical appraisal of 98.6 degrees F, the upper limit of the normal body temperature, and other legacies of Carl Reinhold August Wunderlich. JAMA. 1992;268(12):1578-1580. PMID 1302471."

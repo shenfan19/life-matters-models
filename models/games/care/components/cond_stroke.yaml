@@ -1,11 +1,11 @@
 metadata:
   name: cond_stroke
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
       issue: Some parameters have no literature source yet.
-      evidence: "Marked TODO:SOURCE: st_alone, st_tau_train_h, st_tired_loss, st_drop, st_low_k, st_rehab_k, st_turn_k, st_swallow_k, st_risk_base, st_risk_gain, st_risk_tau_h."
+      evidence: "Marked TODO:SOURCE: st_alone, st_tau_train_h, st_tired_loss, st_drop, st_low_k, st_rehab_k, st_turn_k, st_swallow_k, st_risk_base, st_risk_gain, st_risk_tau_h, st_able."
       next: Find a source for each, or keep as hand-picked for the cadence of the game.
   description:
     problem: An older person at home some weeks after a stroke, past the dangerous days, who practices hand and leg, has to be turned and needs somebody there at meals.
@@ -30,6 +30,7 @@ metadata:
 imports:
   - ./day
   - ./daily_needs
+  - ./shared_able
 variables:
   has_stroke: {type: parameter, value: 1, unit: dimensionless, description: 1 when the person is recovering from a stroke.}
   speed_rehab: {type: parameter, value: 1.0, unit: dimensionless, description: "Rate multiplier of the person."}
@@ -46,6 +47,7 @@ variables:
   st_risk_base: {type: parameter, value: 0.12, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
   st_risk_gain: {type: parameter, value: 1.4, unit: fraction, description: "Risk added when everything is left undone. Hand-picked.", reference: TODO:SOURCE}
   st_risk_tau_h: {type: parameter, value: 60.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  st_able: {type: parameter, value: 0.85, unit: dimensionless, description: "Share of what the person usually does that is lost when the person can do nothing alone. Hand-picked.", reference: TODO:SOURCE}
   stroke_risk: {type: state, value: 0.12, unit: fraction, bounds: [0.0, 1.0], description: "How close a visit to hospital is, 1 to go."}
   relief_rehab: {type: input, value: 0, unit: fraction, description: "Rise of the level of the need to practice the game gave in the step."}
   st_rehab_due: {type: state, value: 0.3, unit: fraction, bounds: [0.0, 1.0], description: "How much practice is due, 1 long overdue."}
@@ -111,6 +113,12 @@ equations:
       rehab_level: 1.0 - st_rehab_due
       turn_level: 1.0 - st_turn_due
       swallow_level: 1.0 - st_swallow_due
+  st_able_now:
+    description: What has not come back after the stroke takes from what the person can do.
+    priority: -9101
+    condition: has_stroke == 1
+    dynamics:
+      able: able * (1.0 - st_able * (100.0 - st_function) / 100.0)
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'

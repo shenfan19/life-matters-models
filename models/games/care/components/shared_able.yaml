@@ -1,0 +1,29 @@
+metadata:
+  name: shared_able
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: How much of what a person usually does the illnesses of the moment leave, for one illness or several together.
+    method: |
+      - The share able is set to 1 at the end of every step, and every illness the person has multiplies it by what it leaves at its state of the hour. The file of each illness holds its own equation and the size of its loss.
+      - The bound of 0.3 is the least a person keeps in the game.
+      - A person without an illness has 1 at every step.
+    limitations: |
+      - Losses multiply, so two illnesses that hinder the same thing count twice.
+      - One number for all work. A broken leg leaves the hands free and a trembling hand leaves the legs free; the model does not tell them apart.
+      - Low spirits, nocturia and frequent stools do not act on it.
+  ratings:
+    importance: 0.5 - lets an illness reach the daily work of a family
+    variable: 0.25 - sizes by hand
+    equation: 0.25 - a product of shares
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - order plausible, magnitude not calibrated
+variables:
+  able: {type: state, value: 1.0, unit: fraction, bounds: [0.3, 1.0], description: "How much of what the person usually does is possible now, 1 without an illness."}
+equations:
+  able_reset:
+    description: The share is set anew in every step before the illnesses act on it.
+    priority: -9100
+    dynamics:
+      able: '1.0'

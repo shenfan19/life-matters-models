@@ -1,6 +1,6 @@
 metadata:
   name: covid_advanced
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description: 'An older person with COVID-19 on the second day, whose oxygen falls around the eighth day.'
 imports:
@@ -14,3 +14,4 @@ variables:
   spo2: {type: state, value: 95.5, unit: '%'}
   body_temp: {type: state, value: 38.1, unit: °C}
   bt_sick: {type: state, value: 0.95, unit: fraction}
+  able: {type: state, value: 0.69, unit: fraction}
