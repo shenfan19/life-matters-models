@@ -1,0 +1,75 @@
+metadata:
+  name: care_infant
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: quiet_asleep, risk_base, risk_gain, risk_tau_h, risk_fed_from."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: An infant in the first weeks in Care for You, stepped every five minutes of game time. It tells the game when a feed, a clean nappy or settling is due, whether the infant sleeps and how deeply, and how far neglect has gone.
+    method: |
+      - Components are infant_clock for the hour and the age, infant_feed for stomach and hunger, infant_nappy for urine and stool, and infant_sleep for tiredness, settling and depth of sleep.
+      - The needs need_feed, need_change and need_settle run from 0, nothing due, to 1, long overdue. The game calls when one passes its threshold. They rise with what is due, the opposite of the levels in care_body.
+      - In sleep need_feed and need_change are lowered by quiet_asleep, so that a sleeping infant calls for neither until hunger wakes it or the nappy is very dirty, and need_settle is 0.
+      - Feeds, changes and settlings come in rounds because hunger ends the sleep, a stool follows the feed and the time awake is short.
+      - The risk infant_neglect approaches what missing milk, a dirty nappy and long distress make of it. At 1 the infant passes little urine, is hard to wake and stays in hospital to be watched.
+    limitations: |
+      - The risk is an index of the game for how close a stay in hospital is, not a probability. No size was compared with patient data.
+      - The model has no chance in it. Differences between infants are parameters, and the game may shift a few of them each week.
+      - One infant at term and in good health. Weight, jaundice, fever and twins are left out.
+      - The drowsiness of an infant without milk does not act on its sleep or its cry.
+      - This is not advice on feeding or sleep.
+  ratings:
+    importance: 0.5 - feeding, changing and settling fill the first weeks of a family
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order stores and thresholds
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - order plausible, magnitude not calibrated
+imports:
+  - ./components/infant_sleep
+variables:
+  quiet_asleep: {type: parameter, value: 0.55, unit: dimensionless, description: "Share of hunger and dirt that shows in sleep. Hand-picked.", reference: TODO:SOURCE}
+  risk_base: {type: parameter, value: 0.03, unit: fraction, description: "Risk with everything done. Hand-picked.", reference: TODO:SOURCE}
+  risk_gain: {type: parameter, value: 1.75, unit: fraction, description: "Risk added when nothing is done. Hand-picked for one and a half to two and a half days until 1.", reference: TODO:SOURCE}
+  risk_tau_h: {type: parameter, value: 34.0, unit: hour, description: "Time constant of the risk. Hand-picked.", reference: TODO:SOURCE}
+  risk_fed_from: {type: parameter, value: 0.85, unit: fraction, description: "Milk of the last day against the need below which the risk grows. Hand-picked.", reference: [TODO:SOURCE, hse_dry, nhs_milk]}
+  need_feed: {type: state, value: 0.3, unit: fraction, bounds: [0, 1], description: "How much a feed is due, 0 not at all and 1 long overdue."}
+  need_change: {type: state, value: 0.1, unit: fraction, bounds: [0, 1], description: "How much a clean nappy is due."}
+  need_settle: {type: state, value: 0.15, unit: fraction, bounds: [0, 1], description: "How much settling to sleep is due, 0 in sleep."}
+  risk: {type: state, value: 0.03, unit: fraction, bounds: [0, 1], description: "How far neglect has gone, 1 to be watched in hospital."}
+equations:
+  neglect:
+    description: "The risk approaches what is left undone."
+    reference: hse_dry
+    priority: 20
+    step_unit: hour
+    dynamics:
+      risk: "risk + (risk_base + risk_gain * (0.6 * max(0.0, risk_fed_from - fed_share) / risk_fed_from + 0.2 * max(0.0, nappy_dirt - 0.7) / 0.3 + 0.2 * in_upset) - risk) * (1.0 - exp(-step / risk_tau_h))"
+  needs_now:
+    description: "What the game reads at the end of the step."
+    priority: -9000
+    dynamics:
+      need_feed: "hunger * (1.0 - (1.0 - quiet_asleep) * asleep)"
+      need_change: "nappy_dirt * (1.0 - (1.0 - quiet_asleep) * asleep)"
+      need_settle: "in_tired * (1.0 - asleep)"
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [need_feed, need_change, need_settle, asleep, sleep_depth, settle_progress, crying, risk, in_milk, hunger, nappy_wet, nappy_soil, in_tired, settle_ease, fed_share, day_sense]
+  plans:
+    - id: default
+      regimens:
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: soothing, value: 0, delivery: level, label: Nobody soothes unless the game says so}
+        - {variable: held, value: 0, delivery: level, label: In the cot unless the game says otherwise}
+references:
+  - id: nhs_milk
+    citation: "NHS. Is my baby getting enough milk? https://www.nhs.uk/conditions/baby/breastfeeding-and-bottle-feeding/breastfeeding-problems/enough-milk/. Read 2026-12-29."
+    description: "At least 6 heavy, wet nappies every 24 hours from day 5 and at least 2 soft, yellow poos a day for the first few weeks."
+  - id: hse_dry
+    citation: "HSE Ireland. Dehydration in babies and children. https://www.hse.ie/conditions/dehydration/babies-children/. Read 2026-12-29."
+    description: "Fewer than 3 wet nappies a day, or a child who is drowsy and hard to wake, needs urgent care."

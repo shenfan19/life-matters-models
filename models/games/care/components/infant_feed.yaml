@@ -1,0 +1,155 @@
+metadata:
+  name: infant_feed
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: milk_full, hunger_k, hunger_eve, hunger_night, hunger_rhythm, hunger_age, need_feeds, fed_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: The stomach and the hunger of an infant. A full stomach empties within about an hour and a half, and hunger is back some three hours after a full feed.
+    method: |
+      - Milk in_milk is counted in full feeds, up to the bound milk_full, and leaves the stomach at a constant share per hour.
+      - Hunger rises with the empty share of the stomach. It rises faster in the evening, which brings feeds closer together, and more slowly at night and with age.
+      - A feed relief_feed of 1 takes hunger to 0; a smaller one leaves the rest of the hunger and less milk, so the next feed comes sooner.
+      - Milk of the last day against the need is kept in fed_share, a running mean with the time constant fed_tau_h, 1 when feeds keep up with need_feeds a day.
+    limitations: |
+      - Breast and bottle are not told apart, nor the supply of the mother.
+      - A newborn looked after takes about seven full feeds a day here. The guidance cited names 8 to 12 for a breastfed newborn, with smaller feeds.
+      - One feed is one number; the minutes at the breast are the game's.
+      - Vomiting, wind and growth spurts are left out.
+  ratings:
+    importance: 0.5 - feeding, changing and settling fill the first weeks of a family
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order stores and thresholds
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - order plausible, magnitude not calibrated
+imports:
+  - ./infant_clock
+variables:
+  relief_feed: {type: input, value: 0, unit: fraction, description: "Share of a full feed finished in the step, 1 for a whole one."}
+  milk_full: {type: parameter, value: 1.2, unit: feed, description: "Most milk the stomach takes, in full feeds. Hand-picked.", reference: TODO:SOURCE}
+  milk_tau_h: {type: parameter, value: 0.65, unit: hour, description: "Time constant with which milk leaves the stomach, so that a tenth is left after 1.5 hours.", reference: lee_2021}
+  hunger_k: {type: parameter, value: 0.39, unit: 1/hour, description: "Rise of hunger with an empty stomach. Fitted by hand to feeds about three hours apart.", reference: [TODO:SOURCE, aap_milk, nemours_sleep]}
+  hunger_eve: {type: parameter, value: 0.6, unit: dimensionless, description: "Extra rise of hunger in the evening as a share. Hand-picked.", reference: [TODO:SOURCE, hse_cluster]}
+  hunger_night: {type: parameter, value: 0.22, unit: dimensionless, description: "Share by which hunger rises more slowly at night at any age. Hand-picked.", reference: TODO:SOURCE}
+  hunger_rhythm: {type: parameter, value: 0.3, unit: dimensionless, description: "Further share at a full sense of day and night. Hand-picked.", reference: [TODO:SOURCE, joseph_2015]}
+  hunger_age: {type: parameter, value: 0.008, unit: 1/week, description: "Share by which hunger rises more slowly with each week of age. Hand-picked.", reference: [TODO:SOURCE, kent_2013]}
+  need_feeds: {type: parameter, value: 6.5, unit: 1/day, description: "Full feeds a day that cover the need. Hand-picked below the usual count.", reference: TODO:SOURCE}
+  fed_tau_h: {type: parameter, value: 16.0, unit: hour, description: "Time constant of the memory of feeds. Hand-picked.", reference: TODO:SOURCE}
+  in_milk: {type: state, value: 0.35, unit: feed, bounds: [0, 1.5], description: "Milk in the stomach, in full feeds."}
+  milk_in: {type: state, value: 0.0, unit: feed, bounds: [0, 1.5], description: "Milk taken in the step."}
+  hunger: {type: state, value: 0.3, unit: fraction, bounds: [0, 1], description: "Hunger, 0 just fed and 1 the most."}
+  fed_share: {type: state, value: 1.0, unit: fraction, bounds: [0, 1.5], description: "Milk of the last day against the need, 1 enough."}
+equations:
+  feed_taken:
+    description: "A feed fills the stomach as far as it goes and takes the hunger with it."
+    priority: 50
+    dynamics:
+      milk_in: "min(max(0.0, relief_feed), max(0.0, milk_full - in_milk))"
+      in_milk: "in_milk + milk_in"
+      hunger: "hunger * (1.0 - min(1.0, max(0.0, relief_feed)))"
+  hunger_back:
+    description: "Milk leaves the stomach and hunger comes back."
+    reference: [lee_2021, hse_cluster, kent_2013]
+    priority: 49
+    step_unit: hour
+    dynamics:
+      hunger: "hunger + step * hunger_k * (1.0 - hunger_age * (age_weeks - 1.0)) * max(0.0, 1.0 - in_milk) * (1.0 + hunger_eve * is_evening) * (1.0 - is_night * (hunger_night + hunger_rhythm * day_sense))"
+      in_milk: "in_milk * exp(-step / milk_tau_h)"
+  fed_memory:
+    description: "The milk of the last day against the need."
+    priority: 48
+    step_unit: hour
+    dynamics:
+      fed_share: "fed_share * exp(-step / fed_tau_h) + milk_in * 24.0 / (need_feeds * fed_tau_h)"
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [in_milk, hunger, fed_share]
+  plans:
+    - id: default
+      regimens:
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+    - id: fed
+      regimens:
+        - {variable: hour, time_start: '00:00', time_end: '01:00', value: 0.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '01:00', time_end: '02:00', value: 1.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '02:00', time_end: '03:00', value: 2.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '03:00', time_end: '04:00', value: 3.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '04:00', time_end: '05:00', value: 4.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '05:00', time_end: '06:00', value: 5.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '06:00', time_end: '07:00', value: 6.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '07:00', time_end: '08:00', value: 7.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '08:00', time_end: '09:00', value: 8.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '09:00', time_end: '10:00', value: 9.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '10:00', time_end: '11:00', value: 10.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '11:00', time_end: '12:00', value: 11.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '12:00', time_end: '13:00', value: 12.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '13:00', time_end: '14:00', value: 13.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '14:00', time_end: '15:00', value: 14.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '15:00', time_end: '16:00', value: 15.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '16:00', time_end: '17:00', value: 16.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '17:00', time_end: '18:00', value: 17.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '18:00', time_end: '19:00', value: 18.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '19:00', time_end: '20:00', value: 19.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '20:00', time_end: '21:00', value: 20.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '21:00', time_end: '22:00', value: 21.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '22:00', time_end: '23:00', value: 22.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '23:00', time_end: '24:00', value: 23.5, delivery: level, label: The clock}
+        - {variable: relief_feed, time_start: '00:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '03:45', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '07:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '10:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '13:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '16:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '18:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '21:15', value: 1, label: A full feed}
+    - id: unfed
+      regimens:
+        - {variable: hour, time_start: '00:00', time_end: '01:00', value: 0.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '01:00', time_end: '02:00', value: 1.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '02:00', time_end: '03:00', value: 2.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '03:00', time_end: '04:00', value: 3.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '04:00', time_end: '05:00', value: 4.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '05:00', time_end: '06:00', value: 5.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '06:00', time_end: '07:00', value: 6.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '07:00', time_end: '08:00', value: 7.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '08:00', time_end: '09:00', value: 8.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '09:00', time_end: '10:00', value: 9.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '10:00', time_end: '11:00', value: 10.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '11:00', time_end: '12:00', value: 11.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '12:00', time_end: '13:00', value: 12.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '13:00', time_end: '14:00', value: 13.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '14:00', time_end: '15:00', value: 14.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '15:00', time_end: '16:00', value: 15.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '16:00', time_end: '17:00', value: 16.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '17:00', time_end: '18:00', value: 17.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '18:00', time_end: '19:00', value: 18.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '19:00', time_end: '20:00', value: 19.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '20:00', time_end: '21:00', value: 20.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '21:00', time_end: '22:00', value: 21.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '22:00', time_end: '23:00', value: 22.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '23:00', time_end: '24:00', value: 23.5, delivery: level, label: The clock}
+references:
+  - id: aap_milk
+    citation: "American Academy of Pediatrics, HealthyChildren.org. How to tell if your breastfed baby is getting enough milk. https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/how-to-tell-if-baby-is-getting-enough-milk.aspx. Read 2026-12-29."
+    description: "At least 8 to 12 feeds in 24 hours, satisfied for 1 to 3 hours between feeds, 6 or more wet diapers and at least 3 to 4 stools a day by day 5 to 7, a stool often following each feed in the first month."
+  - id: nemours_sleep
+    citation: "Nemours KidsHealth. Sleep and your newborn. https://www.nemours.org/kidshealth/parents/articles/sleepnewborn.html. Read 2026-12-29."
+    description: "14 to 17 hours of sleep in 24 hours; breastfed babies feed about every 2 to 3 hours and bottle-fed ones about every 3 to 4; it may take a few weeks to tell night from day."
+  - id: hse_cluster
+    citation: "HSE Ireland. Cluster feeding. https://www.hse.ie/babies-children/breastfeeding/common-challenges/cluster-feeding/. Read 2026-12-29."
+    description: "Feeding very often at certain times followed by long gaps, common in newborns and in the evenings, for 2 to 3 hours before some babies settle to sleep."
+  - id: lee_2021
+    citation: "Lee JJ, Price JC, Duren A, et al. Ultrasound evaluation of gastric emptying time in healthy term neonates after formula feeding. Anesthesiology. 2021;134(6):845-851. PMID 33861856."
+    description: "The stomach was empty 45 to 150 minutes after a formula feed, 92.9 on average, in 46 neonates. Read as abstract."
+  - id: kent_2013
+    citation: "Kent JC, Hepworth AR, Sherriff JL, et al. Longitudinal changes in breastfeeding patterns from 1 to 6 months of lactation. Breastfeed Med. 2013;8(4):401-407. PMID 23560450."
+    description: "Between 1 and 3 months the feeds become fewer and larger while the milk of a day stays the same. Used for direction. Read as abstract."
+  - id: joseph_2015
+    citation: "Joseph D, Chong NW, Shanks ME, et al. Getting rhythm: how do babies do it? Arch Dis Child Fetal Neonatal Ed. 2015;100(1):F50-F54. PMID 25245173."
+    description: "In 35 infants followed from 6 to 18 weeks the day and night rhythm of cortisol came at 8 weeks, and night-time sleep was established a week later. Read as abstract."

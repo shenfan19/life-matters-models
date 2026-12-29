@@ -1,0 +1,238 @@
+metadata:
+  name: infant_sleep
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: tired_k, tired_age, sleep_tau_h, sleep_night, sleep_rhythm, over_from, settle_h, settle_cot, ready_at, slow_hunger, slow_dirt, slow_over, slow_upset, fuss, settle_fade_h, exhaust_h, deep_tau_h, lay_depth, lay_keep, stir_depth, stir_lift, wake_hunger, wake_tired, wake_dirt, wake_rested, cry_hunger, cry_dirt, cry_over, cry_eve, cry_calm, upset_h, upset_tau_h."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: Falling asleep, staying asleep and waking of an infant in the first weeks. The hard part is to get the infant to sleep; once deep, the sleep holds until hunger ends it.
+    method: |
+      - Tiredness in_tired rises while awake and falls in sleep. Past over_from the infant is overtired, which shows as in_over.
+      - Settling settle_progress grows with the share of the step somebody soothes, soothing, at the pace of settle_h, and falls asleep at 1. Hunger, a dirty nappy, too little or too much tiredness, the restless evening and a long cry each slow it. In the cot, with held at 0, it goes more slowly. Without soothing it fades.
+      - Sleep begins light. The depth sleep_depth rises over some minutes and falls off again as the tiredness is slept away.
+      - Laid down, held from 1 to 0, before the depth lay_depth the infant wakes and keeps only lay_keep of the settling. A feed or a change before the depth stir_depth wakes it too; later it only makes the sleep lighter.
+      - Sleep ends when hunger passes a threshold that is higher the more tired the infant is, when the nappy is very dirty, or when the tiredness is gone.
+      - An infant nobody soothes falls asleep from exhaustion after a while at the top of the tiredness, and hunger wakes it early.
+      - At night sleep takes the tiredness away more slowly, the more so the better the infant tells night from day.
+      - Distress in_upset gathers while the infant cries and slows the settling.
+    limitations: |
+      - Sleep has no cycles of active and quiet sleep; one depth stands for both.
+      - The infant does not fall asleep at the breast or the bottle.
+      - Places of sleep, swaddling and dummies are left out, and so is safe sleep. The infant sleeps on the back in its own cot.
+      - There are no wind, no colic and no illness.
+      - Two settlings from the same state take the same time. The spread comes from the hour and from the care.
+  ratings:
+    importance: 0.5 - feeding, changing and settling fill the first weeks of a family
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order stores and thresholds
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - order plausible, magnitude not calibrated
+imports:
+  - ./infant_nappy
+variables:
+  soothing: {type: input, value: 0, unit: fraction, description: "Share of the step in which somebody rocks, walks or sings the infant to sleep."}
+  held: {type: input, value: 0, unit: dimensionless, description: "1 while the infant is in somebody's arms, 0 in the cot."}
+  tired_k: {type: parameter, value: 0.5, unit: 1/hour, description: "Rise of tiredness awake in the first week, so that settling is due after about 45 to 60 minutes. Hand-picked.", reference: [TODO:SOURCE, sf_windows]}
+  tired_age: {type: parameter, value: 0.03, unit: 1/week, description: "Share by which tiredness rises more slowly with each week of age. Hand-picked.", reference: TODO:SOURCE}
+  sleep_tau_h: {type: parameter, value: 1.3, unit: hour, description: "Time constant with which sleep takes tiredness away. Hand-picked for sleeps of up to about three and a half hours.", reference: [TODO:SOURCE, galland_2012]}
+  sleep_night: {type: parameter, value: 0.15, unit: dimensionless, description: "Share by which that takes longer at night at any age. Hand-picked.", reference: TODO:SOURCE}
+  sleep_rhythm: {type: parameter, value: 0.5, unit: dimensionless, description: "Further share at a full sense of day and night. Hand-picked.", reference: [TODO:SOURCE, joseph_2015]}
+  over_from: {type: parameter, value: 0.8, unit: fraction, description: "Tiredness past which the infant is overtired. Hand-picked.", reference: [TODO:SOURCE, sf_windows]}
+  settle_h: {type: parameter, value: 0.22, unit: hour, description: "Time in the arms until asleep when nothing is in the way. Hand-picked.", reference: [TODO:SOURCE, ohmura_2022]}
+  settle_cot: {type: parameter, value: 0.5, unit: dimensionless, description: "Pace of settling in the cot against that in the arms. Hand-picked.", reference: [TODO:SOURCE, ohmura_2022]}
+  ready_at: {type: parameter, value: 0.6, unit: fraction, description: "Tiredness from which the infant is ready to sleep. Hand-picked.", reference: TODO:SOURCE}
+  slow_hunger: {type: parameter, value: 0.85, unit: dimensionless, description: "Share of the pace lost when very hungry. Hand-picked.", reference: TODO:SOURCE}
+  slow_dirt: {type: parameter, value: 0.5, unit: dimensionless, description: "Share of the pace lost in a very dirty nappy. Hand-picked.", reference: TODO:SOURCE}
+  slow_over: {type: parameter, value: 0.45, unit: dimensionless, description: "Share of the pace lost when overtired to the utmost. Hand-picked.", reference: TODO:SOURCE}
+  slow_upset: {type: parameter, value: 0.4, unit: dimensionless, description: "Share of the pace lost after a long cry. Hand-picked.", reference: TODO:SOURCE}
+  fuss: {type: parameter, value: 0.5, unit: dimensionless, description: "Restlessness of the evening, the share of the pace lost then. A choice of the person. Hand-picked.", reference: [TODO:SOURCE, alvarez_2004, barr_1989]}
+  settle_fade_h: {type: parameter, value: 0.25, unit: hour, description: "Time constant with which settling fades when the soothing stops. Hand-picked.", reference: TODO:SOURCE}
+  exhaust_h: {type: parameter, value: 1.5, unit: hour, description: "Time at the top of the tiredness until an infant nobody soothes falls asleep. Hand-picked.", reference: TODO:SOURCE}
+  deep_tau_h: {type: parameter, value: 0.2, unit: hour, description: "Time constant with which sleep deepens. Hand-picked so that laying down holds after some ten minutes.", reference: [TODO:SOURCE, ohmura_2022]}
+  lay_depth: {type: parameter, value: 0.5, unit: fraction, description: "Depth from which laying down no longer wakes the infant. Hand-picked.", reference: [TODO:SOURCE, ohmura_2022, loy_1998]}
+  lay_keep: {type: parameter, value: 0.35, unit: fraction, description: "Settling kept after waking when laid down. Hand-picked.", reference: TODO:SOURCE}
+  stir_depth: {type: parameter, value: 0.6, unit: fraction, description: "Depth from which a feed or a change does not wake the infant. Hand-picked.", reference: [TODO:SOURCE, loy_1998]}
+  stir_lift: {type: parameter, value: 0.3, unit: fraction, description: "Depth lost when fed or changed in deep sleep. Hand-picked.", reference: TODO:SOURCE}
+  wake_hunger: {type: parameter, value: 0.7, unit: fraction, description: "Hunger that wakes a rested infant. Hand-picked.", reference: TODO:SOURCE}
+  wake_tired: {type: parameter, value: 0.5, unit: dimensionless, description: "How much higher that is per unit of tiredness. Hand-picked.", reference: TODO:SOURCE}
+  wake_dirt: {type: parameter, value: 0.95, unit: fraction, description: "Dirt of the nappy that wakes the infant. Hand-picked.", reference: TODO:SOURCE}
+  wake_rested: {type: parameter, value: 0.06, unit: fraction, description: "Tiredness at which the infant wakes by itself. Hand-picked.", reference: TODO:SOURCE}
+  cry_hunger: {type: parameter, value: 0.75, unit: fraction, description: "Hunger from which an infant awake cries. Hand-picked.", reference: TODO:SOURCE}
+  cry_dirt: {type: parameter, value: 0.75, unit: fraction, description: "Dirt of the nappy from which an infant awake cries. Hand-picked.", reference: TODO:SOURCE}
+  cry_over: {type: parameter, value: 0.6, unit: dimensionless, description: "How hard an infant cries who is overtired to the utmost. Hand-picked.", reference: TODO:SOURCE}
+  cry_eve: {type: parameter, value: 0.5, unit: dimensionless, description: "How hard a tired infant cries in the evening per unit of restlessness. Hand-picked.", reference: [TODO:SOURCE, alvarez_2004]}
+  cry_calm: {type: parameter, value: 0.75, unit: dimensionless, description: "Share of the crying that being held takes away. Hand-picked. In the trial carrying helped and holding alone did not.", reference: [TODO:SOURCE, ohmura_2022]}
+  upset_h: {type: parameter, value: 1.5, unit: hour, description: "Time of full crying that brings the distress to the top. Hand-picked.", reference: TODO:SOURCE}
+  upset_tau_h: {type: parameter, value: 1.0, unit: hour, description: "Time constant with which distress fades. Hand-picked.", reference: TODO:SOURCE}
+  in_tired: {type: state, value: 0.15, unit: fraction, bounds: [0, 1], description: "Tiredness, 0 rested and 1 the most."}
+  in_over: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "How far the infant is overtired."}
+  settle_ease: {type: state, value: 1.0, unit: fraction, bounds: [0, 1], description: "Pace of settling at this moment, 1 the quickest."}
+  settle_progress: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "How far the infant is on the way to sleep, 1 asleep."}
+  sleep_depth: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "Depth of sleep, 0 awake or just asleep and 1 the deepest."}
+  held_before: {type: state, value: 0.0, unit: dimensionless, bounds: [0, 1], description: "Whether the infant was in the arms in the step before."}
+  wakes_now: {type: state, value: 0.0, unit: dimensionless, bounds: [0, 1], description: "1 in the step in which the infant wakes."}
+  laid_early: {type: state, value: 0.0, unit: dimensionless, bounds: [0, 1], description: "1 in the step in which the infant is laid down too early."}
+  crying: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "How hard the infant cries, 0 not at all."}
+  in_upset: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "Distress left by crying."}
+equations:
+  sleep_goes_on:
+    description: "Sleep takes the tiredness away and deepens, and grows lighter toward its end."
+    reference: [galland_2012, ohmura_2022]
+    priority: 40
+    condition: asleep == 1
+    step_unit: hour
+    dynamics:
+      in_tired: "in_tired * exp(-step / (sleep_tau_h * (1.0 + is_night * (sleep_night + sleep_rhythm * day_sense))))"
+      sleep_depth: "sleep_depth + (min(1.0, 0.5 + 2.0 * in_tired) - sleep_depth) * (1.0 - exp(-step / deep_tau_h))"
+  what_wakes:
+    description: "What ends the sleep in this step."
+    reference: [ohmura_2022, loy_1998]
+    priority: 39
+    dynamics:
+      laid_early: "1.0 if (asleep == 1 and held_before > 0.5 and held < 0.5 and sleep_depth < lay_depth) else 0.0"
+      wakes_now: "1.0 if (asleep == 1 and (laid_early == 1 or hunger >= wake_hunger + wake_tired * in_tired or nappy_dirt >= wake_dirt or in_tired <= wake_rested or (relief_feed + relief_change > 0.05 and sleep_depth < stir_depth))) else 0.0"
+  stirred:
+    description: "A feed or a change in deep sleep makes it lighter."
+    priority: 38.5
+    condition: asleep == 1 and wakes_now == 0 and relief_feed + relief_change > 0.05
+    dynamics:
+      sleep_depth: "max(0.0, sleep_depth - stir_lift)"
+  tires:
+    description: "Time awake tires."
+    reference: sf_windows
+    priority: 38
+    condition: asleep == 0
+    step_unit: hour
+    dynamics:
+      in_tired: "in_tired + step * tired_k * (1.0 - tired_age * (age_weeks - 1.0))"
+  overtired:
+    description: "Past its window the infant is overtired."
+    priority: 37.5
+    dynamics:
+      in_over: "max(0.0, in_tired - over_from) / (1.0 - over_from)"
+  settling:
+    description: "Soothing brings sleep nearer, and what bothers the infant slows it."
+    reference: ohmura_2022
+    priority: 37
+    condition: asleep == 0
+    step_unit: hour
+    dynamics:
+      settle_ease: "min(1.0, in_tired / ready_at) * (1.0 - slow_hunger * min(1.0, max(0.0, hunger - 0.4) / 0.4)) * (1.0 - slow_dirt * min(1.0, max(0.0, nappy_dirt - 0.5) / 0.5)) * (1.0 - slow_over * in_over) * (1.0 - slow_upset * in_upset) * (1.0 - fuss * is_evening)"
+      settle_progress: "settle_progress * exp(-step * (1.0 - min(1.0, soothing)) / settle_fade_h) + step * min(1.0, soothing) * settle_ease * (settle_cot + (1.0 - settle_cot) * held) / settle_h"
+  exhausted:
+    description: "An infant nobody soothes falls asleep in the end from exhaustion."
+    priority: 36.5
+    condition: asleep == 0 and in_tired >= 1.0 and soothing <= 0.0
+    step_unit: hour
+    dynamics:
+      settle_progress: "settle_progress * exp(step / settle_fade_h) + step / exhaust_h"
+  wakes:
+    description: "The infant is awake. Laid down too early, it keeps a part of the settling."
+    priority: 36
+    condition: wakes_now == 1
+    dynamics:
+      asleep: "0.0"
+      sleep_depth: "0.0"
+      settle_progress: "lay_keep * laid_early"
+  falls_asleep:
+    description: "Settled, the infant sleeps, lightly at first."
+    priority: 35
+    condition: asleep == 0 and settle_progress >= 0.999
+    dynamics:
+      asleep: "1.0"
+      sleep_depth: "0.0"
+      settle_progress: "1.0"
+  cries:
+    description: "Hunger, a dirty nappy and tiredness make an infant awake cry, and arms calm it."
+    reference: [alvarez_2004, ohmura_2022]
+    priority: 34
+    step_unit: hour
+    dynamics:
+      crying: "(1.0 - asleep) * min(1.0, max(max(0.0, hunger - cry_hunger) / (1.0 - cry_hunger), max(0.0, nappy_dirt - cry_dirt) / (1.0 - cry_dirt), cry_over * in_over) + cry_eve * fuss * is_evening * min(1.0, in_tired / ready_at)) * (1.0 - cry_calm * min(1.0, max(held, soothing)))"
+      in_upset: "in_upset * exp(-step / upset_tau_h) + step * crying / upset_h"
+  arms_kept:
+    description: "The arms of this step are remembered for the next."
+    priority: 33
+    dynamics:
+      held_before: "1.0 if held > 0.5 else 0.0"
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [asleep, sleep_depth, in_tired, settle_progress, settle_ease, crying, in_upset]
+  plans:
+    - id: default
+      regimens:
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+        - {variable: soothing, value: 0, delivery: level, label: Nobody soothes unless the game says so}
+        - {variable: held, value: 0, delivery: level, label: In the cot unless the game says otherwise}
+    - id: soothed_all_day
+      regimens:
+        - {variable: hour, time_start: '00:00', time_end: '01:00', value: 0.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '01:00', time_end: '02:00', value: 1.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '02:00', time_end: '03:00', value: 2.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '03:00', time_end: '04:00', value: 3.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '04:00', time_end: '05:00', value: 4.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '05:00', time_end: '06:00', value: 5.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '06:00', time_end: '07:00', value: 6.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '07:00', time_end: '08:00', value: 7.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '08:00', time_end: '09:00', value: 8.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '09:00', time_end: '10:00', value: 9.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '10:00', time_end: '11:00', value: 10.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '11:00', time_end: '12:00', value: 11.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '12:00', time_end: '13:00', value: 12.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '13:00', time_end: '14:00', value: 13.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '14:00', time_end: '15:00', value: 14.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '15:00', time_end: '16:00', value: 15.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '16:00', time_end: '17:00', value: 16.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '17:00', time_end: '18:00', value: 17.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '18:00', time_end: '19:00', value: 18.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '19:00', time_end: '20:00', value: 19.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '20:00', time_end: '21:00', value: 20.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '21:00', time_end: '22:00', value: 21.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '22:00', time_end: '23:00', value: 22.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '23:00', time_end: '24:00', value: 23.5, delivery: level, label: The clock}
+        - {variable: relief_feed, time_start: '00:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '03:45', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '07:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '10:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '13:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '16:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '18:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '21:15', value: 1, label: A full feed}
+        - {variable: relief_change, time_start: '00:30', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '03:45', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '07:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '10:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '13:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '16:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '18:30', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '21:15', value: 1, label: A clean nappy}
+        - {variable: soothing, value: 1, delivery: level, label: Somebody soothes whenever the infant is awake}
+        - {variable: held, value: 1, delivery: level, label: In the arms}
+references:
+  - id: galland_2012
+    citation: "Galland BC, Taylor BJ, Elder DE, Herbison P. Normal sleep patterns in infants and children: a systematic review of observational studies. Sleep Med Rev. 2012;16(3):213-222. PMID 21784676."
+    description: "At 0 to 2 months 14.6 hours of sleep in 24 hours, range 9.3 to 20.0, and 1.7 night wakings, range 0 to 3.4; at 0 to 5 months a longest sleep of 5.7 hours, range 1.8 to 9.6. Tables 2 and 3."
+  - id: ohmura_2022
+    citation: "Ohmura N, Okuma L, Truzzi A, et al. A method to soothe and promote sleep in crying infants utilizing the transport response. Curr Biol. 2022;32(20):4521-4529. PMID 36103877."
+    description: "Carrying calmed crying infants and holding alone did not; whether an infant stayed asleep after being laid down went with how long it had slept before; five minutes of carrying and five to eight of sitting are proposed. Read as abstract."
+  - id: loy_1998
+    citation: "Loy CS, Horne RS, Read PA, et al. Immunization has no effect on arousal from sleep in the newborn infant. J Paediatr Child Health. 1998;34(4):349-354. PMID 9727177."
+    description: "It took a stronger stimulus to wake 14 infants from quiet sleep than from active sleep. Read as abstract."
+  - id: joseph_2015
+    citation: "Joseph D, Chong NW, Shanks ME, et al. Getting rhythm: how do babies do it? Arch Dis Child Fetal Neonatal Ed. 2015;100(1):F50-F54. PMID 25245173."
+    description: "In 35 infants followed from 6 to 18 weeks the day and night rhythm of cortisol came at 8 weeks, and night-time sleep was established a week later. Read as abstract."
+  - id: sf_windows
+    citation: "Sleep Foundation. Newborn wake windows. https://www.sleepfoundation.org/baby-sleep/newborn-wake-windows. Read 2026-12-29."
+    description: "Windows of about 30 to 90 minutes in the first month, varying from day to day. A guide for parents, not a study."
+  - id: alvarez_2004
+    citation: "Alvarez M. Caregiving and early infant crying in a Danish community. J Dev Behav Pediatr. 2004;25(2):91-98. PMID 15083130."
+    description: "Fussing and crying were highest in the evenings and fell by about half by 12 weeks. Read as abstract."
+  - id: barr_1989
+    citation: "Barr RG, Kramer MS, Pless IB, et al. Feeding and temperament as determinants of early infant crying/fussing behavior. Pediatrics. 1989;84(3):514-521. PMID 2771554."
+    description: "A more difficult temperament at 2 weeks went with more crying and fussing at 6 weeks but explained 7 percent of the variance. Read as abstract."

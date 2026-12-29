@@ -1,0 +1,164 @@
+metadata:
+  name: infant_nappy
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: wet_k, wet_dry, stool_size, stool_less, reflex_tau_h, reflex_k."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: The nappy of an infant. Urine gathers through the day, and a stool often follows a feed.
+    method: |
+      - Urine nappy_wet gathers at a rate that falls with the milk of the last day.
+      - Milk feeds the bowel in_bowel. A feed sets off a reflex that fades within the hour and moves the bowel into the nappy as nappy_soil.
+      - A changed nappy relief_change takes both to 0, a half-finished change half of each.
+      - The stool grows smaller after stool_less_w weeks, when stools become rarer.
+    limitations: |
+      - Urine and stool are shares of a nappy that is due, not volumes or counts.
+      - Rash, a leaking nappy and the kind of nappy are left out.
+  ratings:
+    importance: 0.5 - feeding, changing and settling fill the first weeks of a family
+    variable: 0.25 - directions from the literature, most sizes by hand
+    equation: 0.25 - first-order stores and thresholds
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - order plausible, magnitude not calibrated
+imports:
+  - ./infant_feed
+variables:
+  relief_change: {type: input, value: 0, unit: fraction, description: "Share of a change finished in the step, 1 for a clean nappy."}
+  wet_k: {type: parameter, value: 0.11, unit: 1/hour, description: "Urine gathered per hour, as a share of a nappy that must be changed. Hand-picked for at least six wet nappies a day.", reference: [TODO:SOURCE, nhs_milk]}
+  wet_dry: {type: parameter, value: 0.7, unit: dimensionless, description: "Share of the urine lost when no milk came for days. Hand-picked.", reference: [TODO:SOURCE, hse_dry]}
+  stool_size: {type: parameter, value: 0.38, unit: fraction, description: "What a full feed adds to the bowel, as a share of a nappy that must be changed. Hand-picked.", reference: [TODO:SOURCE, aap_milk]}
+  stool_less_w: {type: parameter, value: 6.0, unit: week, description: "Age from which stools become rarer.", reference: nhs_nappy}
+  stool_less: {type: parameter, value: 0.5, unit: dimensionless, description: "Share by which the stool is smaller from that age. Hand-picked.", reference: [TODO:SOURCE, nhs_nappy]}
+  reflex_tau_h: {type: parameter, value: 0.3, unit: hour, description: "Time constant with which the reflex after a feed fades. Hand-picked.", reference: TODO:SOURCE}
+  reflex_k: {type: parameter, value: 10.0, unit: 1/hour, description: "Rate with which the reflex empties the bowel. Hand-picked so that most of the stool comes within the hour.", reference: TODO:SOURCE}
+  in_bowel: {type: state, value: 0.2, unit: fraction, bounds: [0, 2], description: "Stool waiting, as a share of a nappy that must be changed."}
+  bowel_reflex: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "The urge a feed sets off."}
+  nappy_wet: {type: state, value: 0.1, unit: fraction, bounds: [0, 1], description: "Urine in the nappy."}
+  nappy_soil: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "Stool in the nappy."}
+  nappy_dirt: {type: state, value: 0.1, unit: fraction, bounds: [0, 1], description: "Urine and stool together, 1 the fullest."}
+equations:
+  nappy_changed:
+    description: "A change takes the urine and the stool away."
+    priority: 45
+    dynamics:
+      nappy_wet: "nappy_wet * (1.0 - min(1.0, max(0.0, relief_change)))"
+      nappy_soil: "nappy_soil * (1.0 - min(1.0, max(0.0, relief_change)))"
+  nappy_fills:
+    description: "Urine gathers all the time, and a stool follows a feed."
+    reference: [aap_milk, nhs_nappy]
+    priority: 44
+    step_unit: hour
+    dynamics:
+      nappy_wet: "nappy_wet + step * wet_k * (1.0 - wet_dry * (1.0 - min(1.0, fed_share)))"
+      in_bowel: "in_bowel + milk_in * stool_size * (1.0 - (stool_less if age_weeks >= stool_less_w else 0.0))"
+      bowel_reflex: "max(bowel_reflex * exp(-step / reflex_tau_h), min(1.0, milk_in))"
+      nappy_soil: "nappy_soil + in_bowel * (1.0 - exp(-step * reflex_k * bowel_reflex))"
+  bowel_empties:
+    description: "What went into the nappy has left the bowel."
+    priority: 43
+    step_unit: hour
+    dynamics:
+      in_bowel: "in_bowel * exp(-step * reflex_k * bowel_reflex)"
+      nappy_dirt: "min(1.0, nappy_wet + nappy_soil)"
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [nappy_wet, nappy_soil, nappy_dirt]
+  plans:
+    - id: default
+      regimens:
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+    - id: changed
+      regimens:
+        - {variable: hour, time_start: '00:00', time_end: '01:00', value: 0.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '01:00', time_end: '02:00', value: 1.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '02:00', time_end: '03:00', value: 2.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '03:00', time_end: '04:00', value: 3.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '04:00', time_end: '05:00', value: 4.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '05:00', time_end: '06:00', value: 5.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '06:00', time_end: '07:00', value: 6.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '07:00', time_end: '08:00', value: 7.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '08:00', time_end: '09:00', value: 8.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '09:00', time_end: '10:00', value: 9.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '10:00', time_end: '11:00', value: 10.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '11:00', time_end: '12:00', value: 11.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '12:00', time_end: '13:00', value: 12.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '13:00', time_end: '14:00', value: 13.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '14:00', time_end: '15:00', value: 14.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '15:00', time_end: '16:00', value: 15.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '16:00', time_end: '17:00', value: 16.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '17:00', time_end: '18:00', value: 17.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '18:00', time_end: '19:00', value: 18.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '19:00', time_end: '20:00', value: 19.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '20:00', time_end: '21:00', value: 20.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '21:00', time_end: '22:00', value: 21.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '22:00', time_end: '23:00', value: 22.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '23:00', time_end: '24:00', value: 23.5, delivery: level, label: The clock}
+        - {variable: relief_feed, time_start: '00:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '03:45', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '07:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '10:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '13:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '16:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '18:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '21:15', value: 1, label: A full feed}
+        - {variable: relief_change, time_start: '00:30', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '03:45', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '07:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '10:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '13:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '16:00', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '18:30', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '21:15', value: 1, label: A clean nappy}
+    - id: left
+      regimens:
+        - {variable: hour, time_start: '00:00', time_end: '01:00', value: 0.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '01:00', time_end: '02:00', value: 1.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '02:00', time_end: '03:00', value: 2.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '03:00', time_end: '04:00', value: 3.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '04:00', time_end: '05:00', value: 4.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '05:00', time_end: '06:00', value: 5.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '06:00', time_end: '07:00', value: 6.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '07:00', time_end: '08:00', value: 7.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '08:00', time_end: '09:00', value: 8.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '09:00', time_end: '10:00', value: 9.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '10:00', time_end: '11:00', value: 10.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '11:00', time_end: '12:00', value: 11.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '12:00', time_end: '13:00', value: 12.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '13:00', time_end: '14:00', value: 13.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '14:00', time_end: '15:00', value: 14.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '15:00', time_end: '16:00', value: 15.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '16:00', time_end: '17:00', value: 16.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '17:00', time_end: '18:00', value: 17.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '18:00', time_end: '19:00', value: 18.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '19:00', time_end: '20:00', value: 19.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '20:00', time_end: '21:00', value: 20.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '21:00', time_end: '22:00', value: 21.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '22:00', time_end: '23:00', value: 22.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '23:00', time_end: '24:00', value: 23.5, delivery: level, label: The clock}
+        - {variable: relief_feed, time_start: '00:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '03:45', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '07:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '10:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '13:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '16:00', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '18:30', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '21:15', value: 1, label: A full feed}
+references:
+  - id: nhs_nappy
+    citation: "NHS. Changing a nappy. https://www.nhs.uk/best-start-in-life/baby/baby-basics/caring-for-your-baby/changing-a-nappy/. Read 2026-12-29."
+    description: "Around 10 to 12 changes a day in the beginning and 6 to 8 when a bit older. A breastfed baby may poo at each feed in the early weeks and, after about 6 weeks, not for several days."
+  - id: nhs_milk
+    citation: "NHS. Is my baby getting enough milk? https://www.nhs.uk/conditions/baby/breastfeeding-and-bottle-feeding/breastfeeding-problems/enough-milk/. Read 2026-12-29."
+    description: "At least 6 heavy, wet nappies every 24 hours from day 5 and at least 2 soft, yellow poos a day for the first few weeks."
+  - id: aap_milk
+    citation: "American Academy of Pediatrics, HealthyChildren.org. How to tell if your breastfed baby is getting enough milk. https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/how-to-tell-if-baby-is-getting-enough-milk.aspx. Read 2026-12-29."
+    description: "At least 8 to 12 feeds in 24 hours, satisfied for 1 to 3 hours between feeds, 6 or more wet diapers and at least 3 to 4 stools a day by day 5 to 7, a stool often following each feed in the first month."
+  - id: hse_dry
+    citation: "HSE Ireland. Dehydration in babies and children. https://www.hse.ie/conditions/dehydration/babies-children/. Read 2026-12-29."
+    description: "Fewer than 3 wet nappies a day, or a child who is drowsy and hard to wake, needs urgent care."

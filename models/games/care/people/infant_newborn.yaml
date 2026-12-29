@@ -1,0 +1,9 @@
+metadata:
+  name: infant_newborn
+  version: '1'
+  lm_format_version: '1.1'
+  description: "An infant one week old who is easy to read, does not tell night from day yet and is restless in the evening."
+imports:
+- games/care/care_infant
+variables:
+  age_weeks: {type: parameter, value: 1.0, unit: week}

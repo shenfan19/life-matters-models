@@ -1,0 +1,69 @@
+metadata:
+  name: infant_clock
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: night_from, night_to, eve_from, eve_to, rhythm_from_w, rhythm_full_w."
+      next: Find a source for each, or keep as hand-picked for the cadence of the game.
+  description:
+    problem: The day around an infant in Care for You and how much of it the infant follows by age. Imported by every other infant component.
+    method: |
+      - The game writes the hour every step. Night runs from night_from to night_to and the evening from eve_from to eve_to.
+      - The sense of day and night day_sense is 0 up to rhythm_from_w weeks and 1 from rhythm_full_w weeks, in a straight line between.
+      - The state asleep is kept here because feeding, nappies and sleep all read it. The file infant_sleep writes it.
+    limitations: |
+      - Light, noise and the habits of the home do not act on the sense of day and night.
+      - Weeks of age stay fixed during a run.
+  ratings:
+    importance: 0.5 - feeding, changing and settling fill the first weeks of a family
+    variable: 0.25 - onset from the literature, clock hours by hand
+    equation: 0.25 - first-order stores and thresholds
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - order plausible, magnitude not calibrated
+variables:
+  age_weeks: {type: parameter, value: 1.0, unit: week, description: "Age of the infant. A choice of the person."}
+  hour: {type: input, value: 12, unit: hour, description: "Hour of the day on the clock of the game, 0 to 24."}
+  night_from: {type: parameter, value: 22.0, unit: hour, description: "Start of the night. Hand-picked.", reference: TODO:SOURCE}
+  night_to: {type: parameter, value: 7.0, unit: hour, description: "End of the night. Hand-picked.", reference: TODO:SOURCE}
+  eve_from: {type: parameter, value: 17.0, unit: hour, description: "Start of the restless evening. Hand-picked; the diaries place most crying in the evening.", reference: [TODO:SOURCE, alvarez_2004]}
+  eve_to: {type: parameter, value: 22.0, unit: hour, description: "End of the restless evening. Hand-picked.", reference: [TODO:SOURCE, alvarez_2004]}
+  rhythm_from_w: {type: parameter, value: 2.0, unit: week, description: "Age up to which day and night are alike. Hand-picked.", reference: [TODO:SOURCE, nemours_sleep]}
+  rhythm_full_w: {type: parameter, value: 12.0, unit: week, description: "Age from which the sense of day and night is full. Hand-picked, a few weeks after the first rhythms were seen.", reference: [TODO:SOURCE, joseph_2015, rivkees_2003]}
+  is_night: {type: state, value: 0.0, unit: dimensionless, bounds: [0, 1], description: "1 at night, 0 by day."}
+  is_evening: {type: state, value: 0.0, unit: dimensionless, bounds: [0, 1], description: "1 in the evening, 0 otherwise."}
+  day_sense: {type: state, value: 0.0, unit: fraction, bounds: [0, 1], description: "How much the infant tells night from day."}
+  asleep: {type: state, value: 0.0, unit: dimensionless, bounds: [0, 1], description: "1 while the infant sleeps, 0 awake."}
+equations:
+  clock_now:
+    description: "The hour tells night and evening, the age how much of it the infant follows."
+    reference: [joseph_2015, rivkees_2003]
+    priority: 60
+    dynamics:
+      is_night: "1.0 if (hour >= night_from or hour < night_to) else 0.0"
+      is_evening: "1.0 if (hour >= eve_from and hour < eve_to) else 0.0"
+      day_sense: "min(1.0, max(0.0, (age_weeks - rhythm_from_w) / (rhythm_full_w - rhythm_from_w)))"
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [is_night, is_evening, day_sense]
+  plans:
+    - id: default
+      regimens:
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the simulation supplies the clock}
+references:
+  - id: nemours_sleep
+    citation: "Nemours KidsHealth. Sleep and your newborn. https://www.nemours.org/kidshealth/parents/articles/sleepnewborn.html. Read 2026-12-29."
+    description: "14 to 17 hours of sleep in 24 hours; breastfed babies feed about every 2 to 3 hours and bottle-fed ones about every 3 to 4; it may take a few weeks to tell night from day."
+  - id: joseph_2015
+    citation: "Joseph D, Chong NW, Shanks ME, et al. Getting rhythm: how do babies do it? Arch Dis Child Fetal Neonatal Ed. 2015;100(1):F50-F54. PMID 25245173."
+    description: "In 35 infants followed from 6 to 18 weeks the day and night rhythm of cortisol came at 8 weeks, and night-time sleep was established a week later. Read as abstract."
+  - id: rivkees_2003
+    citation: "Rivkees SA. Developing circadian rhythmicity in infants. Pediatrics. 2003;112(2):373-381. PMID 12897290."
+    description: "Pronounced rhythms of sleep and hormones generally develop after 2 months of age. Read as abstract."
+  - id: alvarez_2004
+    citation: "Alvarez M. Caregiving and early infant crying in a Danish community. J Dev Behav Pediatr. 2004;25(2):91-98. PMID 15083130."
+    description: "Fussing and crying were highest in the evenings and fell by about half by 12 weeks. Read as abstract."

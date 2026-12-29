@@ -123,6 +123,43 @@ The lowest `able` of the ten illnesses of version 7, every call answered:
 - Every pair with at least one new illness, fifteen sets of three, all seven new ones and all seventeen were run for a week in both person files with every call, half and none answered, 648 runs. Every state stayed finite and within its bounds. Fever, influenza and COVID-19 share one body temperature, which did not pass 40.0 °C.
 - The sizes of the losses in `able` and the rates of the needs and of the risks have no source; `metadata.todo` in each file lists them.
 
+## An infant in the first weeks
+
+`care_infant` version 1 is a model of its own beside `care_body`: stomach and hunger, the nappy, tiredness, settling and the depth of sleep. The model has no chance in it. The game reads three needs that run from 0, nothing due, to 1, long overdue, the opposite of the levels of `care_body`.
+
+Seven-day runs from eight in the morning at five-minute steps with the clock supplied. One person answers five minutes after a call, feeds for half an hour, changes a nappy in ten minutes, does both together when `need_change` is at least 0.3 at the end of a feed, and holds and soothes the infant until `sleep_depth` is at least 0.55. Calls come at 0.5 for `need_feed` and `need_change` and at 0.6 for `need_settle`. A round is one time awake in which something was done. Settling is counted from picking the infant up to laying it down asleep.
+
+| Person file | Feeds a day | Changes a day | Settlings a day | Minutes of a settling, mean (longest) | Hours of sleep a day | Median sleep, h | Longest sleep, h | Wakings between 22 and 7 | Rounds a day | Hours of crying a day | Highest risk |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| infant_newborn | 7.4 | 7.3 | 7.3 | 31 (55) | 14.5 | 2.0 | 2.8 | 2.3 | 7.4 | 3.2 | 0.05 |
+| infant_newborn_hard | 7.6 | 7.6 | 6.4 | 45 (90) | 13.6 | 1.9 | 3.4 | 2.1 | 7.1 | 4.4 | 0.06 |
+| infant_two_months | 6.6 | 6.4 | 6.4 | 27 (35) | 14.1 | 1.9 | 3.8 | 1.4 | 6.6 | 2.0 | 0.04 |
+
+The median leaves out sleeps under half an hour. Crying counts the steps with `crying` above 0.2.
+
+With half the calls missed, each missed call coming back after two hours, in 20 random orders, and with no call answered:
+
+| Person file | Feeds a day, half | Hours of sleep a day, half | Highest risk, half | Risk reaches 1, half | Hours of sleep a day, none | Day the risk reaches 1, none |
+| --- | --- | --- | --- | --- | --- | --- |
+| infant_newborn | 4.1 to 5.6 | 8.1 to 10.4 | 0.21 to 0.60 | 0 of 20 | 1.4 | 1.9 |
+| infant_newborn_hard | 4.4 to 6.3 | 8.1 to 9.9 | 0.18 to 0.49 | 0 of 20 | 1.4 | 1.9 |
+| infant_two_months | 3.6 to 5.9 | 9.0 to 10.9 | 0.22 to 0.60 | 0 of 20 | 1.3 | 1.9 |
+
+- Laid down as soon as it sleeps, before the sleep has deepened, `infant_newborn` wakes again and takes 25 settlings a day and 6.4 hours of sleep.
+- With calls answered after 15, 30 and 60 minutes, `infant_newborn` sleeps 13.5, 12.2 and 11.0 hours a day, and the risk stays at 0.13 or below.
+- A feed of 0.7 or of 0.5 brings the next call after 1.3 and 0.9 hours in an infant awake by day, a full one after 2.0. In sleep a full feed holds longer, because hunger shows less and wakes the infant later.
+- Eight parameters may be shifted by up to 15 percent for one infant or one week: `hunger_k`, `wet_k`, `stool_size`, `tired_k`, `sleep_tau_h`, `settle_h`, `fuss` and `deep_tau_h`. All 256 corners of that range were run for a week in each person file. Every state stayed finite and within its bounds, and with every call answered the ranges were:
+
+| Person file | Feeds a day | Changes a day | Minutes of a settling, mean | Hours of sleep a day | Rounds a day | Highest risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| infant_newborn | 6.6 to 8.1 | 6.4 to 8.1 | 28 to 46 | 12.2 to 16.1 | 6.6 to 8.0 | 0.07 |
+| infant_newborn_hard | 6.7 to 8.7 | 5.9 to 8.6 | 30 to 58 | 10.8 to 15.6 | 6.4 to 8.9 | 0.10 |
+| infant_two_months | 5.9 to 7.3 | 4.9 to 7.1 | 26 to 35 | 12.0 to 15.6 | 5.9 to 7.3 | 0.08 |
+
+- A run continued from a snapshot gave the same outputs to the last bit over 500 steps.
+- Beside the literature: a review of diaries gives 14.6 hours of sleep a day at 0 to 2 months, with a range of 9.3 to 20.0, and 1.7 wakings a night, with a range of 0 to 3.4 ([Galland 2012](https://pubmed.ncbi.nlm.nih.gov/21784676/)). Fussing and crying take about two hours a day in the first six weeks ([Wolke 2017](https://pubmed.ncbi.nlm.nih.gov/28385295/)); the two newborn files are above that. The guidance names 8 to 12 feeds a day for a breastfed newborn ([AAP](https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/how-to-tell-if-baby-is-getting-enough-milk.aspx)) and 10 to 12 changes in the beginning, later 6 to 8 ([NHS](https://www.nhs.uk/best-start-in-life/baby/baby-basics/caring-for-your-baby/changing-a-nappy/)); the runs are below both for a newborn.
+- Most sizes are hand-picked, and `metadata.todo` in each file lists them. The risk is an index of the game.
+
 ## Reading the glucose results
 
 The ADA's general target for many nonpregnant adults is a peak post-meal glucose below 180 mg/dL when measured 1–2 hours after a meal begins. This model sends meal carbohydrate directly into its single glucose compartment and has no absorption delay, so its immediate simulated peaks are not measurements at that clinical time point. The comparison is a rough scale check only; it does not validate the model clinically. See [ADA Standards of Care in Diabetes—2026, Glycemic Goals](https://diabetesjournals.org/care/article/49/Supplement_1/S132/163927/6-Glycemic-Goals-Hypoglycemia-and-Hyperglycemic).

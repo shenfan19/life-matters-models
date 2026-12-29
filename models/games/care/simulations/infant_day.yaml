@@ -1,0 +1,100 @@
+metadata:
+  name: infant_day
+  version: '1'
+  lm_format_version: '1.1'
+  description: One day of an infant one week old from midnight, looked after or with nobody coming. Feeds, changes and settlings come in rounds with sleep between them; left alone the infant sleeps only from exhaustion.
+imports:
+  - games/care/people/infant_newborn
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-02'
+  step_size: {value: 5, unit: minute}
+  output_variables: [need_feed, need_change, need_settle, asleep, sleep_depth, settle_progress, crying, hunger, in_tired, risk]
+  plans:
+    - id: looked_after
+      regimens:
+        - {variable: hour, time_start: '00:00', time_end: '01:00', value: 0.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '01:00', time_end: '02:00', value: 1.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '02:00', time_end: '03:00', value: 2.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '03:00', time_end: '04:00', value: 3.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '04:00', time_end: '05:00', value: 4.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '05:00', time_end: '06:00', value: 5.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '06:00', time_end: '07:00', value: 6.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '07:00', time_end: '08:00', value: 7.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '08:00', time_end: '09:00', value: 8.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '09:00', time_end: '10:00', value: 9.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '10:00', time_end: '11:00', value: 10.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '11:00', time_end: '12:00', value: 11.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '12:00', time_end: '13:00', value: 12.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '13:00', time_end: '14:00', value: 13.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '14:00', time_end: '15:00', value: 14.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '15:00', time_end: '16:00', value: 15.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '16:00', time_end: '17:00', value: 16.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '17:00', time_end: '18:00', value: 17.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '18:00', time_end: '19:00', value: 18.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '19:00', time_end: '20:00', value: 19.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '20:00', time_end: '21:00', value: 20.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '21:00', time_end: '22:00', value: 21.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '22:00', time_end: '23:00', value: 22.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '23:00', time_end: '24:00', value: 23.5, delivery: level, label: The clock}
+        - {variable: held, time_start: '00:55', time_end: '01:55', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '04:45', time_end: '05:15', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '05:40', time_end: '06:05', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '08:15', time_end: '08:45', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '09:10', time_end: '09:35', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '11:30', time_end: '12:00', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '12:25', time_end: '12:50', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '14:45', time_end: '15:15', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '15:40', time_end: '16:05', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '17:45', time_end: '18:15', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '18:35', time_end: '19:20', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '20:25', time_end: '20:55', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '21:05', time_end: '21:55', value: 1, delivery: level, label: In the arms}
+        - {variable: held, time_start: '23:45', time_end: '24:00', value: 1, delivery: level, label: In the arms}
+        - {variable: soothing, time_start: '01:25', time_end: '01:55', value: 1, delivery: level, label: Rocked to sleep}
+        - {variable: soothing, time_start: '05:40', time_end: '05:55', value: 1, delivery: level, label: Rocked to sleep}
+        - {variable: soothing, time_start: '09:10', time_end: '09:25', value: 1, delivery: level, label: Rocked to sleep}
+        - {variable: soothing, time_start: '12:25', time_end: '12:40', value: 1, delivery: level, label: Rocked to sleep}
+        - {variable: soothing, time_start: '15:40', time_end: '15:55', value: 1, delivery: level, label: Rocked to sleep}
+        - {variable: soothing, time_start: '18:35', time_end: '19:10', value: 1, delivery: level, label: Rocked to sleep}
+        - {variable: soothing, time_start: '21:05', time_end: '21:45', value: 1, delivery: level, label: Rocked to sleep}
+        - {variable: relief_feed, time_start: '01:20', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '05:10', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '08:40', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '11:55', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '15:10', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '18:10', value: 1, label: A full feed}
+        - {variable: relief_feed, time_start: '20:50', value: 1, label: A full feed}
+        - {variable: relief_change, time_start: '02:30', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '05:25', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '08:50', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '12:05', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '15:20', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '18:20', value: 1, label: A clean nappy}
+        - {variable: relief_change, time_start: '21:00', value: 1, label: A clean nappy}
+    - id: left_alone
+      regimens:
+        - {variable: hour, time_start: '00:00', time_end: '01:00', value: 0.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '01:00', time_end: '02:00', value: 1.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '02:00', time_end: '03:00', value: 2.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '03:00', time_end: '04:00', value: 3.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '04:00', time_end: '05:00', value: 4.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '05:00', time_end: '06:00', value: 5.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '06:00', time_end: '07:00', value: 6.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '07:00', time_end: '08:00', value: 7.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '08:00', time_end: '09:00', value: 8.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '09:00', time_end: '10:00', value: 9.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '10:00', time_end: '11:00', value: 10.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '11:00', time_end: '12:00', value: 11.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '12:00', time_end: '13:00', value: 12.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '13:00', time_end: '14:00', value: 13.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '14:00', time_end: '15:00', value: 14.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '15:00', time_end: '16:00', value: 15.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '16:00', time_end: '17:00', value: 16.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '17:00', time_end: '18:00', value: 17.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '18:00', time_end: '19:00', value: 18.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '19:00', time_end: '20:00', value: 19.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '20:00', time_end: '21:00', value: 20.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '21:00', time_end: '22:00', value: 21.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '22:00', time_end: '23:00', value: 22.5, delivery: level, label: The clock}
+        - {variable: hour, time_start: '23:00', time_end: '24:00', value: 23.5, delivery: level, label: The clock}
