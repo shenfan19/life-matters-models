@@ -160,34 +160,43 @@ With half the calls missed, each missed call coming back after two hours, in 20 
 - Beside the literature: a review of diaries gives 14.6 hours of sleep a day at 0 to 2 months, with a range of 9.3 to 20.0, and 1.7 wakings a night, with a range of 0 to 3.4 ([Galland 2012](https://pubmed.ncbi.nlm.nih.gov/21784676/)). Fussing and crying take about two hours a day in the first six weeks ([Wolke 2017](https://pubmed.ncbi.nlm.nih.gov/28385295/)); the two newborn files are above that. The guidance names 8 to 12 feeds a day for a breastfed newborn ([AAP](https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/how-to-tell-if-baby-is-getting-enough-milk.aspx)) and 10 to 12 changes in the beginning, later 6 to 8 ([NHS](https://www.nhs.uk/best-start-in-life/baby/baby-basics/caring-for-your-baby/changing-a-nappy/)); the runs are below both for a newborn.
 - Most sizes are hand-picked, and `metadata.todo` in each file lists them. The risk is an index of the game.
 
-## A carer: strength through a week
+## A carer: fatigue through a week
 
-`care_carer` version 1 is a model of its own for the person who looks after the others: sleep pressure, sleep debt, strain by age and fuel from meals, joined into one strength from 0 to 1. The model has no chance in it.
+`care_carer` version 2 is a model of its own for the person who looks after the others: alertness after the three-process model, sleep debt and strain by age, joined into one fatigue from 0, rested and alert, to 1, fighting sleep. Meals are left out: ordinary meals are taken to cover the energy of daily life within a week, which for old age is an assumption without a source. The model has no chance in it.
 
-Seven-day runs from seven in the morning at five-minute steps, three meals a day, in bed from 23 to 7. The load is written from outside, in multiples of rest. "Light" is 2 MET with six hours at 3 MET. Resting is written as 1.1 MET with dozing at 0.4. "Up twice a night" is an hour from one and an hour from four. Strength is read just after waking and just before bed.
+Seven-day runs from seven in the morning at five-minute steps, in bed from 23 to 7. The load is written from outside, in multiples of rest. "Light" is 2 MET with six hours at 3 MET. Resting is written as 1.1 MET with dozing at 0.4. "Up twice a night" is an hour from one and an hour from four. Fatigue is read just after waking and just before bed.
 
-| Age | Day | Morning, day 2 | Evening, day 2 | Morning, day 7 | Evening, day 7 | First day at 0 | Sleep debt at the end |
+| Age | Day | Morning, day 2 | Evening, day 2 | Morning, day 7 | Evening, day 7 | First day at 1 | Sleep debt at the end |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 24 | light, no rest | 0.73 | 0.03 | 0.73 | 0.04 | never | 0.03 |
-| 24 | 3 MET, no rest | 0.67 | 0.00 | 0.60 | 0.00 | 0.8 | 0.03 |
-| 24 | 3 MET, four hours of rest | 0.73 | 0.26 | 0.69 | 0.22 | never | 0.03 |
-| 24 | mixed, up twice a night | 0.51 | 0.00 | 0.26 | 0.00 | 0.9 | 0.23 |
-| 24 | 2.6 MET, three hours of rest, up twice a night | 0.53 | 0.11 | 0.33 | 0.00 | 4.9 | 0.23 |
-| 56 | light, no rest | 0.69 | 0.00 | 0.69 | 0.00 | 0.8 | 0.03 |
-| 56 | 3 MET, no rest | 0.63 | 0.00 | 0.56 | 0.00 | 0.6 | 0.03 |
-| 56 | 3 MET, four hours of rest | 0.69 | 0.01 | 0.64 | 0.00 | 3.0 | 0.03 |
-| 56 | mixed, up twice a night | 0.45 | 0.00 | 0.20 | 0.00 | 0.7 | 0.23 |
-| 56 | 2.6 MET, three hours of rest, up twice a night | 0.46 | 0.00 | 0.25 | 0.00 | 0.9 | 0.23 |
-| 76 | light, no rest | 0.64 | 0.00 | 0.63 | 0.00 | 0.7 | 0.03 |
-| 76 | 3 MET, no rest | 0.57 | 0.00 | 0.49 | 0.00 | 0.6 | 0.03 |
-| 76 | 3 MET, four hours of rest | 0.62 | 0.00 | 0.57 | 0.00 | 0.9 | 0.03 |
-| 76 | mixed, up twice a night | 0.35 | 0.00 | 0.09 | 0.00 | 0.7 | 0.23 |
-| 76 | 2.6 MET, three hours of rest, up twice a night | 0.35 | 0.00 | 0.14 | 0.00 | 0.8 | 0.23 |
+| 24 | light, no rest | 0.24 | 0.54 | 0.25 | 0.54 | never | 0.03 |
+| 24 | 3 MET, no rest | 0.25 | 0.56 | 0.25 | 0.56 | never | 0.03 |
+| 24 | 3 MET, four hours of rest | 0.21 | 0.38 | 0.21 | 0.38 | never | -0.09 |
+| 24 | mixed, up twice a night | 0.45 | 0.65 | 0.66 | 0.76 | never | 0.23 |
+| 24 | 2.6 MET, three hours of rest, up twice a night | 0.38 | 0.51 | 0.52 | 0.59 | never | 0.14 |
+| 56 | light, no rest | 0.25 | 0.56 | 0.25 | 0.56 | never | 0.03 |
+| 56 | 3 MET, no rest | 0.25 | 0.56 | 0.25 | 0.56 | never | 0.03 |
+| 56 | 3 MET, four hours of rest | 0.21 | 0.43 | 0.21 | 0.42 | never | -0.09 |
+| 56 | mixed, up twice a night | 0.46 | 0.66 | 0.66 | 0.76 | never | 0.23 |
+| 56 | 2.6 MET, three hours of rest, up twice a night | 0.38 | 0.54 | 0.52 | 0.62 | never | 0.14 |
+| 76 | light, no rest | 0.25 | 0.56 | 0.25 | 0.56 | never | 0.03 |
+| 76 | 3 MET, no rest | 0.25 | 0.56 | 0.25 | 0.56 | never | 0.03 |
+| 76 | 3 MET, four hours of rest | 0.22 | 0.43 | 0.22 | 0.43 | never | -0.09 |
+| 76 | mixed, up twice a night | 0.47 | 0.66 | 0.67 | 0.76 | never | 0.23 |
+| 76 | 2.6 MET, three hours of rest, up twice a night | 0.40 | 0.54 | 0.54 | 0.62 | never | 0.14 |
 
-- Work of 3 MET without a break empties anybody within the first day. This comes from the hand-picked weights together with the rule of Bink, which was made for continuous work; no source says that such a day cannot be got through.
-- Loads below `rest_met` clear strain, so a day broken up by sitting ends higher than these steady loads.
-- Two hours up each night leave a debt of 0.23 after a week, and the mornings fall day by day.
-- Weights, thresholds and the size of a meal are hand-picked, and `metadata.todo` lists them. The strength is an index of the game.
+The part taken by sleep debt was set against the experiment of Van Dongen 2003, where fourteen nights of six and of four hours in bed gave as many lapses as one and two nights without sleep. Attention is the mean from 9:30 to 23:30 at age 28, without the sleep a carer loses.
+
+| `al_night_lost` | 14 nights of 8 h | 14 nights of 6 h | One night without | 14 nights of 4 h | Two nights without |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 12.0 | 10.5 | 7.3 | 7.7 | 5.2 |
+| 2.9, used | 12.0 | 7.7 | 6.3 | 2.3 | 3.1 |
+
+- Without the debt the three-process model makes weeks of short nights too light. With the value used, six hours still come out lighter than the experiment and four hours heavier.
+- Fatigue swings with the time of day: about 0.24 at seven, lowest in the afternoon, highest just before bed. After a night awake it is highest in the early morning. The time of day belongs in it: in 136 pilots and cabin crew the best prediction of sleepiness came from sleep and waking together with the time of day.
+- Sleep debt acts on attention only. Added to fatigue as well, seven nights of four hours brought everybody to 1 within three days, while people in the experiment only felt slightly sleepy.
+- Checks against experiments, as the mean from 9:30 to 23:30 at age 28. Alertness is 12.0 after two weeks of eight hours, 7.7 after two weeks of four hours and 7.3 after one night awake; one night of nine hours then brings back 10.8 and two 12.0. The sleep of new parents in Insana 2013, 6.9 hours for mothers and 6.1 for fathers with their wakings, does not bring fatigue to 1 in 28 days (alertness 9.0 and 8.5).
+- Age counts for little here, because the strength nurses and aides lost over long shifts is small beside the loss of alertness. The work itself falls harder on the old through `strain`, which reaches 1 earlier.
+- What is still hand-picked is listed in `metadata.todo`. The fatigue is an index of the game.
 
 ## Reading the glucose results
 

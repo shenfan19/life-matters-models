@@ -1,29 +1,30 @@
 metadata:
   name: care_carer
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description:
-    problem: The person who looks after a family in Care for You, stepped every five minutes of game time. It tells the game how much strength is left, how much slower work goes and how likely a mistake is.
+    problem: The person who looks after a family in Care for You, stepped every five minutes of game time. It tells the game how tired the person is, how much slower work goes and how likely a mistake is.
     method: |
-      - Components are carer_strength for sleep pressure, strain, fuel and strength, and week_sleep for the depth of sleep and the debt over days.
-      - The game writes whether the person sleeps, the energy cost of what is in hand, dozing during a rest, and meals.
+      - Components are carer_fatigue for alertness, strain and fatigue, and week_sleep for the depth of sleep and the debt over days.
+      - The game writes whether the person sleeps, the energy cost of what is in hand and dozing during a rest.
     limitations: |
-      - Strength is an index of the game. No size was compared with measurements of carers.
+      - Fatigue is an index of the game. The size of alertness comes from a published model; it was not compared with measured fatigue of carers.
+      - Meals do not act on fatigue; the reason is in carer_fatigue.
       - This is not advice on work or sleep.
   ratings:
     importance: 0.75 - tiredness decides what a carer can still do
-    variable: 0.5 - sleep and capacity from the literature, weights by hand
-    equation: 0.5 - two published forms joined by a weighted sum
+    variable: 0.5 - alertness, sleep and capacity from the literature
+    equation: 0.5 - published forms joined by a product
     simulation: 0.25 - seven-day runs only
     optimization: 0.0 - no decision target in this file
     confidence: 0.25 - order plausible, magnitude not calibrated
 imports:
-  - ./components/carer_strength
+  - ./components/carer_fatigue
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [strength, sleep_pressure, strain, fuel, sd_smooth, slower, slip]
+  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip]
   plans:
     - id: default
       regimens:

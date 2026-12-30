@@ -1,0 +1,174 @@
+metadata:
+  name: carer_fatigue
+  version: '2'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: Some parameters have no literature source yet.
+      evidence: "Marked TODO:SOURCE: rest_met, strain_rest_h, awake_clear."
+      next: Find a source for each, or keep as hand-picked.
+    - type: quality
+      issue: The energy cost of single household tasks is supplied by the user of the model.
+      evidence: The input load_met is written from outside; the 2011 Compendium is named as the scale, its table was not read line by line.
+      next: Check the values a user of the model supplies against the Compendium.
+  description:
+    problem: How tired a person who looks after others at home is through a day and a week, and what tiredness does to the work.
+    method: |
+      - Alertness follows the three-process model on its own scale, where 14 is high alertness, 7 the threshold of sleepiness and 3 an effort to stay awake. It falls with the hours awake, rises in sleep and swings with the time of day.
+      - Days of short or broken sleep take a further part from attention, scaled so that fourteen nights of six and of four hours cost about one and two nights without sleep. It acts on mistakes and slowness only: in the same experiment people felt only slightly sleepy.
+      - An adult who gives care loses the sleep that carers of people with dementia were found to lose. Age does not change the sleep needed or got: older people sleep less, and bear lost sleep no worse.
+      - Work strains the body by the share of its acceptable working time that has passed. That time falls with the load, with age and with hours awake.
+      - Fatigue runs from 0, high alertness and rested muscles, to 1, fighting sleep. It is what is missing from full alertness at that hour, with the part of muscle strength that nurses lose over long shifts when the acceptable time is used up. Rest and sleep are what bring it down.
+      - Mistakes follow the measured fall in hits on a vigilance test for each unit of alertness. Mistakes and slowness follow attention at that hour. Slowness grows from the normal daytime level to the largest slowing reported after a long day awake, reached when fighting sleep.
+    limitations: |
+      - Fatigue is the need for rest. Food and energy stores are left out: within a week the calories of ordinary meals are taken to cover daily life. In ten men used to breakfast, leaving it out but eating lunch cost 4.5 percent of hard evening exercise (Clayton 2015); that the same holds in old age is an assumption without a source. Hunger and illness are for the model of the person who eats.
+      - One number for sleepiness and muscles, joined as a product. It is an index of the game, not a clinical measure of fatigue.
+      - The alertness scale was made for shift workers and pilots who sit; the vigilance test had twelve people. A missed signal stands in for a task at home that goes wrong.
+      - The dip after lunch and the slow first hour after waking are left out; in 136 pilots and cabin crew neither improved the prediction once the time of day was fitted.
+      - The rule of acceptable working time was made for continuous industrial work, and is used here for short mixed tasks that add up.
+      - The sleep lost by carers includes nights when somebody calls, so it counts twice where those are simulated.
+      - Worry, noise, illness and coffee do not act on it.
+  ratings:
+    importance: 0.75 - tiredness decides what a carer can still do
+    variable: 0.5 - alertness, capacity and sleep from the literature, recovery from work by hand
+    equation: 0.5 - published forms joined by a product
+    simulation: 0.5 - restricted and lost sleep compared with one experiment, seven-day runs
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - alertness from a validated model, the join with work not compared with carers
+imports:
+  - ./week_sleep
+variables:
+  has_week_sleep: {type: parameter, value: 1, unit: dimensionless, description: "1 runs the sleep debt, which this file needs."}
+  carer_age: {type: parameter, value: 35.0, unit: year, description: "Age of the person. A choice of the person."}
+  load_met: {type: input, value: 1.3, unit: dimensionless, description: "Energy cost of what is in hand, in multiples of rest (MET)."}
+  dozing: {type: input, value: 0, unit: fraction, description: "Share of the step spent dozing while resting by day."}
+  al_low: {type: parameter, value: 2.4, unit: dimensionless, description: "Level toward which alertness falls awake.", reference: [akerstedt_2004, ingre_2014]}
+  al_high: {type: parameter, value: 14.3, unit: dimensionless, description: "Level toward which alertness rises asleep.", reference: [akerstedt_2004, ingre_2014]}
+  al_awake: {type: parameter, value: 0.0353, unit: 1/hour, description: "Rate of the fall awake.", reference: [akerstedt_2004, ingre_2014]}
+  al_asleep: {type: parameter, value: 0.381, unit: 1/hour, description: "Rate of the rise asleep.", reference: [akerstedt_2004, ingre_2014]}
+  al_brake: {type: parameter, value: 12.2, unit: dimensionless, description: "Level below which sleep restores no faster, so that one night does not undo much lost sleep.", reference: ingre_2014}
+  al_clock: {type: parameter, value: 2.5, unit: dimensionless, description: "Swing with the time of day.", reference: [akerstedt_2004, ingre_2014]}
+  al_peak_h: {type: parameter, value: 16.8, unit: hour, description: "Time of day of the peak.", reference: ingre_2014}
+  al_top: {type: parameter, value: 14.0, unit: dimensionless, description: "High alertness; no fatigue.", reference: akerstedt_2004}
+  al_normal: {type: parameter, value: 10.0, unit: dimensionless, description: "Normal daytime level, below which work suffers.", reference: akerstedt_2004}
+  al_end: {type: parameter, value: 3.0, unit: dimensionless, description: "Fighting sleep, an effort to stay awake; full fatigue.", reference: akerstedt_2004}
+  al_night_lost: {type: parameter, value: 2.9, unit: 1/night, description: "Attention taken, on the scale of alertness, for each night without sleep that the debt of week_sleep is worth. Least squares between fourteen nights of six and of four hours and one and two nights without sleep; one value meets neither exactly.", reference: van_dongen_2003_b}
+  sleep_care_loss: {type: parameter, value: 0.055, unit: fraction, description: "Share of eight hours in bed that a carer loses, 3.08 hours a week; the estimates run from 2.42 to 3.50.", reference: gao_2019}
+  sleep_care_from: {type: parameter, value: 18.0, unit: year, description: "Age from which that loss is counted; the studies are of adults.", reference: gao_2019}
+  met_max_0: {type: parameter, value: 15.0, unit: dimensionless, description: "Capacity in MET read back to age 0 from a straight line through the decade means of men and women together, 12.2 at 25 and 6.3 at 73.", reference: kaminsky_2015}
+  met_max_age: {type: parameter, value: 0.12, unit: 1/year, description: "Capacity lost per year of age.", reference: kaminsky_2015}
+  met_max_young: {type: parameter, value: 12.2, unit: dimensionless, description: "Largest capacity used, that of the youngest decade.", reference: kaminsky_2015}
+  awake_loss: {type: parameter, value: 0.004, unit: 1/hour, description: "Share of physical performance lost for each hour awake.", reference: craven_2022}
+  awake_clear: {type: parameter, value: 2.0, unit: dimensionless, description: "Hours awake cleared by an hour asleep, so that eight hours clear a day of sixteen.", reference: TODO:SOURCE}
+  bink_min: {type: parameter, value: 5700.0, unit: minute, description: "Acceptable working time at no load in the rule of Bink.", reference: bink_1962}
+  bink_k: {type: parameter, value: 7.138, unit: dimensionless, description: "3.1 times the natural logarithm of 10; the time falls by this exponent of the share of capacity used.", reference: bink_1962}
+  strain_loss: {type: parameter, value: 0.132, unit: fraction, description: "Share of muscle strength lost when the acceptable time is used up; the middle of falls of 7.2 to 19.2 percent in the strength of nurses and aides after three shifts of twelve hours.", reference: thompson_2017}
+  rest_met: {type: parameter, value: 1.8, unit: dimensionless, description: "Load below which strain clears. Hand-picked, sitting and standing quietly.", reference: TODO:SOURCE}
+  strain_rest_h: {type: parameter, value: 2.5, unit: hour, description: "Time constant with which strain clears in rest. Hand-picked.", reference: TODO:SOURCE}
+  slow_most: {type: parameter, value: 0.5, unit: fraction, description: "Extra time work takes when fighting sleep; the largest slowing on any test after 17 to 19 hours awake.", reference: williamson_2000}
+  hit_unit: {type: parameter, value: 1.9, unit: dimensionless, description: "Signals caught fewer for each unit of alertness lost, of hit_all.", reference: akerstedt_2004}
+  hit_all: {type: parameter, value: 32.0, unit: dimensionless, description: "Signals in the vigilance test.", reference: akerstedt_2004}
+  sleep_got: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Restoring sleep in the present step."}
+  al_sleep: {type: state, value: 13.6, unit: dimensionless, bounds: [2.4, 14.3], description: "Alertness from sleep and waking alone."}
+  alertness: {type: state, value: 11.5, unit: dimensionless, bounds: [0.0, 17.0], description: "Alertness with the time of day; what the person feels."}
+  attention: {type: state, value: 11.5, unit: dimensionless, bounds: [0.0, 17.0], description: "Alertness less what days of short sleep take from attention; sets slowness and mistakes."}
+  awake_h: {type: state, value: 0.0, unit: hour, bounds: [0.0, 100.0], description: "Hours awake not yet slept off."}
+  endurance_min: {type: state, value: 600.0, unit: minute, bounds: [1.0, 5700.0], description: "Acceptable working time at the present load."}
+  strain: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Share of the acceptable time used up and not yet rested off."}
+  fatigue: {type: state, value: 0.23, unit: fraction, bounds: [0.0, 1.0], description: "Fatigue now, 0 rested and alert and 1 fighting sleep."}
+  slower: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Extra time a task takes now."}
+  slip: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Chance that a task finished now has gone wrong, over that of a rested person."}
+equations:
+  carer_sleep_got:
+    description: "Time in bed restores by its depth, less in a carer; dozing counts by its share."
+    reference: gao_2019
+    priority: 15
+    dynamics:
+      sleep_got: "min(1.0, sd_restore * (1.0 - (sleep_care_loss if carer_age >= sleep_care_from else 0.0)) + dozing)"
+  carer_doze_debt:
+    description: "Sleep by day pays the debt like sleep at night; attention follows the sleep of the whole day, however it is split."
+    reference: mollicone_2008
+    priority: 19
+    step_unit: day
+    dynamics:
+      sd_debt: "sd_debt - step / sd_tau_d * dozing * 24.0 / (sd_need_h - sd_settle_h)"
+  carer_alertness:
+    description: "Alertness falls awake and rises asleep, at a fixed rate below the brake."
+    reference: [akerstedt_2004, ingre_2014]
+    priority: 14
+    step_unit: hour
+    dynamics:
+      al_sleep: "al_sleep - (1.0 - sleep_got) * (al_sleep - al_low) * (1.0 - exp(-al_awake * step)) + sleep_got * al_asleep * step * (al_high - max(al_sleep, al_brake))"
+      awake_h: "max(0.0, awake_h - awake_clear * step) if asleep >= 0.5 else awake_h + step"
+  carer_endurance:
+    description: "The share of the capacity a load takes sets how long it is acceptable; hours awake lower the capacity."
+    reference: [bink_1962, kaminsky_2015, craven_2022]
+    priority: 13
+    dynamics:
+      endurance_min: "bink_min * exp(-bink_k * load_met / (min(met_max_young, met_max_0 - met_max_age * carer_age) * (1.0 - awake_loss * awake_h)))"
+  carer_strain:
+    description: "A load adds the share of its endurance time that has passed; strain clears below rest_met."
+    reference: bink_1962
+    priority: 12
+    step_unit: hour
+    dynamics:
+      strain: "strain + step * 60.0 / endurance_min if load_met >= rest_met else strain * exp(-step / strain_rest_h)"
+  carer_now:
+    description: "How tired the person is, and what tiredness does to the work."
+    reference: [akerstedt_2004, van_dongen_2003_b, williamson_2000, thompson_2017]
+    priority: -9000
+    dynamics:
+      alertness: "max(0.0, al_sleep + al_clock * cos((hour - al_peak_h) * 3.141592653589793 / 12.0))"
+      attention: "max(0.0, alertness - al_night_lost * attention_nights)"
+      fatigue: "1.0 - min(1.0, max(0.0, (alertness - al_end) / (al_top - al_end))) * (1.0 - strain_loss * strain)"
+      slower: "slow_most * min(1.0, max(0.0, (al_normal - attention) / (al_normal - al_end)))"
+      slip: "hit_unit / hit_all * max(0.0, al_normal - max(al_end, attention))"
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip]
+  plans:
+    - id: default
+      regimens:
+        - {variable: asleep, value: 0, delivery: level, label: Awake unless the game says the person sleeps}
+        - {variable: hour, value: 12, delivery: level, label: Noon unless the game gives the hour}
+        - {variable: load_met, value: 1.3, delivery: level, label: Sitting unless the game says otherwise}
+        - {variable: dozing, value: 0, delivery: level, label: Not dozing unless the game says so}
+references:
+  - id: akerstedt_2004
+    citation: "Åkerstedt T, Folkard S, Portin C. Predictions from the three-process model of alertness. Aviat Space Environ Med. 2004;75(3 Suppl):A75-A83. PMID 15018267."
+    description: "Equations, default values and the words of the scale: 14 high alertness, 7 the threshold of sleepiness, 3 fighting sleep, normal daytime performance above 10. Hits on a vigilance test of 32 signals in twelve people rose by 1.9 for each unit. Full text read."
+  - id: ingre_2014
+    citation: "Ingre M, Van Leeuwen W, Klemets T, et al. Validating and extending the three process model of alertness in airline operations. PLoS ONE. 2014;9(10):e108679."
+    description: "The same constants tested on ratings of 136 pilots and cabin crew; the brake at 12.2 improved the fit, the slow start after waking did not. Full text read for the equations."
+  - id: van_dongen_2003_b
+    citation: "Van Dongen HPA, Maislin G, Mullington JM, Dinges DF. The cumulative cost of additional wakefulness. Sleep. 2003;26(2):117-126."
+    description: "Lapses after fourteen nights of six and of four hours in bed equalled one and two nights without sleep."
+  - id: gao_2019
+    citation: "Gao C, Chapagain NY, Scullin MK. Sleep duration and sleep quality in caregivers of patients with dementia: a systematic review and meta-analysis. JAMA Netw Open. 2019;2(8):e199891."
+    description: "35 studies, 3268 carers with a mean age of 63; sleep shorter by 2.42 to 3.50 hours a week than in others of the same age, 3.08 in studies with actigraphy or diaries. Results section read."
+  - id: craven_2022
+    citation: "Craven J, McCartney D, Desbrow B, et al. Effects of acute sleep loss on physical performance: a systematic and meta-analytical review. Sports Med. 2022;52(11):2669-2690."
+    description: "Physical performance fell by 7.56 percent after sleep loss and by about 0.4 percent for each hour awake. Read as abstract."
+  - id: clayton_2015
+    citation: "Clayton DJ, Barutcu A, Machin C, Stensel DJ, James LJ. Effect of breakfast omission on energy intake and evening exercise performance. Med Sci Sports Exerc. 2015;47(12):2645-2652."
+    description: "Ten men did 4.5 percent less work in the evening on a day without breakfast; the reason meals are left out. Read as abstract."
+  - id: bink_1962
+    citation: "Bink B. The physical working capacity in relation to working time and age. Ergonomics. 1962;5(1):25-28."
+    description: "Largest acceptable load over t minutes is (log 5700 - log t) / 3.1 of the aerobic capacity, about a third over eight hours. The formula as quoted in later papers; the original was not read."
+  - id: thompson_2017
+    citation: "Thompson BJ, Stock MS, Banuelas VK. Effects of accumulating work shifts on performance-based fatigue using multiple strength measurements in day and night shift nurses and aides. Hum Factors. 2017;59. CDC Stacks 211224."
+    description: "In 37 nurses and aides, eight of nine measures of isometric strength fell by 7.2 to 19.2 percent after three shifts of twelve hours in four days. Read as abstract."
+  - id: kaminsky_2015
+    citation: "Kaminsky LA, Arena R, Myers J. Reference standards for cardiorespiratory fitness measured with cardiopulmonary exercise testing: data from FRIEND. Mayo Clin Proc. 2015;90(11):1515-1523. PMID 26455884."
+    description: "Measured oxygen uptake in 7783 tests by decade of age; men 47.6 to 25.8 mL/kg/min from the twenties to the seventies, women about a fifth to a quarter lower, falling by about 10 percent a decade. Tables read."
+  - id: duffy_2009
+    citation: "Duffy JF, Willson HJ, Wang W, Czeisler CA. Healthy older adults better tolerate sleep deprivation than young adults. J Am Geriatr Soc. 2009;57(7):1245-1251."
+    description: "Awake for 26 hours, people of 65 to 76 had fewer lapses and faster responses than the young. Read as abstract; broken nights were not tested."
+  - id: mollicone_2008
+    citation: "Mollicone DJ, Van Dongen HPA, Rogers NL, Dinges DF. Response surface mapping of neurobehavioral performance: testing the feasibility of split sleep schedules for space operations. Acta Astronaut. 2008;63(7-10):833-840."
+    description: "Performance over ten days followed the sleep of the whole day, whether split or not. Read as abstract."
+  - id: williamson_2000
+    citation: "Williamson AM, Feyer AM. Moderate sleep deprivation produces impairments in cognitive and motor performance equivalent to legally prescribed levels of alcohol intoxication. Occup Environ Med. 2000;57(10):649-655. PMID 10984335."
+    description: "After 17 to 19 hours awake some tests were as bad as at a blood alcohol of 0.05 percent, with responses up to 50 percent slower and accuracy poorer. Read as abstract."
