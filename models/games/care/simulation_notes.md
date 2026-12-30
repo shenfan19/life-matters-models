@@ -160,6 +160,35 @@ With half the calls missed, each missed call coming back after two hours, in 20 
 - Beside the literature: a review of diaries gives 14.6 hours of sleep a day at 0 to 2 months, with a range of 9.3 to 20.0, and 1.7 wakings a night, with a range of 0 to 3.4 ([Galland 2012](https://pubmed.ncbi.nlm.nih.gov/21784676/)). Fussing and crying take about two hours a day in the first six weeks ([Wolke 2017](https://pubmed.ncbi.nlm.nih.gov/28385295/)); the two newborn files are above that. The guidance names 8 to 12 feeds a day for a breastfed newborn ([AAP](https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/how-to-tell-if-baby-is-getting-enough-milk.aspx)) and 10 to 12 changes in the beginning, later 6 to 8 ([NHS](https://www.nhs.uk/best-start-in-life/baby/baby-basics/caring-for-your-baby/changing-a-nappy/)); the runs are below both for a newborn.
 - Most sizes are hand-picked, and `metadata.todo` in each file lists them. The risk is an index of the game.
 
+## A carer: strength through a week
+
+`care_carer` version 1 is a model of its own for the person who looks after the others: sleep pressure, sleep debt, strain by age and fuel from meals, joined into one strength from 0 to 1. The model has no chance in it.
+
+Seven-day runs from seven in the morning at five-minute steps, three meals a day, in bed from 23 to 7. The load is written from outside, in multiples of rest. "Light" is 2 MET with six hours at 3 MET. Resting is written as 1.1 MET with dozing at 0.4. "Up twice a night" is an hour from one and an hour from four. Strength is read just after waking and just before bed.
+
+| Age | Day | Morning, day 2 | Evening, day 2 | Morning, day 7 | Evening, day 7 | First day at 0 | Sleep debt at the end |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 24 | light, no rest | 0.73 | 0.03 | 0.73 | 0.04 | never | 0.03 |
+| 24 | 3 MET, no rest | 0.67 | 0.00 | 0.60 | 0.00 | 0.8 | 0.03 |
+| 24 | 3 MET, four hours of rest | 0.73 | 0.26 | 0.69 | 0.22 | never | 0.03 |
+| 24 | mixed, up twice a night | 0.51 | 0.00 | 0.26 | 0.00 | 0.9 | 0.23 |
+| 24 | 2.6 MET, three hours of rest, up twice a night | 0.53 | 0.11 | 0.33 | 0.00 | 4.9 | 0.23 |
+| 56 | light, no rest | 0.69 | 0.00 | 0.69 | 0.00 | 0.8 | 0.03 |
+| 56 | 3 MET, no rest | 0.63 | 0.00 | 0.56 | 0.00 | 0.6 | 0.03 |
+| 56 | 3 MET, four hours of rest | 0.69 | 0.01 | 0.64 | 0.00 | 3.0 | 0.03 |
+| 56 | mixed, up twice a night | 0.45 | 0.00 | 0.20 | 0.00 | 0.7 | 0.23 |
+| 56 | 2.6 MET, three hours of rest, up twice a night | 0.46 | 0.00 | 0.25 | 0.00 | 0.9 | 0.23 |
+| 76 | light, no rest | 0.64 | 0.00 | 0.63 | 0.00 | 0.7 | 0.03 |
+| 76 | 3 MET, no rest | 0.57 | 0.00 | 0.49 | 0.00 | 0.6 | 0.03 |
+| 76 | 3 MET, four hours of rest | 0.62 | 0.00 | 0.57 | 0.00 | 0.9 | 0.03 |
+| 76 | mixed, up twice a night | 0.35 | 0.00 | 0.09 | 0.00 | 0.7 | 0.23 |
+| 76 | 2.6 MET, three hours of rest, up twice a night | 0.35 | 0.00 | 0.14 | 0.00 | 0.8 | 0.23 |
+
+- Work of 3 MET without a break empties anybody within the first day. This comes from the hand-picked weights together with the rule of Bink, which was made for continuous work; no source says that such a day cannot be got through.
+- Loads below `rest_met` clear strain, so a day broken up by sitting ends higher than these steady loads.
+- Two hours up each night leave a debt of 0.23 after a week, and the mornings fall day by day.
+- Weights, thresholds and the size of a meal are hand-picked, and `metadata.todo` lists them. The strength is an index of the game.
+
 ## Reading the glucose results
 
 The ADA's general target for many nonpregnant adults is a peak post-meal glucose below 180 mg/dL when measured 1–2 hours after a meal begins. This model sends meal carbohydrate directly into its single glucose compartment and has no absorption delay, so its immediate simulated peaks are not measurements at that clinical time point. The comparison is a rough scale check only; it does not validate the model clinically. See [ADA Standards of Care in Diabetes—2026, Glycemic Goals](https://diabetesjournals.org/care/article/49/Supplement_1/S132/163927/6-Glycemic-Goals-Hypoglycemia-and-Hyperglycemic).

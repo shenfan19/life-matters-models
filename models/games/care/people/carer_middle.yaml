@@ -1,0 +1,9 @@
+metadata:
+  name: carer_middle
+  version: '1'
+  lm_format_version: '1.1'
+  description: "A person of 56 who looks after a family."
+imports:
+- games/care/care_carer
+variables:
+  carer_age: {type: parameter, value: 56.0, unit: year}
