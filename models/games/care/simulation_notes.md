@@ -221,6 +221,22 @@ The one responsible, kept awake at 2.5 MET from that afternoon on, with the cloc
 - The threshold is fixed in the step in which the job would be taken on, so one step gives the same choice as the whole day of the optimization block.
 - `bar_main`, `bar_other`, `habit_ease`, `done_k`, `wait_unit_h`, `warm_most` and `warm_tau` are hand-picked.
 
+## A carer: strength after an operation
+
+`care_carer` version 4 adds `carer_mend`. Everything else is as in version 3; in somebody without an operation `strength` stays at 1.
+
+Strength is 1 - `mend_first` * exp(-days / `mend_tau_d`). With 40 percent missing on the day itself:
+
+| Days | Caesarean section, 13 days | Operation of the belly, 15 days |
+| --- | --- | --- |
+| 3 | 0.68 | 0.67 |
+| 7 | 0.77 | 0.75 |
+| 14 | 0.86 | 0.84 |
+| 28 | 0.95 | 0.94 |
+
+- The time constants were set so that five to six percent is missing when about half of the people in the cohorts were back to what they did before. The table is therefore not a test of the curve.
+- `mend_first` is hand-picked per person.
+
 ## Reading the glucose results
 
 The ADA's general target for many nonpregnant adults is a peak post-meal glucose below 180 mg/dL when measured 1–2 hours after a meal begins. This model sends meal carbohydrate directly into its single glucose compartment and has no absorption delay, so its immediate simulated peaks are not measurements at that clinical time point. The comparison is a rough scale check only; it does not validate the model clinically. See [ADA Standards of Care in Diabetes—2026, Glycemic Goals](https://diabetesjournals.org/care/article/49/Supplement_1/S132/163927/6-Glycemic-Goals-Hypoglycemia-and-Hyperglycemic).

@@ -1,12 +1,13 @@
 metadata:
   name: care_carer
-  version: '3'
+  version: '4'
   lm_format_version: '1.1'
   description:
     problem: The person who looks after a family in Care for You, stepped every five minutes of game time. It tells the game how tired the person is, how much slower work goes, how a task or a sleep gets going, how likely a mistake is and whether the person takes on a piece of housework.
     method: |
       - Components are carer_fatigue for alertness, strain and fatigue, and week_sleep for the depth of sleep and the debt over days.
       - The third is carer_start, for the slow start after sleep and at the beginning of a task. The fourth is carer_chores, for the threshold at which a person takes on housework.
+      - The fifth is carer_mend, for the strength still missing after an operation or an injury. It is at rest in everybody without one.
       - The game writes whether the person sleeps, the energy cost of what is in hand and dozing during a rest.
       - The optimization block chooses who does a job. Each person at home is one candidate, tried on that person's own body; the lowest threshold wins, among those whose chance of acting is at least one half. When nobody passes, the job waits.
     limitations: |
@@ -24,11 +25,12 @@ imports:
   - ./components/carer_fatigue
   - ./components/carer_start
   - ./components/carer_chores
+  - ./components/carer_mend
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip, sleep_got, groggy, groggy_h, warm_drop, warm_h, chore_tired, chore_push, chore_bar, chore_will]
+  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip, sleep_got, groggy, groggy_h, warm_drop, warm_h, chore_tired, chore_push, chore_bar, chore_will, strength]
   plans:
     - id: default
       regimens:
