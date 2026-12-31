@@ -162,7 +162,7 @@ With half the calls missed, each missed call coming back after two hours, in 20 
 
 ## A carer: fatigue through a week
 
-`care_carer` version 2 is a model of its own for the person who looks after the others: alertness after the three-process model, sleep debt and strain by age, joined into one fatigue from 0, rested and alert, to 1, fighting sleep. Meals are left out: ordinary meals are taken to cover the energy of daily life within a week, which for old age is an assumption without a source. The model has no chance in it.
+`care_carer` was version 2 for the runs in this section; the equations behind them are unchanged in version 3. It is a model of its own for the person who looks after the others: alertness after the three-process model, sleep debt and strain by age, joined into one fatigue from 0, rested and alert, to 1, fighting sleep. Meals are left out: ordinary meals are taken to cover the energy of daily life within a week, which for old age is an assumption without a source. The model has no chance in it.
 
 Seven-day runs from seven in the morning at five-minute steps, in bed from 23 to 7. The load is written from outside, in multiples of rest. "Light" is 2 MET with six hours at 3 MET. Resting is written as 1.1 MET with dozing at 0.4. "Up twice a night" is an hour from one and an hour from four. Fatigue is read just after waking and just before bed.
 
@@ -197,6 +197,29 @@ The part taken by sleep debt was set against the experiment of Van Dongen 2003, 
 - Checks against experiments, as the mean from 9:30 to 23:30 at age 28. Alertness is 12.0 after two weeks of eight hours, 7.7 after two weeks of four hours and 7.3 after one night awake; one night of nine hours then brings back 10.8 and two 12.0. The sleep of new parents in Insana 2013, 6.9 hours for mothers and 6.1 for fathers with their wakings, does not bring fatigue to 1 in 28 days (alertness 9.0 and 8.5).
 - Age counts for little here, because the strength nurses and aides lost over long shifts is small beside the loss of alertness. The work itself falls harder on the old through `strain`, which reaches 1 earlier.
 - What is still hand-picked is listed in `metadata.todo`. The fatigue is an index of the game.
+
+## A carer: getting going, and taking on housework
+
+`care_carer` version 3 adds `carer_start` and `carer_chores`, and an optimization block that picks one person for a job. The equations of fatigue are those of version 2.
+
+Pace x hours into a task is 1 - `groggy` * exp(-x / `groggy_h`) - focus * `warm_drop` * exp(-x / `warm_h`). Somebody woken from settled sleep has 65 percent of full pace, before any slow start of the task itself. The wake-up loss alone leaves 79 percent after 20 minutes and 92 percent after an hour. The experiment quoted in `wertz_2006` had 83 to 86 percent from 21 to 61 minutes on, so the curve recovers more slowly at first and faster later.
+
+Hours a 20-minute job of 1.8 MET waits before a person passes one half, for a woman of 33 and a couple around 60 in the middle of the afternoon, all rested as usual, `chore_mood` 1, looked at every quarter of an hour:
+
+| Housework done in the last day | The one responsible | Others who usually do it | Others |
+| --- | --- | --- | --- |
+| 0 h | 0 | 0.25 | 1.25 |
+| 1 h | 0 | 0.5 | 1.5 |
+| 2 h | 0 | 0.75 | 2 |
+| 4 h | 0.5 | 1.5 | 3 |
+
+The one responsible, kept awake at 2.5 MET from that afternoon on, with the clock held at four in the morning, waits a quarter of an hour after 8 hours, 1 hour after 16, 2 after 24 and 3.25 after 32.
+
+- The order is as intended: the one responsible, then the usual helper, then anybody, and later the more somebody has done or the more tired they are.
+- A tired person leaves a job for a while even when responsible for it. Rested, the one responsible begins at once.
+- `bar_other` and `wait_unit_h` were set so that a rested person at home takes a job left by the one responsible within half an hour to four hours.
+- The threshold is fixed in the step in which the job would be taken on, so one step gives the same choice as the whole day of the optimization block.
+- `bar_main`, `bar_other`, `habit_ease`, `done_k`, `wait_unit_h`, `warm_most` and `warm_tau` are hand-picked.
 
 ## Reading the glucose results
 

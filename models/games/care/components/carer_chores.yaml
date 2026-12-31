@@ -1,0 +1,68 @@
+metadata:
+  name: carer_chores
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: The sizes of the thresholds are hand-picked.
+      evidence: "Marked TODO:SOURCE: bar_main, bar_other, habit_ease, done_k, wait_unit_h."
+      next: Set them against time-use diaries of households with several adults.
+  description:
+    problem: Whether a person at home takes on a piece of housework that is waiting, and what it would cost that person.
+    method: |
+      - Each person has a threshold for a job, and acts once what the job asks for reaches it. This is the fixed threshold model of division of labour, which a theory of housework between partners took over.
+      - What the job asks for starts at 1 and grows with the hours it has waited.
+      - The threshold is low for the one responsible for the job and high for others. It is lower for somebody who usually does the job, and higher after housework already done in the last day.
+      - It is divided by the energy that would be left after the job, 1 less fatigue. Fatigue comes from carer_fatigue, and the job adds the strain it would cause at this age.
+      - The chance of acting is s^2 / (s^2 + bar^2), which is one half where the two are equal.
+      - The model describes one person. Who does a job is decided by the optimization block of the file that imports this one, which compares the persons at home.
+    limitations: |
+      - The threshold model was measured in insects. For households only its idea was tested, with partial support; the sizes used here are hand-picked.
+      - In time-use surveys women do most of the housework. Sex is not in the model; the user names the one responsible.
+      - No bargaining, no quarrel, no difference in how well a job is done.
+  ratings:
+    importance: 0.5 - who does the housework decides who is tired
+    variable: 0.25 - thresholds by hand
+    equation: 0.5 - a published response curve
+    simulation: 0.25 - ordering of cases only
+    optimization: 0.5 - judged by the block of care_carer
+    confidence: 0.25 - order plausible, magnitude not calibrated
+imports:
+  - ./carer_fatigue
+variables:
+  chore_take: {type: input, value: 0, unit: dimensionless, description: "1 in the step in which the person would take the job on."}
+  chore_min: {type: input, value: 15, unit: minute, description: "How long the job takes somebody rested."}
+  chore_met: {type: input, value: 2.0, unit: dimensionless, description: "Energy cost of the job, in multiples of rest (MET)."}
+  chore_main: {type: input, value: 0, unit: dimensionless, description: "1 for the one responsible for the job, 0 for others."}
+  chore_habit: {type: input, value: 0, unit: dimensionless, description: "1 for somebody who usually does the job."}
+  chore_wait_h: {type: input, value: 0, unit: hour, description: "Hours the job has waited."}
+  chore_done_h: {type: input, value: 0, unit: hour, description: "Hours of housework the person did in the last day."}
+  chore_mood: {type: input, value: 1, unit: dimensionless, description: "How much this person minds this job today, around 1; drawn by the user of the model."}
+  bar_main: {type: parameter, value: 0.75, unit: dimensionless, description: "Threshold of the one responsible, with full energy. Below 1, so that a rested person begins at once, and near enough to 1 that a tired one leaves the job for a while.", reference: TODO:SOURCE}
+  bar_other: {type: parameter, value: 1.5, unit: dimensionless, description: "Threshold of others, with full energy. Above 1, so that a job left by the one responsible waits; set with wait_unit_h so that somebody at home takes it within half an hour to four hours.", reference: TODO:SOURCE}
+  habit_ease: {type: parameter, value: 0.3, unit: fraction, description: "Share of the threshold missing in somebody who usually does the job.", reference: TODO:SOURCE}
+  done_k: {type: parameter, value: 0.15, unit: 1/hour, description: "Rise of the threshold for each hour of housework done in the last day.", reference: TODO:SOURCE}
+  wait_unit_h: {type: parameter, value: 2.0, unit: hour, description: "Hours of waiting that add as much as the job asked for at first.", reference: TODO:SOURCE}
+  energy_least: {type: parameter, value: 0.02, unit: fraction, description: "Least energy counted, to keep the threshold finite. Numerical."}
+  chore_tired: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Fatigue the person would have after the job."}
+  chore_push: {type: state, value: 1.0, unit: dimensionless, bounds: [0.0, 1000.0], description: "What the job asks for now, 1 when it has just come up."}
+  chore_bar: {type: state, value: 1.0, unit: dimensionless, bounds: [0.0, 1000.0], description: "Threshold of the person for the job; the lowest acts first."}
+  chore_will: {type: state, value: 0.5, unit: fraction, bounds: [0.0, 1.0], description: "Chance that the person takes the job on now."}
+equations:
+  carer_chore_cost:
+    description: "What the job would do to the person, and the threshold that follows. Kept after the step in which the job is taken on."
+    reference: [bonabeau_1998, alberts_2011, bink_1962, thompson_2017]
+    priority: -9100
+    condition: chore_take > 0
+    dynamics:
+      chore_tired: "min(1.0, fatigue + (1.0 - fatigue) * strain_loss * min(1.0, chore_min / (bink_min * exp(-bink_k * chore_met / (min(met_max_young, met_max_0 - met_max_age * carer_age) * (1.0 - awake_loss * awake_h))))))"
+      chore_push: "1.0 + chore_wait_h / wait_unit_h"
+      chore_bar: "chore_mood * (bar_main if chore_main >= 0.5 else bar_other) * (1.0 - habit_ease * chore_habit) * (1.0 + done_k * chore_done_h) / max(energy_least, 1.0 - chore_tired)"
+      chore_will: "chore_push * chore_push / (chore_push * chore_push + chore_bar * chore_bar)"
+references:
+  - id: bonabeau_1998
+    citation: "Bonabeau E, Theraulaz G, Deneubourg JL. Fixed response thresholds and the regulation of division of labor in insect societies. Bull Math Biol. 1998;60:753-807."
+    description: "Individuals act when the stimulus of a task passes their threshold, with chance s^2 / (s^2 + threshold^2). The curve as given in a review; the paper itself was not read."
+  - id: alberts_2011
+    citation: "Alberts JK, Tracy SJ, Trethewey A. An integrative theory of the division of domestic labor: threshold level, social organizing and sensemaking. J Fam Commun. 2011;11(1):21-38."
+    description: "The partner with the lower threshold for disorder does a chore first, and it comes to count as that partner's. Read in the authors' summaries. A dissertation that tested it found partial support."

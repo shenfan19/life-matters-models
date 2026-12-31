@@ -1,0 +1,63 @@
+metadata:
+  name: carer_start
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: The slow start of a task by somebody awake has no size from the literature.
+      evidence: "Marked TODO:SOURCE: warm_drop, warm_h."
+      next: Find measured times to full pace for household or desk work after a change of task.
+  description:
+    problem: How fast somebody gets going, just out of sleep and at the start of a task.
+    method: |
+      - On waking, pace falls to about two thirds and comes back along an exponential. While asleep the later loss follows the depth of sleep, so that somebody woken from the first minutes of sleep loses less.
+      - A task that asks for concentration starts below full pace and rises along a second, shorter exponential.
+      - The pace x hours into a task is 1 - groggy * exp(-x / groggy_h) - focus * warm_drop * exp(-x / warm_h). The user of the model integrates it over the task; focus is how much concentration the task asks for, 0 to 1.
+      - Falling asleep has its own ramp in week_sleep, where sleep restores fully only after it has run for a while. sleep_got is that ramp.
+    limitations: |
+      - The first pace was measured on mental arithmetic after eight hours of sleep, in nine people, and is used here for work at home.
+      - The time constant is that of alertness. That of arithmetic was longer, 1.17 hours, while another report had most of the loss gone after 20 minutes; the value used lies between.
+      - No effect of the hour of waking.
+  ratings:
+    importance: 0.5 - decides what a task at night costs
+    variable: 0.5 - loss on waking from experiments, start of a task by hand
+    equation: 0.5 - saturating exponential, as fitted in the experiment
+    simulation: 0.25 - compared with two points of one experiment
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - shape plausible, transfer to housework not measured
+imports:
+  - ./week_sleep
+variables:
+  wake_drop: {type: parameter, value: 0.35, unit: fraction, description: "Share of pace missing on waking; performance was 65 percent of the best.", reference: wertz_2006}
+  wake_h: {type: parameter, value: 0.67, unit: hour, description: "Time constant with which it comes back; that of alertness.", reference: jewett_1999}
+  warm_most: {type: parameter, value: 0.4, unit: fraction, description: "Share of pace missing at the start of a task that asks for full concentration. Hand-picked.", reference: TODO:SOURCE}
+  warm_tau: {type: parameter, value: 0.17, unit: hour, description: "Time constant with which somebody gets into a task. Hand-picked, ten minutes.", reference: TODO:SOURCE}
+  inertia: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "What is left of sleep in somebody awake, 1 just woken from settled sleep."}
+  groggy: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Share of pace missing now because of sleep just ended."}
+  groggy_h: {type: state, value: 0.67, unit: hour, bounds: [0.0, 10.0], description: "Time constant with which groggy goes."}
+  warm_drop: {type: state, value: 0.4, unit: fraction, bounds: [0.0, 1.0], description: "Share of pace missing at the start of a task of full concentration."}
+  warm_h: {type: state, value: 0.17, unit: hour, bounds: [0.0, 10.0], description: "Time constant with which warm_drop goes."}
+equations:
+  carer_inertia:
+    description: "Asleep it follows the depth of sleep, awake it fades."
+    reference: jewett_1999
+    priority: 12
+    step_unit: hour
+    dynamics:
+      inertia: "max(sd_depth, inertia * exp(-step / wake_h)) if asleep >= 0.5 else inertia * exp(-step / wake_h)"
+  carer_start_now:
+    description: "What a task begun now loses."
+    reference: [wertz_2006, jewett_1999]
+    priority: -9000
+    dynamics:
+      groggy: "wake_drop * inertia"
+      groggy_h: "wake_h"
+      warm_drop: "warm_most"
+      warm_h: "warm_tau"
+references:
+  - id: wertz_2006
+    citation: "Wertz AT, Ronda JM, Czeisler CA, Wright KP Jr. Effects of sleep inertia on cognition. JAMA. 2006;295(2):163-164."
+    description: "Nine people; performance just after waking was 65 percent of the best, worse than at any time of the next 26 hours awake, and 83 to 86 percent from 21 to 61 minutes on. Figures as quoted in a later summary; the letter was not read."
+  - id: jewett_1999
+    citation: "Jewett ME, Wyatt JK, Ritz-De Cecco A, Khalsa SB, Dijk DJ, Czeisler CA. Time course of sleep inertia dissipation in human performance and alertness. J Sleep Res. 1999;8(1):1-8. PMID 10188130."
+    description: "Saturating exponentials with time constants of 0.67 h for alertness and 1.17 h for cognitive performance; no effect of the stage of sleep at waking. Read as abstract."
