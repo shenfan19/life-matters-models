@@ -1,0 +1,61 @@
+metadata:
+  name: carer_food
+  version: '1'
+  lm_format_version: '1.1'
+  todo:
+    - type: noref
+      issue: No study was found that rates tiredness day by day in people who go without food for two to four days at home.
+      evidence: "food_cost is fixed by one missed breakfast; food_worse, food_free and food_refill are hand-picked."
+      next: Find ratings of fatigue and of everyday work on each day of a fast, and of the day after it.
+  description:
+    problem: How much energy somebody at home lacks because of missed meals, kept apart from what is lacking for want of sleep and rest.
+    method: |
+      - food_gap counts the food that is owed, in days of food. It grows by one each day; a meal takes its own size from it, and a full meal after a long gap takes more, so that a day of meals ends it.
+      - The night between supper and breakfast costs nothing. What is owed beyond food_free takes food_cost of full energy for each day, and more with every day by food_worse.
+      - Energy is what is left of 1 when fatigue and food_short are both taken away. The two are worked out apart and added, so that a hungry and sleepless person has lost both.
+    limitations: |
+      - The curve beyond the first missed meal is a choice for the game. Studies of fasts of seven and ten days find strength kept and endurance lower, so healthy people who drink can be up and about for longer than this model allows.
+      - Food only. Water, illness, body stores and pregnancy are left out, and everybody has the same curve.
+      - Hunger does not act on sleep, alertness or mistakes.
+      - Not advice on fasting.
+  ratings:
+    importance: 0.5 - without it somebody who never eats is as fresh as anybody
+    variable: 0.25 - one size from an experiment, the rest by hand
+    equation: 0.25 - a curve by hand and a sum
+    simulation: 0.25 - compared with the one figure it was set from
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction sure, size over days not measured
+imports:
+  - ./carer_fatigue
+variables:
+  meal: {type: input, value: 0, unit: day, description: "Food eaten in this step, in days of food; an ordinary hot meal is a little under a half."}
+  food_free: {type: parameter, value: 0.5, unit: day, description: "Food owed that costs nothing, the night between supper and breakfast.", reference: TODO:SOURCE}
+  food_cost: {type: parameter, value: 0.18, unit: 1/day, description: "Share of full energy lacking for each further day of food owed. A breakfast left out is a quarter of a day beyond food_free and cost 4.5 percent.", reference: clayton_2015}
+  food_worse: {type: parameter, value: 0.05, unit: 1/day^2, description: "How much steeper the loss gets with each day. Hand-picked, so that somebody who eats nothing at all and looks after a home gives out on the third or fourth evening.", reference: TODO:SOURCE}
+  food_refill: {type: parameter, value: 2.0, unit: 1/day, description: "How much more a meal clears after a gap, by the square of its size. Hand-picked so that three ordinary meals end a gap of three days.", reference: TODO:SOURCE}
+  food_gap: {type: state, value: 0.0, unit: day, bounds: [0.0, 30.0], description: "Food owed, in days of food."}
+  food_short: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Share of full energy lacking for want of food."}
+  energy: {type: state, value: 0.77, unit: fraction, bounds: [0.0, 1.0], description: "Energy left, 1 less fatigue and less food_short."}
+equations:
+  carer_food_owed:
+    description: "Time adds to what is owed."
+    priority: 12
+    step_unit: day
+    dynamics:
+      food_gap: "food_gap + step"
+  carer_food_eaten:
+    description: "A meal takes its size from it, more after a long gap."
+    priority: 11
+    dynamics:
+      food_gap: "max(0.0, food_gap - meal - food_refill * food_gap * meal * meal)"
+  carer_energy_now:
+    description: "What is lacking for want of food, and what is left after both shortages."
+    reference: clayton_2015
+    priority: -9050
+    dynamics:
+      food_short: "min(1.0, max(0.0, food_gap - food_free) * (food_cost + food_worse * max(0.0, food_gap - food_free)))"
+      energy: "max(0.0, 1.0 - fatigue - min(1.0, max(0.0, food_gap - food_free) * (food_cost + food_worse * max(0.0, food_gap - food_free))))"
+references:
+  - id: clayton_2015
+    citation: "Clayton DJ, Barutcu A, Machin C, Stensel DJ, James LJ. Effect of breakfast omission on energy intake and evening exercise performance. Med Sci Sports Exerc. 2015;47(12):2645-2652."
+    description: "Ten men did 4.5 percent less work in the evening on a day without breakfast. Read as abstract."

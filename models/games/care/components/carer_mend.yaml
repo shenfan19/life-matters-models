@@ -1,22 +1,24 @@
 metadata:
   name: carer_mend
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
-      issue: How much of a person's strength is missing right after an operation has no single measured size.
-      evidence: "Hand-picked by whoever sets up the person: mend_first."
-      next: Find walking distance or steps in the first week at home, as a share of the time before the operation.
+      issue: How much of a person's strength is missing right after an operation has one measured size, for large operations of the belly only.
+      evidence: "Steps on the seventh day were 19 percent of those before (sun_2017). For a caesarean section and an arm in a sling, mend_first is chosen by whoever sets up the person."
+      next: Find steps in the first week at home after a caesarean section, and the time everyday tasks take with one arm.
   description:
     problem: How much strength is still missing in somebody at home after an operation, a birth by caesarean section or an injury.
     method: |
       - A share mend_first of the usual strength is missing on the day itself. It comes back along an exponential with the time constant mend_tau_d.
-      - The time constant is set from the time at which about half of the people were back to what they did before; that is taken as five to six percent still missing. 13 days fit a caesarean section, 15 an operation of the belly.
-      - The game multiplies the usual strength of a healthy person of that age by strength.
+      - The time constant is set from the time at which about half of the people were back to what they did before; that is taken as five to six percent still missing. With 70 percent missing at first that is 10 days for a caesarean section. For an operation of the belly with 80 percent missing, 15 days lie between that rule and the steps counted at four weeks.
+      - The game multiplies the usual strength of a healthy person of that age by strength. Work with the hands takes longer by weak_slower.
     limitations: |
       - One smooth curve for every kind of operation; no complication, no infection, no setback.
-      - The size at the start is a choice, not a measurement.
+      - The size at the start is a choice; steps in the first weeks after large operations of the belly support half to four fifths.
+      - Steps are not strength. Somebody may walk little by advice and still be able to.
       - Doing more or less does not change the curve.
+      - How much slower somebody works is a choice; no time for everyday tasks with one arm was found.
       - It does not act on fatigue, although people tire sooner after an operation.
       - Not advice on what somebody may do after an operation.
   ratings:
@@ -28,8 +30,10 @@ metadata:
     confidence: 0.25 - direction and order of weeks plausible
 variables:
   mend_first: {type: parameter, value: 0.0, unit: fraction, description: "Share of the usual strength missing on the day of the operation; 0 for somebody without one. Hand-picked per person.", reference: TODO:SOURCE}
-  mend_tau_d: {type: parameter, value: 13.0, unit: day, description: "Time constant with which it comes back. 27 days to the median recovery with 40 percent missing at first and 5 percent taken as recovered.", reference: komatsu_2017}
+  mend_tau_d: {type: parameter, value: 10.0, unit: day, description: "Time constant with which it comes back. 27 days to the median recovery with 70 percent missing at first and 5 percent taken as recovered.", reference: komatsu_2017}
   mend_day: {type: state, value: 0.0, unit: day, bounds: [0.0, 5000.0], description: "Days since the operation."}
+  weak_slow: {type: parameter, value: 1.0, unit: dimensionless, description: "Extra time work with the hands takes, for each share of strength missing. Hand-picked: with three tenths missing a job takes three tenths longer.", reference: TODO:SOURCE}
+  weak_slower: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Extra time work with the hands takes now because strength is missing."}
   strength: {type: state, value: 1.0, unit: fraction, bounds: [0.0, 1.0], description: "Share of the usual strength that is there."}
 equations:
   carer_mend_day:
@@ -40,10 +44,11 @@ equations:
       mend_day: "mend_day + step / 24.0"
   carer_mend_now:
     description: "What is there today."
-    reference: [komatsu_2017, minnella_2016, gillis_2014]
+    reference: [komatsu_2017, minnella_2016, gillis_2014, sun_2017, carmichael_2019]
     priority: -9000
     dynamics:
       strength: "1.0 - mend_first * exp(-mend_day / mend_tau_d)"
+      weak_slower: "min(1.0, weak_slow * mend_first * exp(-mend_day / mend_tau_d))"
 references:
   - id: komatsu_2017
     citation: "Komatsu R, Carvalho B, Flood PD. Recovery after nulliparous birth: a detailed analysis of pain analgesia and recovery of function. Anesthesiology. 2017;127(4):684-694. doi:10.1097/ALN.0000000000001789."
@@ -54,3 +59,9 @@ references:
   - id: gillis_2014
     citation: "Gillis C, Li C, Lee L, et al. Prehabilitation versus rehabilitation: a randomized control trial in patients undergoing colorectal resection for cancer. Anesthesiology. 2014;121(5):937-947. doi:10.1097/ALN.0000000000000393."
     description: "At eight weeks 62 percent of those who began to train only after the operation were back at their earlier six-minute distance, 84 percent of those who had trained before. Read as abstract."
+  - id: sun_2017
+    citation: "Sun V, Dumitra S, Ruel N, et al. Wireless monitoring program of patient-centered outcomes and recovery before and after major abdominal cancer surgery. JAMA Surg. 2017;152(9):852-859. PMID 28593266."
+    description: "A median of 1689 steps on the seventh day, 19 percent of those before. Figures from the abstract as quoted in search results."
+  - id: carmichael_2019
+    citation: "Carmichael H, Overbey DM, Hosokawa P, et al. Wearable technology: a pilot study to define normal postoperative recovery trajectories. J Surg Res. 2019;244:368-373. PMID 31323392."
+    description: "Steps a day four weeks after an operation were 88 percent of those before after small openings in the belly, 64 percent after open ones and 32 percent after operations of the chest. Figures from the abstract as quoted in search results."

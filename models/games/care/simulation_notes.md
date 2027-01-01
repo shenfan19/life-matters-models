@@ -223,19 +223,35 @@ The one responsible, kept awake at 2.5 MET from that afternoon on, with the cloc
 
 ## A carer: strength after an operation
 
-`care_carer` version 4 adds `carer_mend`. Everything else is as in version 3; in somebody without an operation `strength` stays at 1.
+`care_carer` version 4 added `carer_mend`; version 5 changed its sizes. In somebody without an operation `strength` stays at 1.
 
-Strength is 1 - `mend_first` * exp(-days / `mend_tau_d`). With 40 percent missing on the day itself:
+Strength is 1 - `mend_first` * exp(-days / `mend_tau_d`):
 
-| Days | Caesarean section, 13 days | Operation of the belly, 15 days |
+| Days | Caesarean section, 0.7 and 10 days | Operation of the belly, 0.8 and 15 days |
 | --- | --- | --- |
-| 3 | 0.68 | 0.67 |
-| 7 | 0.77 | 0.75 |
-| 14 | 0.86 | 0.84 |
-| 28 | 0.95 | 0.94 |
+| 3 | 0.48 | 0.35 |
+| 7 | 0.65 | 0.50 |
+| 14 | 0.83 | 0.69 |
+| 28 | 0.96 | 0.88 |
 
-- The time constants were set so that five to six percent is missing when about half of the people in the cohorts were back to what they did before. The table is therefore not a test of the curve.
-- `mend_first` is hand-picked per person.
+- Steps after operations of the belly were 19 percent of those before on the seventh day, and at four weeks 64 percent after open and 88 percent after small openings. The curve lies above the first two figures and at the third. Steps are not strength.
+- Work with the hands takes longer by the share of strength missing (`weak_slower`), three tenths for an arm in a sling. This is hand-picked.
+- `mend_first` is chosen per person. The time constant for a caesarean section was set from the median recovery, so the table is not a test of it.
+
+## A carer: food and energy
+
+Version 5 adds `carer_food` and the output `energy`, 1 less fatigue and less `food_short`. Fatigue itself is as in version 3. `chore_tired` counts the shortage of food too, so a hungry person leaves housework for longer.
+
+Steps of five minutes in the game, somebody at home with little to do, `energy` with `food_short` in brackets; the meals of the first morning were already eaten:
+
+| | Evening 1 | Evening 2 | Evening 3, at 18 | Evening 5, at 22 |
+| --- | --- | --- | --- | --- |
+| Hot meals | 0.59 (0) | 0.58 (0) | 0.84 (0) | 0.58 (0) |
+| Cold scraps only, a ninth of a day each | 0.59 (0) | 0.49 (0.09) | 0.61 (0.23) | 0.02 (0.57) |
+| Nothing at all | 0.57 (0.02) | 0.32 (0.27) | 0.30 (0.54) | gave out on evening 3 |
+
+- One breakfast left out takes 4.8 percent before lunch, against the 4.5 percent in the evening it was set from.
+- The steeper part of the curve was set for the game and is not supported by a study. Fasts of seven and ten days under supervision kept strength and lowered endurance.
 
 ## Reading the glucose results
 

@@ -1,6 +1,6 @@
 metadata:
   name: carer_chores
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   todo:
     - type: noref
@@ -29,6 +29,7 @@ metadata:
     confidence: 0.25 - order plausible, magnitude not calibrated
 imports:
   - ./carer_fatigue
+  - ./carer_food
 variables:
   chore_take: {type: input, value: 0, unit: dimensionless, description: "1 in the step in which the person would take the job on."}
   chore_min: {type: input, value: 15, unit: minute, description: "How long the job takes somebody rested."}
@@ -44,7 +45,7 @@ variables:
   done_k: {type: parameter, value: 0.15, unit: 1/hour, description: "Rise of the threshold for each hour of housework done in the last day.", reference: TODO:SOURCE}
   wait_unit_h: {type: parameter, value: 2.0, unit: hour, description: "Hours of waiting that add as much as the job asked for at first.", reference: TODO:SOURCE}
   energy_least: {type: parameter, value: 0.02, unit: fraction, description: "Least energy counted, to keep the threshold finite. Numerical."}
-  chore_tired: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Fatigue the person would have after the job."}
+  chore_tired: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "What the person would lack after the job, fatigue and the shortage of food together."}
   chore_push: {type: state, value: 1.0, unit: dimensionless, bounds: [0.0, 1000.0], description: "What the job asks for now, 1 when it has just come up."}
   chore_bar: {type: state, value: 1.0, unit: dimensionless, bounds: [0.0, 1000.0], description: "Threshold of the person for the job; the lowest acts first."}
   chore_will: {type: state, value: 0.5, unit: fraction, bounds: [0.0, 1.0], description: "Chance that the person takes the job on now."}
@@ -55,7 +56,7 @@ equations:
     priority: -9100
     condition: chore_take > 0
     dynamics:
-      chore_tired: "min(1.0, fatigue + (1.0 - fatigue) * strain_loss * min(1.0, chore_min / (bink_min * exp(-bink_k * chore_met / (min(met_max_young, met_max_0 - met_max_age * carer_age) * (1.0 - awake_loss * awake_h))))))"
+      chore_tired: "min(1.0, food_short + fatigue + (1.0 - fatigue) * strain_loss * min(1.0, chore_min / (bink_min * exp(-bink_k * chore_met / (min(met_max_young, met_max_0 - met_max_age * carer_age) * (1.0 - awake_loss * awake_h))))))"
       chore_push: "1.0 + chore_wait_h / wait_unit_h"
       chore_bar: "chore_mood * (bar_main if chore_main >= 0.5 else bar_other) * (1.0 - habit_ease * chore_habit) * (1.0 + done_k * chore_done_h) / max(energy_least, 1.0 - chore_tired)"
       chore_will: "chore_push * chore_push / (chore_push * chore_push + chore_bar * chore_bar)"

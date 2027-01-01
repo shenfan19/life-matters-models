@@ -1,6 +1,6 @@
 metadata:
   name: care_carer
-  version: '4'
+  version: '5'
   lm_format_version: '1.1'
   description:
     problem: The person who looks after a family in Care for You, stepped every five minutes of game time. It tells the game how tired the person is, how much slower work goes, how a task or a sleep gets going, how likely a mistake is and whether the person takes on a piece of housework.
@@ -8,11 +8,12 @@ metadata:
       - Components are carer_fatigue for alertness, strain and fatigue, and week_sleep for the depth of sleep and the debt over days.
       - The third is carer_start, for the slow start after sleep and at the beginning of a task. The fourth is carer_chores, for the threshold at which a person takes on housework.
       - The fifth is carer_mend, for the strength still missing after an operation or an injury. It is at rest in everybody without one.
-      - The game writes whether the person sleeps, the energy cost of what is in hand and dozing during a rest.
+      - The sixth is carer_food, for what is lacking because of missed meals. energy is 1 less fatigue and less that shortage.
+      - The game writes the food eaten, whether the person sleeps, the energy cost of what is in hand and dozing during a rest.
       - The optimization block chooses who does a job. Each person at home is one candidate, tried on that person's own body; the lowest threshold wins, among those whose chance of acting is at least one half. When nobody passes, the job waits.
     limitations: |
       - Fatigue is an index of the game. The size of alertness comes from a published model; it was not compared with measured fatigue of carers.
-      - Meals do not act on fatigue; the reason is in carer_fatigue.
+      - Meals do not act on fatigue, they act on energy; the sizes beyond one missed meal are set by hand in carer_food.
       - This is not advice on work or sleep.
   ratings:
     importance: 0.75 - tiredness decides what a carer can still do
@@ -26,11 +27,12 @@ imports:
   - ./components/carer_start
   - ./components/carer_chores
   - ./components/carer_mend
+  - ./components/carer_food
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip, sleep_got, groggy, groggy_h, warm_drop, warm_h, chore_tired, chore_push, chore_bar, chore_will, strength]
+  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip, sleep_got, groggy, groggy_h, warm_drop, warm_h, chore_tired, chore_push, chore_bar, chore_will, strength, weak_slower, food_gap, food_short, energy]
   plans:
     - id: default
       regimens:
@@ -38,6 +40,7 @@ simulation:
         - {variable: hour, value: 12, delivery: level, label: Noon unless the game gives the hour}
         - {variable: load_met, value: 1.3, delivery: level, label: Sitting unless the game says otherwise}
         - {variable: dozing, value: 0, delivery: level, label: Not dozing unless the game says so}
+        - {variable: meal, value: 0, delivery: level, label: Nothing eaten unless the game says so}
         - {variable: chore_min, value: 15, delivery: level, label: A quarter of an hour unless the game says otherwise}
         - {variable: chore_met, value: 2.0, delivery: level, label: Light housework unless the game says otherwise}
         - {variable: chore_main, value: 0, delivery: level, label: Not responsible unless the game says so}
