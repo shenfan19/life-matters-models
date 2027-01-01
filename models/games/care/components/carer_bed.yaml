@@ -1,0 +1,57 @@
+metadata:
+  name: carer_bed
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: When somebody who looks after others is sleepy enough to go to bed early or to fall asleep by day, and when they have slept enough to wake by themselves.
+    method: |
+      - The time it takes to fall asleep grows as a power of ten with alertness, the relation fitted for the three-process model.
+      - bed_ready is 1 from the level of alertness below which aircrew fell asleep. After ordinary nights an adult reaches it about the usual bedtime or later, after a short night earlier.
+      - nap_ready is 1 when the person would fall asleep by day within the eight minutes that sleep clinics take as the limit of marked sleepiness.
+      - wake_ready is 1 from the level at which aircrew woke by themselves.
+      - The user of the model decides whether the person is free to lie down, within which hours, and for how long. The three flags are read while the person is in the state they end - bed_ready and nap_ready awake, wake_ready asleep.
+    limitations: |
+      - The two levels of alertness were fitted to the sleep of 136 pilots and cabin crew on flight schedules; nobody has tested them on people who give care at home.
+      - The limit of eight minutes is a mean over several naps in a laboratory, used to diagnose narcolepsy; here it is read at any single hour.
+      - Worry, pain, noise, light, coffee, habit and the wish to sleep do not act. People often stay awake although they could fall asleep, and a nap is mostly a decision.
+      - The dip after lunch is left out, as in carer_fatigue.
+      - The same levels hold at every age above childhood.
+  ratings:
+    importance: 0.5 - without it broken nights change nothing about when somebody sleeps next
+    variable: 0.5 - all values from publications, in other groups of people
+    equation: 0.5 - one fitted relation and three thresholds
+    simulation: 0.25 - ordinary, short and broken nights compared, no measured bedtimes
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction and order plausible, hours not compared with carers
+imports:
+  - ./carer_fatigue
+variables:
+  lat_base: {type: parameter, value: 0.56, unit: minute, description: "Time to fall asleep at alertness 0.", reference: akerstedt_2004}
+  lat_slope: {type: parameter, value: 0.12, unit: dimensionless, description: "Powers of ten that time grows by for each unit of alertness.", reference: akerstedt_2004}
+  bed_below: {type: parameter, value: 8.0, unit: dimensionless, description: "Alertness below which sleep begins.", reference: ingre_2014}
+  wake_above: {type: parameter, value: 13.0, unit: dimensionless, description: "Alertness above which sleep ends by itself.", reference: ingre_2014}
+  nap_within_min: {type: parameter, value: 8.0, unit: minute, description: "Falling asleep by day within this time is marked sleepiness.", reference: aasm_icsd3tr}
+  sleep_in_min: {type: state, value: 14.0, unit: minute, bounds: [0.0, 120.0], description: "Minutes it would take to fall asleep now."}
+  bed_ready: {type: state, value: 0.0, unit: dimensionless, bounds: [0.0, 1.0], description: "1 when sleepy enough to go to bed for the night."}
+  nap_ready: {type: state, value: 0.0, unit: dimensionless, bounds: [0.0, 1.0], description: "1 when sleepy enough to fall asleep by day."}
+  wake_ready: {type: state, value: 0.0, unit: dimensionless, bounds: [0.0, 1.0], description: "1 when a sleeper would wake by themselves."}
+equations:
+  carer_bed_now:
+    description: "How near sleep is, and on which side of the thresholds the person stands."
+    reference: [akerstedt_2004, ingre_2014, aasm_icsd3tr]
+    priority: -9100
+    dynamics:
+      sleep_in_min: "lat_base * exp(2.302585092994046 * lat_slope * alertness)"
+      bed_ready: "1.0 if alertness < bed_below else 0.0"
+      nap_ready: "1.0 if lat_base * exp(2.302585092994046 * lat_slope * alertness) <= nap_within_min else 0.0"
+      wake_ready: "1.0 if alertness > wake_above else 0.0"
+references:
+  - id: akerstedt_2004
+    citation: "Åkerstedt T, Folkard S, Portin C. Predictions from the three-process model of alertness. Aviat Space Environ Med. 2004;75(3 Suppl):A75-A83. PMID 15018267."
+    description: "Time to fall asleep in minutes is 0.56 times ten to the power of 0.12 times alertness: about five minutes at 7 to 8, ten at 10 to 12, more than twenty at 13 to 14. Full text read."
+  - id: ingre_2014
+    citation: "Ingre M, Van Leeuwen W, Klemets T, et al. Validating and extending the three process model of alertness in airline operations. PLoS ONE. 2014;9(10):e108679."
+    description: "Sleep of 136 pilots and cabin crew was fitted best when it began below 8 and ended above 13 on this scale; the authors ask for a test in other groups. Full text read."
+  - id: aasm_icsd3tr
+    citation: "American Academy of Sleep Medicine. International Classification of Sleep Disorders, third edition, text revision: hypersomnolence, public draft. 2022."
+    description: "A mean time to fall asleep of eight minutes or less over the naps of a multiple sleep latency test counts as pathological sleepiness. Read as a search summary of the draft."

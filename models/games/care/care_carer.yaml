@@ -1,6 +1,6 @@
 metadata:
   name: care_carer
-  version: '5'
+  version: '6'
   lm_format_version: '1.1'
   description:
     problem: The person who looks after a family in Care for You, stepped every five minutes of game time. It tells the game how tired the person is, how much slower work goes, how a task or a sleep gets going, how likely a mistake is and whether the person takes on a piece of housework.
@@ -9,6 +9,7 @@ metadata:
       - The third is carer_start, for the slow start after sleep and at the beginning of a task. The fourth is carer_chores, for the threshold at which a person takes on housework.
       - The fifth is carer_mend, for the strength still missing after an operation or an injury. It is at rest in everybody without one.
       - The sixth is carer_food, for what is lacking because of missed meals. energy is 1 less fatigue and less that shortage.
+      - The seventh is carer_bed, for the moment somebody is sleepy enough to go to bed early or to nap, and has slept enough to wake.
       - The game writes the food eaten, whether the person sleeps, the energy cost of what is in hand and dozing during a rest.
       - The optimization block chooses who does a job. Each person at home is one candidate, tried on that person's own body; the lowest threshold wins, among those whose chance of acting is at least one half. When nobody passes, the job waits.
     limitations: |
@@ -28,11 +29,12 @@ imports:
   - ./components/carer_chores
   - ./components/carer_mend
   - ./components/carer_food
+  - ./components/carer_bed
 simulation:
   start_date: '2026-01-01'
   end_date: '2026-01-08'
   step_size: {value: 5, unit: minute}
-  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip, sleep_got, groggy, groggy_h, warm_drop, warm_h, chore_tired, chore_push, chore_bar, chore_will, strength, weak_slower, food_gap, food_short, energy]
+  output_variables: [fatigue, alertness, strain, sd_smooth, slower, slip, sleep_got, groggy, groggy_h, warm_drop, warm_h, chore_tired, chore_push, chore_bar, chore_will, strength, weak_slower, food_gap, food_short, energy, sleep_in_min, bed_ready, nap_ready, wake_ready]
   plans:
     - id: default
       regimens:

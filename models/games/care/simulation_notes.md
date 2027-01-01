@@ -258,3 +258,23 @@ Steps of five minutes in the game, somebody at home with little to do, `energy` 
 The ADA's general target for many nonpregnant adults is a peak post-meal glucose below 180 mg/dL when measured 1–2 hours after a meal begins. This model sends meal carbohydrate directly into its single glucose compartment and has no absorption delay, so its immediate simulated peaks are not measurements at that clinical time point. The comparison is a rough scale check only; it does not validate the model clinically. See [ADA Standards of Care in Diabetes—2026, Glycemic Goals](https://diabetesjournals.org/care/article/49/Supplement_1/S132/163927/6-Glycemic-Goals-Hypoglycemia-and-Hyperglycemic).
 
 The equations and condition rates remain hand-chosen and uncalibrated against patient data. These runs check ordering, bounds, time-course shape, and whether the sample care inputs avoid immediate saturation; they do not establish medical accuracy.
+
+## A carer: when somebody is sleepy enough for bed or a nap
+
+`care_carer` version 6 adds `carer_bed`, which reads alertness and changes nothing else. Runs of six days with one person, sitting work by day, in bed from 22.6 to 6.7 at 35 years and from 21.6 to 6 at 67, unless the row says otherwise. Shown is the day after the last night.
+
+| Nights, age 35 | Minutes to fall asleep at 9, 13, 15, 20 h | Would nap between | Ready for bed from |
+| --- | --- | --- | --- |
+| As usual | 13, 18, 20, 12 | never | not before 22.6 |
+| One night of 5 h | 8, 11, 13, 8 | 8.1 and 9.5 | 22.2 |
+| One night of 4 h | 6, 9, 10, 7 | 8.1 and 11.7 | 21.6 |
+| One night broken twice for half an hour | 10, 14, 15, 9 | never | not before 22.6 |
+| Every night 6 h | 7, 11, 12, 8 | 8.1 and 10.2 | 22.1 |
+| Every night 5 h | 5, 7, 8, 6 | 8.1 and 14.2 | 20.7 |
+| Every night broken three times for 40 minutes | 3, 6, 7, 5 | all day to 17 | 19.7 |
+
+- The order is as intended: one short night moves bedtime by up to an hour, several in a row make a nap in the afternoon possible.
+- At 67 the same short nights give the same order; one night of 5 h leaves bedtime unchanged, because it is earlier anyway.
+- After ordinary nights the time to fall asleep lies between 12 and 20 minutes; the mean of healthy adults over the naps of a sleep laboratory was 11.7 minutes in a review of 110 groups, so the model is on the alert side.
+- Neither the bedtimes nor the naps were compared with those of carers. The two levels of alertness come from aircrew.
+- `wake_ready` never came before 6.7 in these runs. In the game it only ends a longer sleep at the weekend early.
