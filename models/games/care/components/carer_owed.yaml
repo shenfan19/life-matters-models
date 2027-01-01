@@ -1,0 +1,36 @@
+metadata:
+  name: carer_owed
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: How many hours of last night's sleep somebody still lacks during the day, so that the user of the model can offer a nap.
+    method: |
+      - slept_h counts the hours asleep since the last reset in the early evening, naps of the following day included.
+      - sleep_owed_h is the nightly need sd_need_h of week_sleep less slept_h. It is 0 from the reset hour to midnight, when the coming night is there to sleep.
+      - The need differs by age; the files carer_small, carer_child and carer_teen under people set it below 18 years.
+      - The count acts on nothing else. What a short night or a nap does to fatigue is worked out by carer_fatigue and week_sleep.
+    limitations: |
+      - An hour asleep by day counts as much as an hour at night, and broken sleep as much as whole sleep. week_sleep treats broken sleep as less restoring; this count does not.
+      - Nobody makes up every hour that is lost. After a short night people sleep deeper rather than much longer, so this is the most somebody could want back, not a need to fill.
+      - The need is one number for an age group, although people differ by an hour or more.
+  ratings:
+    importance: 0.25 - a count for display and for the offer of a nap
+    variable: 0.5 - need by age from recommendations and experiments
+    equation: 0.5 - bookkeeping
+    simulation: 0.25 - ordinary, short and napped days compared
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.5 - the sum is exact, the need is an average
+imports:
+  - ./week_sleep
+variables:
+  owed_reset_h: {type: parameter, value: 18.0, unit: hour, description: "Hour of the day from which sleep counts for the coming night. Hand-picked, after the usual hours of a nap and before the earliest bedtime."}
+  slept_h: {type: state, value: 8.0, unit: hour, bounds: [0.0, 30.0], description: "Hours asleep since the last reset."}
+  sleep_owed_h: {type: state, value: 0.0, unit: hour, bounds: [0.0, 24.0], description: "Hours of last night's sleep still lacking; 0 from the reset hour to midnight."}
+equations:
+  carer_owed_count:
+    description: "Sleep adds to the count, the hour after the reset empties it."
+    priority: -9200
+    step_unit: hour
+    dynamics:
+      slept_h: "0.0 if hour >= owed_reset_h and hour < owed_reset_h + 1.0 else slept_h + step * asleep"
+      sleep_owed_h: "0.0 if hour >= owed_reset_h else max(0.0, sd_need_h - slept_h - step * asleep)"

@@ -1,0 +1,15 @@
+metadata:
+  name: carer_child
+  version: '1'
+  lm_format_version: '1.1'
+  description: "A child of about 9 at home. The model of fatigue was fitted to adults; only the need for sleep is that of a child."
+imports:
+- games/care/care_carer
+variables:
+  carer_age: {type: parameter, value: 9.0, unit: year}
+  sd_need_h: {type: parameter, value: 10.0, unit: hour, description: "Middle of the recommended 9 to 11 hours.", reference: hirshkowitz_2015}
+  slept_h: {type: state, value: 10.0, unit: hour}
+references:
+  - id: hirshkowitz_2015
+    citation: "Hirshkowitz M, Whiton K, Albert SM, et al. National Sleep Foundation's updated sleep duration recommendations: final report. Sleep Health. 2015;1(4):233-243. PMID 29073398."
+    description: "An expert panel recommends 10 to 13 hours for preschoolers, 9 to 11 for children of school age, 8 to 10 for teenagers, 7 to 9 for adults and 7 to 8 for older adults. Read as abstract and the news release that lists the ranges."

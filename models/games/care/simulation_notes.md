@@ -278,3 +278,10 @@ The equations and condition rates remain hand-chosen and uncalibrated against pa
 - After ordinary nights the time to fall asleep lies between 12 and 20 minutes; the mean of healthy adults over the naps of a sleep laboratory was 11.7 minutes in a review of 110 groups, so the model is on the alert side.
 - Neither the bedtimes nor the naps were compared with those of carers. The two levels of alertness come from aircrew.
 - `wake_ready` never came before 6.7 in these runs. In the game it only ends a longer sleep at the weekend early.
+
+## A carer: sleep still lacking by day
+
+`care_carer` version 7 adds `carer_owed`, which counts the hours asleep since 18:00 the evening before and gives what is missing from the nightly need until the next 18:00. It changes nothing else. The files `carer_small`, `carer_child` and `carer_teen` set the need to 11.5, 10 and 9 hours.
+
+- It was run only inside the game, over weeks of the story chapters. Somebody awake until two in the morning on one night lacked between two and four hours the next day, and a nap took its own length off the count.
+- The model of fatigue was fitted to adults. For children only the need for sleep differs; the energy it gives them was not compared with measurements.

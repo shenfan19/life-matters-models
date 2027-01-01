@@ -1,0 +1,18 @@
+metadata:
+  name: carer_teen
+  version: '1'
+  lm_format_version: '1.1'
+  description: "Somebody of about 16 at home. The model of fatigue was fitted to adults; only the need for sleep is that of a teenager."
+imports:
+- games/care/care_carer
+variables:
+  carer_age: {type: parameter, value: 16.0, unit: year}
+  sd_need_h: {type: parameter, value: 9.0, unit: hour, description: "Lower end of the 9 to 9.25 hours needed for attention in an experiment, and the middle of the recommended 8 to 10.", reference: [short_2018, hirshkowitz_2015]}
+  slept_h: {type: state, value: 9.0, unit: hour}
+references:
+  - id: hirshkowitz_2015
+    citation: "Hirshkowitz M, Whiton K, Albert SM, et al. National Sleep Foundation's updated sleep duration recommendations: final report. Sleep Health. 2015;1(4):233-243. PMID 29073398."
+    description: "An expert panel recommends 10 to 13 hours for preschoolers, 9 to 11 for children of school age, 8 to 10 for teenagers, 7 to 9 for adults and 7 to 8 for older adults. Read as abstract and the news release that lists the ranges."
+  - id: short_2018
+    citation: "Short MA, Weber N, Reynolds C, Coussens S, Carskadon MA. Estimating adolescent sleep need using dose-response modeling. Sleep. 2018;41(4):zsy011."
+    description: "Nine nights in the laboratory, 34 teenagers of 15 to 17. Read as cited in a review of 2018, which gives 9 to 9.25 hours for attention."
