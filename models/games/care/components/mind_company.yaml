@@ -1,0 +1,58 @@
+metadata:
+  name: mind_company
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: How lonely somebody is, from who is with them hour by hour.
+    method: |
+      - loneliness moves toward 1 less together while awake and stands still in sleep. It grows over lone_grow_h and eases faster, over lone_ease_h, since older people felt less lonely within hours of time with family.
+      - contact is somebody sitting down with them on purpose; each time takes away a share of what is there, lone_relief.
+      - It grows fastest in children, the young and the old and slowest in midlife, after the course of loneliness over adult life.
+      - wants_company is 1 from lone_seek on, so that the user of the model can let somebody go and talk to another.
+    limitations: |
+      - Loneliness is a feeling about the company one wants, not the number of hours alone. People who like to be alone are not told apart, and time alone also rests people.
+      - The studies start at 13 years. The value for children is hand-picked.
+      - A quarrel counts as company here, although unpleasant contact was followed by more loneliness.
+  ratings:
+    importance: 0.75 - the family is the subject of the game
+    variable: 0.5 - directions from studies of daily life, times and weights by hand
+    equation: 0.25 - first-order approach to a bounded target
+    simulation: 0.25 - weeks compared with each other, see simulation_notes
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction sure, hours not measured
+variables:
+  asleep: {type: input, value: 0, unit: dimensionless, description: "1 while the person sleeps."}
+  together: {type: input, value: 0.5, unit: fraction, description: "How much company the person has now, 0 alone, 1 with somebody who is there for them."}
+  contact: {type: input, value: 0, unit: dimensionless, description: "Time somebody set aside for them that ends in this step, in usual visits."}
+  lone_grow_h: {type: parameter, value: 30.0, unit: hour, description: "Waking hours over which loneliness grows when alone, in midlife.", reference: TODO:SOURCE}
+  lone_ease_h: {type: parameter, value: 5.0, unit: hour, description: "Waking hours over which company eases it.", reference: eas_2021}
+  lone_relief: {type: parameter, value: 0.3, unit: fraction, description: "Share of loneliness taken away by one usual visit.", reference: TODO:SOURCE}
+  lone_seek: {type: parameter, value: 0.45, unit: fraction, description: "Loneliness from which somebody looks for company.", reference: TODO:SOURCE}
+  loneliness: {type: state, value: 0.35, unit: fraction, bounds: [0.0, 1.0], description: "Loneliness, 0 none, 1 quite alone in the world."}
+  wants_company: {type: state, value: 0, unit: dimensionless, bounds: [0.0, 1.0], description: "1 when somebody would look for company."}
+equations:
+  mind_company_visit:
+    description: "Somebody came and sat down."
+    reference: eas_2021
+    priority: 21
+    dynamics:
+      loneliness: "loneliness * (1.0 - min(1.0, lone_relief * contact))"
+  mind_company_now:
+    description: "Toward what is lacking in company; slowly up, faster down, still in sleep."
+    reference: graham_2024
+    priority: 20
+    step_unit: hour
+    dynamics:
+      loneliness: "loneliness + (1.0 - asleep) * (1.0 - together - loneliness) * (1.0 - exp(-step / (lone_grow_h if 1.0 - together > loneliness else lone_ease_h)))"
+  mind_company_flag:
+    description: "Whether it is enough to go looking."
+    priority: -9100
+    dynamics:
+      wants_company: "1.0 if asleep < 0.5 and loneliness >= lone_seek else 0.0"
+references:
+  - id: graham_2024
+    citation: "Graham EK, et al. Do we become more lonely with age? A coordinated data analysis of nine longitudinal studies. Psychological Science. 2024. doi:10.1177/09567976241242037."
+    description: "128118 people aged 13 to 103. Loneliness falls from young adulthood to midlife and rises again in old age. Read as a search extract."
+  - id: eas_2021
+    citation: "How is daily social interaction related to loneliness in older adults? The roles of trait loneliness and personality. Einstein Aging Study. PMC8679657."
+    description: "312 people aged 70 to 90 asked five times a day. Loneliness was lower after pleasant contact or contact with family in the past few hours than after none. Read as a search extract."

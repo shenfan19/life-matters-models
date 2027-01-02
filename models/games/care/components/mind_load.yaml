@@ -1,0 +1,36 @@
+metadata:
+  name: mind_load
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: How much work or homework that should be done by now weighs on somebody.
+    method: |
+      - pressure moves toward behind, the work that is late, in days of work and at most 1. Work still within its hours is not late.
+      - It builds up over load_grow_h and is gone over load_clear_h after catching up. It goes on after work and in the evening, as unfinished tasks went with rumination.
+    limitations: |
+      - The same curve for work and homework. No figures were found for children.
+      - The times in hours are hand-picked.
+  ratings:
+    importance: 0.5 - the price of always putting work last
+    variable: 0.5 - directions from studies of daily life, times and weights by hand
+    equation: 0.25 - first-order approach to a bounded target
+    simulation: 0.25 - weeks compared with each other, see simulation_notes
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - direction from diary studies, sizes by hand
+variables:
+  behind: {type: input, value: 0, unit: fraction, description: "Work that should be done by now and is not, in days of work, at most 1."}
+  load_grow_h: {type: parameter, value: 6.0, unit: hour, description: "Time over which late work comes to weigh.", reference: TODO:SOURCE}
+  load_clear_h: {type: parameter, value: 3.0, unit: hour, description: "Time over which it is off the mind once done.", reference: TODO:SOURCE}
+  pressure: {type: state, value: 0.0, unit: fraction, bounds: [0.0, 1.0], description: "Weight of unfinished work on the mind."}
+equations:
+  mind_load_now:
+    description: "Toward what is late."
+    reference: syrek_2017
+    priority: 20
+    step_unit: hour
+    dynamics:
+      pressure: "pressure + (min(1.0, max(0.0, behind)) - pressure) * (1.0 - exp(-step / (load_grow_h if behind > pressure else load_clear_h)))"
+references:
+  - id: syrek_2017
+    citation: "Syrek CJ, Weigelt O, Peifer C, Antoni CH. Zeigarnik's sleepless nights: how unfinished tasks at the end of the week impair employee sleep on the weekend through rumination. J Occup Health Psychol. 2017;22(2):225-238. PMID 27101340."
+    description: "Weeks that ended with more unfinished tasks were followed by more rumination. Read as a search extract."

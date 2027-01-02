@@ -1,0 +1,41 @@
+metadata:
+  name: care_mind
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: The mood of everybody in a home of Care for You, stepped every five minutes of game time. Empty hours, time alone and late work pull it down; something to do, company and work that is done bring it back.
+    method: |
+      - Components are mind_boredom, mind_company, mind_load and mind_mood.
+      - Each person is one subject. The game writes what it knows about the moment - asleep or not, how much the thing in hand takes them up, who is with them, how much work is late, hunger, health, trouble at home and tiredness - and reads mood, boredom, loneliness and pressure.
+      - The files mind_small, mind_child, mind_teen, mind_young and mind_old give the values of an age; without one the values are those of midlife.
+    limitations: |
+      - An index of the game. The order of ages and the directions follow studies of daily life; hours and weights are hand-picked and were not fitted.
+      - Who meets whom is decided by the game. The model says what that does to each of them.
+      - Not a measure of depression and not advice.
+  ratings:
+    importance: 0.75 - mood is one of the two bars of everybody
+    variable: 0.5 - boredom, loneliness and late work are explicit
+    equation: 0.25 - bounded first-order approach, weights multiplied
+    simulation: 0.25 - seven-day runs only
+    optimization: 0.0 - no decision target
+    confidence: 0.25 - order plausible, magnitude not calibrated
+imports:
+  - ./components/mind_mood
+simulation:
+  start_date: '2026-01-01'
+  end_date: '2026-01-08'
+  step_size: {value: 5, unit: minute}
+  output_variables: [mood, boredom, loneliness, pressure, is_bored, wants_company]
+  plans:
+    - id: default
+      regimens:
+        - {variable: asleep, value: 0, delivery: level, label: Awake unless the game says otherwise}
+        - {variable: engaged, value: 0.5, delivery: level, label: Something to do unless the game says otherwise}
+        - {variable: together, value: 0.5, delivery: level, label: Somebody about unless the game says otherwise}
+        - {variable: contact, value: 0, delivery: level, label: Nobody sits down unless the game says otherwise}
+        - {variable: behind, value: 0, delivery: level, label: Nothing late unless the game says otherwise}
+        - {variable: hunger, value: 0, delivery: level, label: Fed unless the game says otherwise}
+        - {variable: unwell, value: 0, delivery: level, label: Well unless the game says otherwise}
+        - {variable: worry, value: 0, delivery: level, label: No trouble unless the game says otherwise}
+        - {variable: tired, value: 0, delivery: level, label: Rested unless the game says otherwise}
+        - {variable: lift, value: 0, delivery: level, label: Nothing happens unless the game says otherwise}

@@ -285,3 +285,21 @@ The equations and condition rates remain hand-chosen and uncalibrated against pa
 
 - It was run only inside the game, over weeks of the story chapters. Somebody awake until two in the morning on one night lacked between two and four hours the next day, and a nap took its own length off the count.
 - The model of fatigue was fitted to adults. For children only the need for sleep differs; the energy it gives them was not compared with measurements.
+
+## Mood: empty hours, time alone and late work
+
+`care_mind` version 1 gives the mood of one person from boredom, loneliness and the pressure of late work, with hunger, illness, trouble at home and tiredness besides. Seven days at five-minute steps, started at seven in the morning, with the same days written to people of different ages. Mood is on a scale of 0 to 100, read at 9:00, 15:00 and 20:00.
+
+| Day | Who | Mood |
+|---|---|---|
+| Out to work, home to somebody | young adult | 69 to 74 |
+| The same with a day of work late | young adult | down to about 45 to 48 |
+| School, then somebody to play with | child | 72 to 76 |
+| At home with little to do and little company | child | down to 46 to 53 |
+| The same | midlife | 54 to 58 |
+| At home with somebody to talk to | old | 73 to 77 |
+| At home alone all day | old | down to 36 to 38 |
+
+- The directions follow studies of daily life: boredom more common in younger adults (Chin 2017), loneliness higher in young and old adults than in midlife (Graham 2024), old people less lonely in the hours after contact with family or a pleasant contact (PMC8679657), unfinished tasks followed by rumination (PubMed 27101340). The search summaries of these were read, not the full papers.
+- That children bear an empty hour worse than adults was set by the author of the game. No study was found that compares them directly.
+- Hours and weights are hand-picked. None was fitted to data.

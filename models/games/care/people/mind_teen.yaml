@@ -1,0 +1,21 @@
+metadata:
+  name: mind_teen
+  version: '1'
+  lm_format_version: '1.1'
+  description: "Somebody from 13 to 17. Boredom comes faster the younger, loneliness grows faster at both ends of life than in midlife. The order is from the sources, the values are hand-picked."
+imports:
+- games/care/care_mind
+variables:
+  bore_rise_h: {type: parameter, value: 3.5, unit: hour, reference: chin_2017}
+  lone_grow_h: {type: parameter, value: 18.0, unit: hour, reference: graham_2024}
+  w_bored: {type: parameter, value: 0.38, unit: fraction}
+  w_lonely: {type: parameter, value: 0.55, unit: fraction}
+  bore_seek: {type: parameter, value: 0.45, unit: fraction}
+  lone_seek: {type: parameter, value: 0.4, unit: fraction}
+references:
+  - id: chin_2017
+    citation: "Chin A, Markey A, Bhargava S, Kassam KS, Loewenstein G. Bored in the USA: experience sampling and boredom in everyday life. Emotion. 2017;17(2):359-368."
+    description: "3867 American adults asked every half hour. Boredom was more common in the young, went with what people were doing, and came together with loneliness, anger, sadness and worry. Read as a search extract."
+  - id: graham_2024
+    citation: "Graham EK, et al. Do we become more lonely with age? A coordinated data analysis of nine longitudinal studies. Psychological Science. 2024. doi:10.1177/09567976241242037."
+    description: "128118 people aged 13 to 103. Loneliness falls from young adulthood to midlife and rises again in old age. Read as a search extract."

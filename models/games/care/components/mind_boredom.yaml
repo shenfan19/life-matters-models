@@ -1,0 +1,45 @@
+metadata:
+  name: mind_boredom
+  version: '1'
+  lm_format_version: '1.1'
+  description:
+    problem: How bored somebody at home is, from how much what they are doing takes them up.
+    method: |
+      - boredom moves toward 1 less engaged while awake. It builds up over bore_rise_h and clears faster, over bore_clear_h, once there is something to do.
+      - Asleep it clears. Boredom builds fastest in children and slowest in old age; the files mind_small, mind_child, mind_teen, mind_young and mind_old under people set that.
+      - is_bored is 1 from bore_seek on, so that the user of the model can let somebody look for something to do.
+    limitations: |
+      - No study was found that measures boredom at home in children under ten against adults. That children bear it worst is the experience of the author of the game; the studies cover teenagers and adults.
+      - The times in hours are hand-picked.
+  ratings:
+    importance: 0.5 - what makes an empty afternoon count
+    variable: 0.5 - directions from studies of daily life, times and weights by hand
+    equation: 0.25 - first-order approach to a bounded target
+    simulation: 0.25 - weeks compared with each other, see simulation_notes
+    optimization: 0.0 - no decision target in this file
+    confidence: 0.25 - order by age plausible, sizes not measured
+variables:
+  asleep: {type: input, value: 0, unit: dimensionless, description: "1 while the person sleeps."}
+  engaged: {type: input, value: 0.5, unit: fraction, description: "How much what the person is doing takes them up, 0 for nothing at all, 1 for play or a talk that fills the mind."}
+  bore_rise_h: {type: parameter, value: 7.0, unit: hour, description: "Time over which boredom builds up with nothing to do, in midlife.", reference: TODO:SOURCE}
+  bore_clear_h: {type: parameter, value: 0.7, unit: hour, description: "Time over which it clears with something to do.", reference: TODO:SOURCE}
+  bore_seek: {type: parameter, value: 0.5, unit: fraction, description: "Boredom from which somebody looks for something to do.", reference: TODO:SOURCE}
+  boredom: {type: state, value: 0.15, unit: fraction, bounds: [0.0, 1.0], description: "Boredom, 0 none, 1 cannot stand it."}
+  is_bored: {type: state, value: 0, unit: dimensionless, bounds: [0.0, 1.0], description: "1 when somebody would look for something to do."}
+equations:
+  mind_boredom_now:
+    description: "Toward what is left empty; slowly up, quickly down."
+    reference: chin_2017
+    priority: 20
+    step_unit: hour
+    dynamics:
+      boredom: "boredom + ((1.0 - asleep) * (1.0 - engaged) - boredom) * (1.0 - exp(-step / (bore_rise_h if (1.0 - asleep) * (1.0 - engaged) > boredom else bore_clear_h)))"
+  mind_boredom_flag:
+    description: "Whether it is enough to go looking."
+    priority: -9100
+    dynamics:
+      is_bored: "1.0 if asleep < 0.5 and boredom >= bore_seek else 0.0"
+references:
+  - id: chin_2017
+    citation: "Chin A, Markey A, Bhargava S, Kassam KS, Loewenstein G. Bored in the USA: experience sampling and boredom in everyday life. Emotion. 2017;17(2):359-368."
+    description: "3867 American adults asked every half hour. Boredom was more common in the young, went with what people were doing, and came together with loneliness, anger, sadness and worry. Read as a search extract."
