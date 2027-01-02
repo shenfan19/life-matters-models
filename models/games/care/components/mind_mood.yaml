@@ -1,17 +1,19 @@
 metadata:
   name: mind_mood
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description:
     problem: The mood of somebody at home over the hours of a week.
     method: |
       - mood moves toward mood_best, less a share for each thing that pulls it down - boredom, loneliness, late work, hunger, a body that is not well, a worry at home and tiredness. The shares are multiplied.
+      - Being at paid work takes a share of its own, w_work, for as long as it lasts. In people asked at random moments of the day, paid work went with 7 to 8 percent less happiness than not working, with the person, the company and the hour held equal (Bryson 2017).
       - It follows over mood_h while awake and over mood_sleep_h in sleep. lift is what happens at once, a kind word, a piece of work done or something that hurts.
       - Boredom and loneliness count side by side, since they were felt together more often than apart.
     limitations: |
       - An index of the game, not a clinical measure of low mood. It is not advice and no screening for depression.
       - Hunger, the body, worry and tiredness come from outside. The game takes them from its own rules and from care_carer and care_body.
-      - All weights are hand-picked; the studies give directions only.
+      - All weights but w_work are hand-picked; the studies give directions only.
+      - The study of paid work gives an average over jobs and compares moments. Here the share enters the level that mood moves toward, so a day of work is felt in full only after some hours. It was measured in adults; schoolwork and housework are not counted.
   ratings:
     importance: 0.75 - the second bar of everybody in the game
     variable: 0.5 - directions from studies of daily life, times and weights by hand
@@ -28,6 +30,7 @@ variables:
   unwell: {type: input, value: 0, unit: fraction, description: "Share of the usual health that is missing."}
   worry: {type: input, value: 0, unit: fraction, description: "How near the trouble at home that concerns them is to its end, 0 to 1."}
   tired: {type: input, value: 0, unit: fraction, description: "Fatigue beyond that of an ordinary day."}
+  at_work: {type: input, value: 0, unit: fraction, description: "1 while at paid work, 0 otherwise."}
   lift: {type: input, value: 0, unit: fraction, description: "Change of mood at once, up or down."}
   mood_best: {type: parameter, value: 1.0, unit: fraction, description: "Mood with nothing to pull it down."}
   mood_h: {type: parameter, value: 7.0, unit: hour, description: "Time over which mood follows while awake.", reference: TODO:SOURCE}
@@ -39,6 +42,7 @@ variables:
   w_unwell: {type: parameter, value: 0.3, unit: fraction, description: "Share taken by a body that is down.", reference: TODO:SOURCE}
   w_worry: {type: parameter, value: 0.25, unit: fraction, description: "Share taken by trouble at home.", reference: TODO:SOURCE}
   w_tired: {type: parameter, value: 0.3, unit: fraction, description: "Share taken by exhaustion.", reference: TODO:SOURCE}
+  w_work: {type: parameter, value: 0.075, unit: fraction, description: "Share taken while at paid work, the middle of 7 to 8 percent.", reference: bryson_2017}
   mood: {type: state, value: 0.7, unit: fraction, bounds: [0.0, 1.0], description: "Mood, 1 as good as it gets."}
 equations:
   mind_mood_event:
@@ -48,12 +52,15 @@ equations:
       mood: "min(1.0, max(0.0, mood + lift))"
   mind_mood_now:
     description: "Toward what the day gives."
-    reference: chin_2017
+    reference: [chin_2017, bryson_2017]
     priority: 10
     step_unit: hour
     dynamics:
-      mood: "mood + (mood_best * (1.0 - w_bored * boredom) * (1.0 - w_lonely * loneliness) * (1.0 - w_load * pressure) * (1.0 - w_hunger * hunger) * (1.0 - w_unwell * unwell) * (1.0 - w_worry * worry) * (1.0 - w_tired * tired) - mood) * (1.0 - exp(-step / (mood_sleep_h if asleep > 0.5 else mood_h)))"
+      mood: "mood + (mood_best * (1.0 - w_bored * boredom) * (1.0 - w_lonely * loneliness) * (1.0 - w_load * pressure) * (1.0 - w_hunger * hunger) * (1.0 - w_unwell * unwell) * (1.0 - w_worry * worry) * (1.0 - w_tired * tired) * (1.0 - w_work * at_work) - mood) * (1.0 - exp(-step / (mood_sleep_h if asleep > 0.5 else mood_h)))"
 references:
   - id: chin_2017
     citation: "Chin A, Markey A, Bhargava S, Kassam KS, Loewenstein G. Bored in the USA: experience sampling and boredom in everyday life. Emotion. 2017;17(2):359-368."
     description: "3867 American adults asked every half hour. Boredom was more common in the young, went with what people were doing, and came together with loneliness, anger, sadness and worry. Read as a search extract."
+  - id: bryson_2017
+    citation: "Bryson A, MacKerron G. Are you happy while you work? Econ J. 2017;127(599):106-125."
+    description: "Smartphone reports at random moments in the United Kingdom. Paid work ranked below the other 39 activities except being sick in bed; with person fixed effects it went with 7 to 8 percent less happiness than not working. Read as abstract."

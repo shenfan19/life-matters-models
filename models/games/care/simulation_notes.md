@@ -303,3 +303,8 @@ The equations and condition rates remain hand-chosen and uncalibrated against pa
 - The directions follow studies of daily life: boredom more common in younger adults (Chin 2017), loneliness higher in young and old adults than in midlife (Graham 2024), old people less lonely in the hours after contact with family or a pleasant contact (PMC8679657), unfinished tasks followed by rumination (PubMed 27101340). The search summaries of these were read, not the full papers.
 - That children bear an empty hour worse than adults was set by the author of the game. No study was found that compares them directly.
 - Hours and weights are hand-picked. None was fitted to data.
+
+`care_mind` version 2 adds `at_work`, 1 while somebody is at paid work. Mood then settles 7.5 percent lower, the middle of the 7 to 8 percent found for paid work against not working, with the person, the company and the hour held equal (Bryson and MacKerron 2017, read as abstract).
+
+- Over weeks of the story chapters, adults who go out to work had an average mood about 2 to 3 percent lower than with the share at 0. Nobody else changed.
+- The study compares moments and asked about paid work only. Mood here follows over `mood_h`, so the full share is reached only after many hours.

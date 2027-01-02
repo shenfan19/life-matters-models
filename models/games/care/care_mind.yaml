@@ -1,15 +1,15 @@
 metadata:
   name: care_mind
-  version: '1'
+  version: '2'
   lm_format_version: '1.1'
   description:
-    problem: The mood of everybody in a home of Care for You, stepped every five minutes of game time. Empty hours, time alone and late work pull it down; something to do, company and work that is done bring it back.
+    problem: The mood of everybody in a home of Care for You, stepped every five minutes of game time. Empty hours, time alone, late work and the hours at work pull it down; something to do, company and work that is done bring it back.
     method: |
       - Components are mind_boredom, mind_company, mind_load and mind_mood.
-      - Each person is one subject. The game writes what it knows about the moment - asleep or not, how much the thing in hand takes them up, who is with them, how much work is late, hunger, health, trouble at home and tiredness - and reads mood, boredom, loneliness and pressure.
+      - Each person is one subject. The game writes what it knows about the moment - asleep or not, how much the thing in hand takes them up, who is with them, how much work is late, whether they are at paid work, hunger, health, trouble at home and tiredness - and reads mood, boredom, loneliness and pressure.
       - The files mind_small, mind_child, mind_teen, mind_young and mind_old give the values of an age; without one the values are those of midlife.
     limitations: |
-      - An index of the game. The order of ages and the directions follow studies of daily life; hours and weights are hand-picked and were not fitted.
+      - An index of the game. The order of ages and the directions follow studies of daily life; hours and weights are hand-picked and were not fitted, but for the share of paid work, which is that of a published study.
       - Who meets whom is decided by the game. The model says what that does to each of them.
       - Not a measure of depression and not advice.
   ratings:
@@ -39,3 +39,4 @@ simulation:
         - {variable: worry, value: 0, delivery: level, label: No trouble unless the game says otherwise}
         - {variable: tired, value: 0, delivery: level, label: Rested unless the game says otherwise}
         - {variable: lift, value: 0, delivery: level, label: Nothing happens unless the game says otherwise}
+        - {variable: at_work, value: 0, delivery: level, label: Not at work unless the game says otherwise}
